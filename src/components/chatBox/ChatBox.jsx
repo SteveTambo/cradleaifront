@@ -39,8 +39,14 @@ function Chatbox({ chatId, receiver }) {
     if (!text) return;
     try {
       const res = await apiRequest.post("/messages/" + chatId, { text });
+      const { botMessage, ...message } = res.data;
       console.log(chatId, text);
-      setChat((prev) => ({ ...prev, messages: [...prev.messages, res.data] }));
+      setChat((prev) => ({
+        ...prev,
+        messages: botMessage
+          ? [...prev.messages, message, botMessage]
+          : [...prev.messages, message],
+      }));
       e.target.reset();
       socket?.emit("sendMessage", {
         receiverId: receiver.id,
