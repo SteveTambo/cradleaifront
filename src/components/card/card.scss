@@ -34,11 +34,11 @@
     .title {
       font-size: 14px;
       font-weight: 600;
-      color: #444;
+      color: var(--text-primary);
       transition: all 0.4s ease;
 
       &:hover {
-        color: #000;
+        color: var(--accent-color);
         scale: 1.01;
       }
     }
@@ -48,15 +48,16 @@
       display: flex;
       align-items: center;
       gap: 5px;
-      color: #888;
+      color: var(--text-secondary);
     }
 
     .price {
       font-size: 17px;
-      font-weight: 300;
-      padding: 5px;
-      border-radius: 5px;
-      background-color: rgb(194, 240, 255);
+      font-weight: 400;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background-color: var(--accent-color);
+      color: #000;
       width: max-content;
     }
 
@@ -74,8 +75,10 @@
           display: flex;
           align-items: center;
           gap: 5px;
-          background-color: whitesmoke;
-          padding: 5px;
+          background-color: var(--bg-panel);
+          color: var(--text-primary);
+          border: 1px solid var(--border-color);
+          padding: 5px 8px;
           border-radius: 5px;
         }
       }

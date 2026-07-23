@@ -105,7 +105,9 @@
   }
   .chatContainer {
     flex: 2;
-    background-color: #dcfdff;
+    background-color: var(--chat-box-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
     height: 100%;
     border-radius: 25px;
 
