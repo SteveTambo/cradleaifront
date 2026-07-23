@@ -21,8 +21,7 @@ nav {
     display: flex;
     align-items: center;
     gap: 50px;
-    background-color: var(--navbar-bg);
-    color: var(--text-primary);
+    background-color: white;
     height: 100%;
 
     .logo {
@@ -31,7 +30,6 @@ nav {
       display: flex;
       align-items: center;
       gap: 10px;
-      color: var(--text-primary);
 
       img {
         width: 28px;
@@ -49,8 +47,6 @@ nav {
     }
 
     > a:not(.logo) {
-      color: var(--text-primary);
-
       @include sm {
         display: none;
       }
@@ -61,16 +57,8 @@ nav {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    background-color: var(--navbar-bg);
-    color: var(--text-primary);
+    background-color: white;
     height: 100%;
-
-    .desktopToggle {
-      margin-right: 12px;
-      @include sm {
-        display: none;
-      }
-    }
 
     @include md {
       background-color: transparent;
@@ -121,7 +109,6 @@ nav {
     .profile {
       padding: 12px 24px;
       background-color: rgb(153, 227, 251);
-      color: #111;
       cursor: pointer;
       border: none;
       border-top-left-radius: 8px;
@@ -146,7 +133,6 @@ nav {
 
     .register {
       background-color: rgb(153, 227, 251);
-      color: #111;
       border-top-left-radius: 10px;
       border-top-right-radius: 10px;
     }
@@ -160,7 +146,7 @@ nav {
       height: 40px;
       border: none;
       border-radius: 50%;
-      background-color: var(--border-color);
+      background-color: #1a1a1a;
       cursor: pointer;
       z-index: 1001;
       padding: 0;
@@ -170,7 +156,7 @@ nav {
         display: block;
         width: 18px;
         height: 2px;
-        background-color: var(--text-primary);
+        background-color: white;
         margin: 0 auto;
         transition:
           transform 0.3s ease,
@@ -215,9 +201,8 @@ nav {
     height: 100vh;
     width: min(280px, 82vw);
     padding: 100px 24px 32px;
-    background-color: var(--bg-card);
-    color: var(--text-primary);
-    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2);
+    background-color: #ffffff;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
@@ -240,14 +225,14 @@ nav {
       padding: 14px 16px;
       margin: 0;
       border-radius: 10px;
-      color: var(--text-primary);
+      color: #1a1a1a;
       font-size: 16px;
       font-weight: 600;
       text-align: left;
 
       &:hover {
         scale: 1;
-        background-color: rgba(153, 227, 251, 0.2);
+        background-color: rgba(153, 227, 251, 0.35);
       }
     }
 
@@ -259,22 +244,6 @@ nav {
 
       &:hover {
         background-color: rgb(130, 215, 245);
-      }
-    }
-
-    .menuThemeToggleWrapper {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 16px;
-      margin-top: 12px;
-      border-top: 1px solid var(--border-color);
-      font-weight: 600;
-      font-size: 15px;
-      color: var(--text-primary);
-
-      .mobileItem {
-        margin: 0;
       }
     }
   }

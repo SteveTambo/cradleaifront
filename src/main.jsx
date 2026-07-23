@@ -4,16 +4,21 @@ import App from "./App.jsx";
 import "./index.scss";
 import { AuthContextProvider } from "./context/AuthContext.jsx";
 import { SocketContextProvider } from "./context/SocketContext.jsx";
-import { ThemeProvider } from "./context/ThemeContext.jsx";
+
+// Immediate cleanup of any leftover dark mode theme flags in DOM / localStorage
+try {
+  localStorage.removeItem("theme");
+  document.documentElement.removeAttribute("data-theme");
+} catch {
+  // Ignore
+}
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <ThemeProvider>
-      <AuthContextProvider>
-        <SocketContextProvider>
-          <App />
-        </SocketContextProvider>
-      </AuthContextProvider>
-    </ThemeProvider>
+    <AuthContextProvider>
+      <SocketContextProvider>
+        <App />
+      </SocketContextProvider>
+    </AuthContextProvider>
   </React.StrictMode>
 );
