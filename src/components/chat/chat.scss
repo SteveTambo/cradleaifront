@@ -131,7 +131,8 @@
       gap: 20px;
 
       .chatMessage {
-        width: 50%;
+        max-width: 78%;
+        min-width: 0; // let flex children shrink instead of overflowing
 
         &.message-enter {
           animation: message-enter 220ms ease-out both;
@@ -142,11 +143,79 @@
           text-align: right;
         }
 
-        span {
-          font-size: 12px;
+        // The actual bubble — everything except the timestamp span.
+        > div {
+          background-color: #f2f4f6;
+          padding: 10px 14px;
+          border-radius: 14px;
+          line-height: 1.5;
+          font-size: 14px;
+          overflow-wrap: break-word;
+          word-break: break-word;
+          text-align: left;
+        }
+
+        &.own > div {
+          background-color: #d7f0ff;
+        }
+
+        > span {
+          display: inline-block;
+          margin-top: 4px;
+          font-size: 11px;
           background-color: #f7c14b39;
-          padding: 2px;
+          padding: 2px 6px;
           border-radius: 5px;
+        }
+
+        .messageChunk {
+          margin-bottom: 8px;
+          &:last-child {
+            margin-bottom: 0;
+          }
+        }
+
+        .messageList {
+          margin: 0;
+          padding-left: 18px;
+          list-style: disc;
+
+          li {
+            margin-bottom: 10px;
+            &:last-child {
+              margin-bottom: 0;
+            }
+          }
+        }
+
+        .filterLinkWrap {
+          margin: 6px 0;
+        }
+
+        .filterLinkBtn,
+        .listingLinkBtn {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          text-decoration: none;
+          font-weight: 700;
+          border-radius: 8px;
+        }
+
+        .filterLinkBtn {
+          padding: 8px 14px;
+          background-color: #fece51;
+          color: #111;
+          font-size: 13px;
+          box-shadow: 0 2px 6px rgba(254, 206, 81, 0.4);
+        }
+
+        .listingLinkBtn {
+          padding: 5px 10px;
+          background-color: #e0f2fe;
+          color: #0369a1;
+          font-size: 12px;
+          font-weight: 600;
         }
       }
     }

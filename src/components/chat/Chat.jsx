@@ -8,84 +8,81 @@ import { SocketContext } from "../../context/SocketContext";
 import { useNotificationStore } from "../../lib/notificationStore";
 import { useToastStore } from "../../lib/toastStore";
 
+// Renders one "chunk" of text — either a plain sentence, or a single
+// listing entry (text + optional "View Property Details" button).
+function renderChunk(chunk, key) {
+  const trimmed = chunk.trim();
+  if (!trimmed) return null;
+
+  if (trimmed.includes("— View listing:")) {
+    const [listingText, rest] = trimmed.split("— View listing:");
+    const urlMatch = rest?.match(/(\/(?:c[a-z0-9]+|[a-z0-9-]+))/i);
+    const url = urlMatch ? urlMatch[1] : null;
+
+    return (
+      <div key={key} className="messageChunk">
+        <span>{listingText.trim()}</span>
+        {url && (
+          <div style={{ marginTop: "6px" }}>
+            <Link to={url} className="listingLinkBtn">
+              <span>🏠 View Property Details</span>
+              <span>➔</span>
+            </Link>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div key={key} className="messageChunk">
+      {trimmed}
+    </div>
+  );
+}
+
 function renderMessageText(text) {
   if (!text) return null;
   const lines = text.split("\n");
+  const nodes = [];
+  let key = 0;
 
-  return lines.map((line, i) => {
-    // 1. Long filter URL button replacement
+  lines.forEach((line) => {
+    // 1. Long filter URL button replacement — its own line, own button.
     if (line.includes("/list")) {
       const listMatch = line.match(/(\/list\?[^\s]+|\/list\b)/);
       if (listMatch) {
         const url = listMatch[1];
-        return (
-          <div key={i} style={{ marginTop: "10px", marginBottom: "6px" }}>
-            <Link
-              to={url}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "8px 14px",
-                backgroundColor: "#fece51",
-                color: "#111",
-                borderRadius: "8px",
-                fontWeight: "700",
-                fontSize: "13px",
-                textDecoration: "none",
-                boxShadow: "0 2px 6px rgba(254, 206, 81, 0.4)",
-              }}
-            >
+        nodes.push(
+          <div key={key++} className="filterLinkWrap">
+            <Link to={url} className="filterLinkBtn">
               <span>🔍 Open Filtered Listings Page</span>
               <span>➔</span>
             </Link>
-          </div>
+          </div>,
         );
+        return;
       }
     }
 
-    // 2. Individual Listing link button replacement: "— View listing: /c..."
-    if (line.includes("— View listing:")) {
-      const parts = line.split("— View listing:");
-      const listingText = parts[0];
-      const urlMatch = parts[1]?.match(/(\/(?:c[a-z0-9]+|[a-z0-9-]+))/i);
-      const url = urlMatch ? urlMatch[1] : null;
+    // 2. Break a line into bullet items — handles both "• a • b" all on
+    // one line, and a line that's just one bullet already.
+    const bulletParts = line.split("•").filter((p) => p.trim());
 
-      return (
-        <div key={i} style={{ marginBottom: "8px" }}>
-          <span>{listingText}</span>
-          {url && (
-            <div style={{ marginTop: "4px" }}>
-              <Link
-                to={url}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "4px",
-                  padding: "5px 10px",
-                  backgroundColor: "#e0f2fe",
-                  color: "#0369a1",
-                  borderRadius: "6px",
-                  fontWeight: "600",
-                  fontSize: "12px",
-                  textDecoration: "none",
-                }}
-              >
-                <span>🏠 View Property Details</span>
-                <span>➔</span>
-              </Link>
-            </div>
-          )}
-        </div>
+    if (bulletParts.length > 1) {
+      nodes.push(
+        <ul key={key++} className="messageList">
+          {bulletParts.map((part, i) => (
+            <li key={i}>{renderChunk(part, `${key}-${i}`)}</li>
+          ))}
+        </ul>,
       );
+    } else if (bulletParts.length === 1) {
+      nodes.push(renderChunk(bulletParts[0], key++));
     }
-
-    return (
-      <span key={i} style={{ display: "block", marginBottom: line.trim() ? "4px" : "0" }}>
-        {line}
-      </span>
-    );
   });
+
+  return nodes;
 }
 
 
@@ -267,11 +264,13 @@ function Chat({ chats }) {
           <div className="center">
             {chat.messages.map((message) => (
               <div
-                className={
-                  message.id === newMessageId
-                    ? "chatMessage message-enter"
-                    : "chatMessage"
-                }
+                className={[
+                  "chatMessage",
+                  message.userId === currentUser.id ? "own" : "",
+                  message.id === newMessageId ? "message-enter" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
                 style={{
                   alignSelf:
                     message.userId === currentUser.id
