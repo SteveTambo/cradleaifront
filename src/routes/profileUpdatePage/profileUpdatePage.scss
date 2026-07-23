@@ -1,0 +1,58 @@
+.profileUpdatePage {
+  height: 100%;
+  display: flex;
+
+  .formContainer {
+    flex: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+
+      .item {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+
+        input {
+          padding: 20px;
+          border-radius: 35px;
+          border: 1px solid gray;
+        }
+      }
+      button {
+        padding: 20px;
+        border-radius: 18px;
+        border: none;
+        background-color: rgb(153, 227, 251);
+        color: white;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 1s ease;
+
+        &:hover {
+          scale: 1.05;
+        }
+      }
+    }
+  }
+
+  .sideContainer {
+    flex: 2;
+    background-color: white;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    align-items: center;
+    justify-content: center;
+
+    .avatar {
+      width: 50%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+  }
+}

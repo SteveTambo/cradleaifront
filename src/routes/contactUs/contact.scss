@@ -1,0 +1,92 @@
+@import "../../responsive.scss";
+
+.register2 {
+  height: 100%;
+  display: flex;
+
+  .formContainer {
+    flex: 3;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      width: 100%; /* Ensure form takes full width */
+      max-width: 400px; /* Adjust as needed for max width */
+
+      h1 {
+        padding: 48px;
+        text-align: center; /* Center the heading */
+      }
+
+      input,
+      textarea {
+        padding: 22px;
+        border: 1px solid gray;
+        border-radius: 35px;
+        width: 100%; /* Make inputs take full width */
+      }
+
+      textarea {
+        resize: none;
+        height: 150px; /* Adjust the height as needed */
+      }
+
+      button {
+        padding: 20px;
+        border-radius: 15px;
+        border: none;
+        background-color: rgb(153, 227, 251);
+        color: white;
+        font-weight: bold;
+        cursor: pointer;
+
+        &:disabled {
+          background-color: #bed9d8;
+          cursor: not-allowed;
+        }
+
+        &:hover {
+          scale: 1.01;
+        }
+      }
+
+      span {
+        color: rgba(255, 0, 0, 0.591);
+      }
+
+      a {
+        font-size: 14px;
+        color: gray;
+        border-bottom: 1px solid gray;
+        width: max-content;
+      }
+    }
+  }
+
+  .imgContainer {
+    flex: 2;
+    background-color: white;
+    position: relative;
+    display: flex;
+    align-items: center;
+
+    @include md {
+      display: none;
+    }
+
+    img {
+      width: 115%;
+      position: absolute;
+      right: 0;
+
+      @include lg {
+        width: 105%;
+      }
+    }
+  }
+}

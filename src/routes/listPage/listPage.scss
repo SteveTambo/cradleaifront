@@ -1,0 +1,48 @@
+@import "../../responsive.scss";
+
+.listPage {
+  display: flex;
+  height: 100%;
+
+  @include sm {
+    flex-direction: column;
+  }
+
+  .listContainer {
+    flex: 3;
+    height: 100%;
+
+    .wrapper {
+      height: 100%;
+      padding-right: 50px;
+      display: flex;
+      flex-direction: column;
+      gap: 50px;
+      overflow-y: auto;
+
+      &::-webkit-scrollbar {
+        width: 8px; /* Width of the scrollbar */
+      }
+
+      &::-webkit-scrollbar-thumb {
+        background-color: rgba(0, 0, 0, 0.2); /* Color of the scrollbar thumb */
+        border-radius: 4px; /* Rounded corners of the scrollbar thumb */
+      }
+      padding-bottom: 50px;
+
+      @include sm {
+        padding-right: 0;
+        gap: 24px;
+      }
+    }
+  }
+  .mapContainer {
+    flex: 2;
+    height: 100%;
+    background-color: white;
+
+    @include sm {
+      display: none;
+    }
+  }
+}

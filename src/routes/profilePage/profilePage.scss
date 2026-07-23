@@ -1,0 +1,133 @@
+@import "../../responsive.scss";
+
+.profilePage {
+  display: flex;
+  height: 100%;
+
+  @include md {
+    flex-direction: column;
+    overflow-y: auto;
+    &::-webkit-scrollbar {
+      width: 6px; /* Width of the scrollbar */
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: rgba(0, 0, 0, 0.2); /* Color of the scrollbar thumb */
+      border-radius: 4px; /* Rounded corners of the scrollbar thumb */
+    }
+  }
+
+  .details {
+    flex: 3;
+    overflow-y: auto;
+    padding-bottom: 50px;
+
+    &::-webkit-scrollbar {
+      width: 8px; /* Width of the scrollbar */
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: rgba(0, 0, 0, 0.2); /* Color of the scrollbar thumb */
+      border-radius: 4px; /* Rounded corners of the scrollbar thumb */
+    }
+
+    @include md {
+      flex: none;
+      height: max-content;
+    }
+
+    .wrapper {
+      padding-right: 50px;
+      display: flex;
+      flex-direction: column;
+      gap: 50px;
+
+      .title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        h1 {
+          font-weight: bold;
+          font-size: 22px;
+        }
+
+        button {
+          padding: 12px 24px;
+          background-color: rgb(153, 227, 251);
+          cursor: pointer;
+          border: none;
+          border-radius: 12px;
+          transition: all 1s ease;
+          font-weight: bold;
+
+          &:hover {
+            scale: 1.05;
+          }
+        }
+      }
+
+      .info {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+
+        span {
+          display: flex;
+          align-items: center;
+          gap: 20px;
+        }
+
+        button {
+          width: 100px;
+          background-color: rgb(153, 227, 251);
+          border: none;
+          border-radius: 16px;
+          color: white;
+          padding: 10px 20px;
+          cursor: pointer;
+          transition: all 1s ease;
+          font-weight: 500;
+
+          &:hover {
+            scale: 1.05;
+          }
+        }
+
+        img {
+          width: 80px;
+          height: 80px;
+          border-radius: 50%;
+          object-fit: cover;
+        }
+      }
+    }
+  }
+  .chatContainer {
+    flex: 2;
+    background-color: #dcfdff;
+    height: 100%;
+    border-radius: 25px;
+
+    @include md {
+      flex: none;
+      height: max-content;
+    }
+
+    .wrapper {
+      padding: 0px 20px;
+      height: 100%;
+    }
+  }
+
+  &.isLoggingOut {
+    animation: profile-exit 220ms ease-in both;
+  }
+}
+
+@keyframes profile-exit {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
