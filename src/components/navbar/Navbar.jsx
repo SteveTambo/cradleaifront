@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { AuthContext } from "../../context/AuthContext";
 import { useNotificationStore } from "../../lib/notificationStore";
+import ThemeToggle from "../themeToggle/ThemeToggle";
 import {
   listWalletProviders,
   setStoredWalletId,
@@ -180,6 +181,7 @@ function Navbar() {
 
       {/*Right Side*/}
       <div className="right">
+        <ThemeToggle className="desktopToggle" />
         <button className="walletBtn" onClick={handleWalletButtonClick}>
           {walletAddress
             ? `${formatBalance(hbxBalance)} $HBX`
@@ -232,6 +234,10 @@ function Navbar() {
             <a href="/contactus" onClick={closeMenu}>
               Contact Us
             </a>
+            <div className="menuThemeToggleWrapper">
+              <span>Theme:</span>
+              <ThemeToggle className="mobileItem" />
+            </div>
           </>
         ) : (
           <>
@@ -250,6 +256,10 @@ function Navbar() {
             <a href="/register" className="menuRegister" onClick={closeMenu}>
               Sign Up
             </a>
+            <div className="menuThemeToggleWrapper">
+              <span>Theme:</span>
+              <ThemeToggle className="mobileItem" />
+            </div>
           </>
         )}
       </div>

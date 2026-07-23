@@ -11,21 +11,24 @@
     overflow-y: auto;
     padding: 10px;
     &::-webkit-scrollbar {
-      width: 6px; /* Width of the scrollbar */
+      width: 6px;
     }
 
     &::-webkit-scrollbar-thumb {
-      background-color: rgba(0, 0, 0, 0.2); /* Color of the scrollbar thumb */
-      border-radius: 4px; /* Rounded corners of the scrollbar thumb */
+      background-color: rgba(0, 0, 0, 0.2);
+      border-radius: 4px;
     }
 
     h1 {
       font-weight: bold;
       font-size: 20px;
+      color: var(--text-primary);
     }
 
     .message {
-      background-color: white;
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
       padding: 20px;
       border-radius: 15px;
       display: flex;
@@ -33,9 +36,9 @@
       gap: 20px;
       cursor: pointer;
       position: relative;
-      transition: all 1s ease;
+      transition: all 0.3s ease;
       &:hover {
-        scale: 1.05;
+        scale: 1.03;
       }
 
       &.isDeleting {
@@ -53,13 +56,14 @@
       span {
         font-weight: bold;
         font-size: 14px;
+        color: var(--text-primary);
       }
 
       button {
         position: absolute;
-        top: 0; /* Position at the top */
-        right: 0; /* Position at the right */
-        margin: 4px; /* Add some margin for spacing */
+        top: 0;
+        right: 0;
+        margin: 4px;
         background-color: transparent;
         border: none;
 
@@ -80,8 +84,9 @@
 
   .chatBox {
     flex: 1;
-    background-color: white;
-
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -91,7 +96,9 @@
     .top {
       border-top-left-radius: 10px;
       border-top-right-radius: 10px;
-      background-color: rgb(181, 236, 255);
+      background-color: var(--bg-panel);
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border-color);
       padding: 20px;
       font-weight: bold;
       display: flex;
@@ -117,13 +124,15 @@
     .center {
       height: 350px;
       overflow-y: auto;
+      background-color: var(--bg-card);
+      color: var(--text-primary);
       &::-webkit-scrollbar {
-        width: 6px; /* Width of the scrollbar */
+        width: 6px;
       }
 
       &::-webkit-scrollbar-thumb {
-        background-color: rgba(0, 0, 0, 0.2); /* Color of the scrollbar thumb */
-        border-radius: 4px; /* Rounded corners of the scrollbar thumb */
+        background-color: rgba(0, 0, 0, 0.2);
+        border-radius: 4px;
       }
       padding: 20px;
       display: flex;
@@ -144,9 +153,10 @@
 
         span {
           font-size: 12px;
-          background-color: #f7c14b39;
-          padding: 2px;
+          background-color: rgba(254, 206, 81, 0.2);
+          padding: 2px 6px;
           border-radius: 5px;
+          color: var(--text-secondary);
         }
       }
     }
@@ -155,17 +165,23 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      border-top: 1px solid var(--border-color);
 
       textarea {
         flex: 3;
         height: 100%;
         border: none;
         padding: 20px;
+        background-color: var(--bg-input);
+        color: var(--text-primary);
+        outline: none;
       }
 
       button {
         flex: 1;
-        background-color: rgb(181, 236, 255);
+        background-color: var(--accent-color);
+        color: #000;
+        font-weight: bold;
         height: 100%;
         border: none;
         cursor: pointer;
