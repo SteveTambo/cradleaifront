@@ -105,7 +105,7 @@ function Chat({ chats }) {
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chat]);
+  }, [chat, isSending]);
 
   const handleOpenAssistant = async () => {
     try {
@@ -314,12 +314,21 @@ function Chat({ chats }) {
                 <span>{format(message.createdAt)}</span>
               </div>
             ))}
+            {isSending && isAssistantChat && (
+              <div className="chatMessage typingIndicator">
+                <div>
+                  <span className="dot" />
+                  <span className="dot" />
+                  <span className="dot" />
+                </div>
+              </div>
+            )}
             <div ref={messageEndRef}></div>
           </div>
           <form onSubmit={handleSubmit} className="bottom">
-            <textarea name="text"></textarea>
+            <textarea name="text" disabled={isSending}></textarea>
             <button disabled={isSending} aria-busy={isSending}>
-              {isSending ? "Sending..." : "Send"}
+              {isSending ? <span className="spinner" /> : "Send"}
             </button>
           </form>
         </div>
