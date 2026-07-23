@@ -31,3 +31,17 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+// iOS Safari (and some Android browsers) auto-zoom the page when a form
+// field's font-size is under 16px on focus — none of our inputs set an
+// explicit size, so they inherit the browser's default (~13px), which
+// triggers it on every text field, search box, and textarea. Forcing
+// 16px only below the mobile breakpoint fixes the zoom without touching
+// desktop styling.
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
