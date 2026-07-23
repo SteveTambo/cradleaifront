@@ -20,31 +20,33 @@
     button {
       transition: all 0.2s ease;
       padding: 16px 36px;
-      border: 1px solid #999;
+      border: 1px solid var(--border-color);
       border-bottom: none;
       cursor: pointer;
-      background-color: white;
+      background-color: var(--bg-input);
+      color: var(--text-primary);
       text-transform: capitalize;
 
       @include sm {
         flex: 1;
         padding: 12px 8px;
-        border: 1px solid #e2e2e2;
+        border: 1px solid var(--border-color);
         border-radius: 10px;
         font-size: 14px;
         font-weight: 600;
-        color: #555;
+        color: var(--text-secondary);
       }
 
       &.active {
-        background-color: rgb(164, 227, 248);
-        color: white;
+        background-color: var(--accent-color);
+        color: #000;
         font-weight: bold;
+        border-color: var(--accent-color);
 
         @include sm {
-          background-color: #1a1a1a;
-          border-color: #1a1a1a;
-          color: #fff;
+          background-color: var(--accent-color);
+          border-color: var(--accent-color);
+          color: #000;
         }
       }
 
@@ -73,7 +75,8 @@
   }
 
   form {
-    border: 1px solid #999;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-card);
     display: flex;
     justify-content: space-between;
     height: 64px;
@@ -88,10 +91,20 @@
     }
 
     input {
-      border: none;
-
-      padding: 0px 10px;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      padding: 0px 14px;
       width: 200px;
+      outline: none;
+
+      &::placeholder {
+        color: var(--text-muted);
+      }
+
+      &:focus {
+        border-color: var(--accent-color);
+      }
 
       @include lg {
         padding: 0px 5px;
