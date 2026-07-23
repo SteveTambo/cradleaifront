@@ -89,6 +89,7 @@ function renderMessageText(text) {
 
 function Chat({ chats }) {
   const [chat, setChat] = useState(null);
+  const [isAssistantChat, setIsAssistantChat] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [deletingChatId, setDeletingChatId] = useState(null);
   const [deletedChatIds, setDeletedChatIds] = useState([]);
@@ -109,11 +110,38 @@ function Chat({ chats }) {
   const handleOpenAssistant = async () => {
     try {
       const res = await apiRequest("/chats/assistant");
-      setChat(res.data);
+      // The assistant conversation is meant to feel ephemeral: every time
+      // it's opened fresh (after a reload, leaving/returning to the page,
+      // or just closing and reopening the bubble), start with a blank
+      // slate instead of replaying the full accumulated history — that's
+      // what was causing the bubble to look overwhelmed with old text.
+      const openedAt = Date.now();
+      const freshMessages = (res.data.messages || []).filter(
+        (m) => new Date(m.createdAt).getTime() >= openedAt,
+      );
+      setChat({ ...res.data, messages: freshMessages });
+      setIsAssistantChat(true);
     } catch (err) {
       console.log(err);
       showToast("Assistant is not available right now.", "error");
     }
+  };
+
+  // Closing the assistant bubble actually deletes that conversation
+  // server-side (messages cascade-delete with it), so the next time it's
+  // opened — even without a reload — it starts completely fresh.
+  const handleCloseChat = async () => {
+    if (isAssistantChat && chat) {
+      try {
+        await apiRequest.delete("/chats/" + chat.id);
+      } catch (err) {
+        console.log(err);
+        // Non-fatal — worst case the old conversation lingers server-side
+        // and gets filtered out client-side next open anyway.
+      }
+    }
+    setChat(null);
+    setIsAssistantChat(false);
   };
 
   const handleOpenChat = async (id, receiver) => {
@@ -124,6 +152,7 @@ function Chat({ chats }) {
         decrease();
       }
       setChat({ ...res.data, receiver });
+      setIsAssistantChat(false);
 
       // Update the seen status of the opened chat
       setSeenChats((prev) => ({
@@ -257,7 +286,7 @@ function Chat({ chats }) {
               <img src={chat.receiver.avatar || "noavatar.jpg"} alt="" />
               {chat.receiver.username}
             </div>
-            <span className="close" onClick={() => setChat(null)}>
+            <span className="close" onClick={handleCloseChat}>
               X
             </span>
           </div>
