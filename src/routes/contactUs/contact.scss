@@ -20,33 +20,46 @@
 
       h1 {
         padding: 48px;
-        text-align: center; /* Center the heading */
+        text-align: center;
+        color: var(--text-primary);
       }
 
       input,
       textarea {
         padding: 22px;
-        border: 1px solid gray;
+        border: 1px solid var(--border-color);
+        background-color: var(--bg-input);
+        color: var(--text-primary);
         border-radius: 35px;
-        width: 100%; /* Make inputs take full width */
+        width: 100%;
+        outline: none;
+
+        &::placeholder {
+          color: var(--text-muted);
+        }
+
+        &:focus {
+          border-color: var(--accent-color);
+        }
       }
 
       textarea {
         resize: none;
-        height: 150px; /* Adjust the height as needed */
+        height: 150px;
       }
 
       button {
         padding: 20px;
         border-radius: 15px;
         border: none;
-        background-color: rgb(153, 227, 251);
-        color: white;
+        background-color: var(--accent-color);
+        color: #000;
         font-weight: bold;
         cursor: pointer;
 
         &:disabled {
-          background-color: #bed9d8;
+          background-color: var(--border-color);
+          color: var(--text-muted);
           cursor: not-allowed;
         }
 
@@ -56,13 +69,13 @@
       }
 
       span {
-        color: rgba(255, 0, 0, 0.591);
+        color: rgba(255, 0, 0, 0.7);
       }
 
       a {
         font-size: 14px;
-        color: gray;
-        border-bottom: 1px solid gray;
+        color: var(--text-secondary);
+        border-bottom: 1px solid var(--border-color);
         width: max-content;
       }
     }
@@ -70,7 +83,7 @@
 
   .imgContainer {
     flex: 2;
-    background-color: white;
+    background-color: var(--bg-primary);
     position: relative;
     display: flex;
     align-items: center;
