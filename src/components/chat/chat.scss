@@ -1,0 +1,206 @@
+.chat {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+
+  .messages {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+    padding: 10px;
+    &::-webkit-scrollbar {
+      width: 6px; /* Width of the scrollbar */
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: rgba(0, 0, 0, 0.2); /* Color of the scrollbar thumb */
+      border-radius: 4px; /* Rounded corners of the scrollbar thumb */
+    }
+
+    h1 {
+      font-weight: bold;
+      font-size: 20px;
+    }
+
+    .message {
+      background-color: white;
+      padding: 20px;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      cursor: pointer;
+      position: relative;
+      transition: all 1s ease;
+      &:hover {
+        scale: 1.05;
+      }
+
+      &.isDeleting {
+        pointer-events: none;
+        animation: chat-delete 180ms ease-in forwards;
+      }
+
+      img {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+
+      span {
+        font-weight: bold;
+        font-size: 14px;
+      }
+
+      button {
+        position: absolute;
+        top: 0; /* Position at the top */
+        right: 0; /* Position at the right */
+        margin: 4px; /* Add some margin for spacing */
+        background-color: transparent;
+        border: none;
+
+        img {
+          width: 14px;
+          height: 14px;
+        }
+        &:hover {
+          scale: 1.5 1.5;
+        }
+
+        &:disabled {
+          cursor: wait;
+        }
+      }
+    }
+  }
+
+  .chatBox {
+    flex: 1;
+    background-color: white;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+
+    .top {
+      border-top-left-radius: 10px;
+      border-top-right-radius: 10px;
+      background-color: rgb(181, 236, 255);
+      padding: 20px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      .user {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+
+        img {
+          width: 30px;
+          height: 30px;
+          border-radius: 50%;
+          object-fit: cover;
+        }
+      }
+      .close {
+        cursor: pointer;
+      }
+    }
+    .center {
+      height: 350px;
+      overflow-y: auto;
+      &::-webkit-scrollbar {
+        width: 6px; /* Width of the scrollbar */
+      }
+
+      &::-webkit-scrollbar-thumb {
+        background-color: rgba(0, 0, 0, 0.2); /* Color of the scrollbar thumb */
+        border-radius: 4px; /* Rounded corners of the scrollbar thumb */
+      }
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+
+      .chatMessage {
+        width: 50%;
+
+        &.message-enter {
+          animation: message-enter 220ms ease-out both;
+        }
+
+        &.own {
+          align-self: flex-end;
+          text-align: right;
+        }
+
+        span {
+          font-size: 12px;
+          background-color: #f7c14b39;
+          padding: 2px;
+          border-radius: 5px;
+        }
+      }
+    }
+    .bottom {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      textarea {
+        flex: 3;
+        height: 100%;
+        border: none;
+        padding: 20px;
+      }
+
+      button {
+        flex: 1;
+        background-color: rgb(181, 236, 255);
+        height: 100%;
+        border: none;
+        cursor: pointer;
+        transition: opacity 180ms ease, transform 180ms ease;
+
+        &:disabled {
+          cursor: wait;
+          opacity: 0.7;
+          animation: send-pulse 800ms ease-in-out infinite;
+        }
+      }
+    }
+  }
+}
+
+@keyframes message-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes chat-delete {
+  to {
+    opacity: 0;
+    transform: translateX(12px) scale(0.98);
+  }
+}
+
+@keyframes send-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}

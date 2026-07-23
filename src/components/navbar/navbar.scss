@@ -1,0 +1,355 @@
+@import "../../responsive.scss";
+
+nav {
+  height: 100px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative; // Make sure the nav is positioned
+  z-index: 999; // High z-index to ensure it stays on top
+
+  a {
+    transition: all 0.4s ease;
+
+    &:hover {
+      scale: 1.05;
+    }
+  }
+
+  .left {
+    flex: 3;
+    display: flex;
+    align-items: center;
+    gap: 50px;
+    background-color: white;
+    height: 100%;
+
+    .logo {
+      font-weight: bold;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      img {
+        width: 28px;
+      }
+
+      span {
+        @include md {
+          display: none;
+        }
+
+        @include sm {
+          display: initial;
+        }
+      }
+    }
+
+    > a:not(.logo) {
+      @include sm {
+        display: none;
+      }
+    }
+  }
+  .right {
+    flex: 2;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    background-color: white;
+    height: 100%;
+
+    @include md {
+      background-color: transparent;
+    }
+
+    @include sm {
+      gap: 10px;
+
+      .walletBtn {
+        display: none;
+      }
+    }
+
+    > a,
+    > .profile {
+      padding: 12px 24px;
+      margin: 20px;
+
+      @include sm {
+        display: none;
+      }
+    }
+
+    .walletBtn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #6c3ce9;
+      color: #fff;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 14px;
+      white-space: nowrap;
+      transition: opacity 0.2s ease;
+
+      @include md {
+        display: none;
+      }
+
+      &:hover {
+        opacity: 0.9;
+      }
+    }
+
+    .profile {
+      padding: 12px 24px;
+      background-color: rgb(153, 227, 251);
+      cursor: pointer;
+      border: none;
+      border-top-left-radius: 8px;
+      position: relative;
+      font-weight: bold;
+
+      .notification {
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        background-color: red;
+        color: white;
+        border-radius: 50%;
+        width: 22px;
+        height: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+      }
+    }
+
+    .register {
+      background-color: rgb(153, 227, 251);
+      border-top-left-radius: 10px;
+      border-top-right-radius: 10px;
+    }
+
+    .menuIcon {
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 50%;
+      background-color: #1a1a1a;
+      cursor: pointer;
+      z-index: 1001;
+      padding: 0;
+      flex-shrink: 0;
+
+      span {
+        display: block;
+        width: 18px;
+        height: 2px;
+        background-color: white;
+        margin: 0 auto;
+        transition:
+          transform 0.3s ease,
+          opacity 0.3s ease;
+      }
+
+      &.open span:nth-child(1) {
+        transform: translateY(7px) rotate(45deg);
+      }
+
+      &.open span:nth-child(2) {
+        opacity: 0;
+      }
+
+      &.open span:nth-child(3) {
+        transform: translateY(-7px) rotate(-45deg);
+      }
+
+      @include sm {
+        display: flex;
+      }
+    }
+  }
+
+  .menuBackdrop {
+    display: none;
+
+    @include sm {
+      display: block;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.45);
+      z-index: 999;
+    }
+  }
+
+  .menu {
+    display: none;
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 100vh;
+    width: min(280px, 82vw);
+    padding: 100px 24px 32px;
+    background-color: #ffffff;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+    z-index: 1000;
+    overflow-y: auto;
+
+    &.active {
+      transform: translateX(0);
+    }
+
+    @include sm {
+      display: flex;
+    }
+
+    a {
+      display: block;
+      width: 100%;
+      padding: 14px 16px;
+      margin: 0;
+      border-radius: 10px;
+      color: #1a1a1a;
+      font-size: 16px;
+      font-weight: 600;
+      text-align: left;
+
+      &:hover {
+        scale: 1;
+        background-color: rgba(153, 227, 251, 0.35);
+      }
+    }
+
+    .menuRegister {
+      margin-top: 8px;
+      background-color: rgb(153, 227, 251);
+      color: #1a1a1a;
+      text-align: center;
+
+      &:hover {
+        background-color: rgb(130, 215, 245);
+      }
+    }
+  }
+}
+
+/* Wallet selection modal */
+.walletModalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.walletModal {
+  background: #fff;
+  width: 340px;
+  max-width: calc(100vw - 40px);
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+
+.walletModalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #eee;
+  font-size: 16px;
+  font-weight: 600;
+  color: #000;
+}
+
+.walletModalClose {
+  background: none;
+  border: none;
+  font-size: 22px;
+  line-height: 1;
+  color: #666;
+  cursor: pointer;
+  padding: 0;
+
+  &:hover {
+    color: #000;
+  }
+}
+
+.walletModalList {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+}
+
+.walletModalOption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  padding: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #000;
+  cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    background-color: #f5f5f5;
+  }
+
+  .walletIcon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+
+  span:first-of-type {
+    flex-grow: 1;
+  }
+
+  .walletStatus {
+    font-size: 12px;
+    font-weight: 600;
+    color: #999;
+    flex-shrink: 0;
+
+    &.installed {
+      color: #1a9c4d;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .walletModal {
+    width: 100%;
+    max-width: calc(100vw - 24px);
+  }
+
+  .walletModalOption {
+    padding: 10px;
+    font-size: 14px;
+  }
+}

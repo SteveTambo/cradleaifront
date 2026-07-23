@@ -1,0 +1,59 @@
+@import "../../responsive.scss";
+
+.layout {
+  height: 100vh;
+  max-width: 1300px;
+  margin-right: auto;
+  margin-left: auto;
+  padding-left: 20px;
+  padding-right: 20px;
+  display: flex;
+  flex-direction: column;
+
+  @include lg {
+    //background-color: rgb(237, 192, 175);
+    max-width: 1280px;
+  }
+
+  @include md {
+    //background-color: rgb(175, 196, 235);
+    max-width: 768px;
+  }
+
+  @include sm {
+    //background-color: rgb(236, 179, 179);
+    max-width: 640px;
+    height: auto;
+    min-height: 100vh;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .content {
+    //flex: 1;
+    height: calc(100vh - 100px);
+    overflow-y: auto;
+
+    @include sm {
+      height: auto;
+      overflow-y: visible;
+    }
+
+    .pageTransition {
+      height: 100%;
+      min-height: 100%;
+      animation: page-enter 260ms ease-out both;
+    }
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -1,0 +1,89 @@
+import { useContext, useEffect } from "react";
+import { AuthContext } from "../../context/AuthContext";
+import apiRequest from "../../lib/apiRequest";
+
+// Loads the Chatwoot website widget script once, site-wide, and links it to
+// the logged-in Cradle user (name/email + a server-issued identity hash so
+// visitors can't be impersonated). Configure via .env:
+//   VITE_CHATWOOT_BASE_URL      e.g. https://chat.yourdomain.com
+//   VITE_CHATWOOT_WEBSITE_TOKEN the inbox's website token (Inbox settings)
+
+const baseUrl = import.meta.env.VITE_CHATWOOT_BASE_URL;
+const websiteToken = import.meta.env.VITE_CHATWOOT_WEBSITE_TOKEN;
+
+function loadScript(onLoad) {
+  if (document.getElementById("chatwoot-sdk")) {
+    onLoad();
+    return;
+  }
+
+  const script = document.createElement("script");
+  script.id = "chatwoot-sdk";
+  script.src = `${baseUrl}/packs/js/sdk.js`;
+  script.async = true;
+  script.defer = true;
+  script.onload = onLoad;
+  document.body.appendChild(script);
+}
+
+export default function ChatwootWidget() {
+  const { currentUser } = useContext(AuthContext);
+
+  useEffect(() => {
+    if (!baseUrl || !websiteToken) {
+      console.warn(
+        "[chatwoot] VITE_CHATWOOT_BASE_URL / VITE_CHATWOOT_WEBSITE_TOKEN not set, widget disabled",
+      );
+      return;
+    }
+
+    // Must be set before the SDK script runs — it reads this on load.
+    window.chatwootSettings = {
+      position: "left", // "left" or "right"
+      locale: "en",
+      type: "standard", // "standard" or "expanded_bubble"
+    };
+
+    loadScript(() => {
+      window.chatwootSDK?.run({
+        websiteToken,
+        baseUrl,
+      });
+    });
+  }, []);
+
+  // Once the widget is ready and we know who's logged in, identify them so
+  // their chat history follows them across devices/sessions.
+  useEffect(() => {
+    if (!baseUrl || !websiteToken) return;
+
+    const identify = async () => {
+      if (!window.$chatwoot || !currentUser) return;
+
+      try {
+        const { data } = await apiRequest.get("/chatwoot/identify-hash");
+        window.$chatwoot.setUser(currentUser.id, {
+          name: currentUser.username,
+          email: currentUser.email,
+          identifier_hash: data.identifierHash,
+        });
+      } catch {
+        // Identity validation isn't configured server-side yet — fine,
+        // the widget still works, just without a signed identity.
+        window.$chatwoot.setUser(currentUser.id, {
+          name: currentUser.username,
+          email: currentUser.email,
+        });
+      }
+    };
+
+    if (window.$chatwoot) {
+      identify();
+    } else {
+      window.addEventListener("chatwoot:ready", identify, { once: true });
+      return () => window.removeEventListener("chatwoot:ready", identify);
+    }
+  }, [currentUser]);
+
+  return null;
+}
