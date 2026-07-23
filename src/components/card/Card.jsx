@@ -1,11 +1,15 @@
 import { Link } from "react-router-dom";
 import "./card.scss";
 
+const DEFAULT_IMAGE = "https://images.pexels.com/photos/1918291/pexels-photo-1918291.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2";
+
 function Card({ item }) {
+  const displayImage = (item.images && item.images.length > 0 && item.images[0]) ? item.images[0] : DEFAULT_IMAGE;
+
   return (
     <div className="card">
       <Link to={`/${item.id}`} className="imageContainer">
-        <img src={item.images[0]} alt="" />
+        <img src={displayImage} alt={item.title} />
       </Link>
       <div className="textContainer">
         <h2 className="title">
