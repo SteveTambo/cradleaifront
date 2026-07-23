@@ -26,6 +26,16 @@ function Chat({ chats }) {
     messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [chat]);
 
+  const handleOpenAssistant = async () => {
+    try {
+      const res = await apiRequest("/chats/assistant");
+      setChat(res.data);
+    } catch (err) {
+      console.log(err);
+      showToast("Assistant is not available right now.", "error");
+    }
+  };
+
   const handleOpenChat = async (id, receiver) => {
     try {
       console.log(id);
@@ -55,8 +65,14 @@ function Chat({ chats }) {
     setIsSending(true);
     try {
       const res = await apiRequest.post("/messages/" + chat.id, { text });
-      setChat((prev) => ({ ...prev, messages: [...prev.messages, res.data] }));
-      setNewMessageId(res.data.id);
+      const { botMessage, ...message } = res.data;
+      setChat((prev) => ({
+        ...prev,
+        messages: botMessage
+          ? [...prev.messages, message, botMessage]
+          : [...prev.messages, message],
+      }));
+      setNewMessageId(botMessage ? botMessage.id : message.id);
       e.target.reset();
       socket?.emit("sendMessage", {
         receiverId: chat.receiver.id,
@@ -119,6 +135,11 @@ function Chat({ chats }) {
     <div className="chat">
       <div className="messages">
         <h1>Messages</h1>
+        <div className="message" onClick={handleOpenAssistant}>
+          <img src="/noavatar.jpg" alt="" />
+          <span>Cradle Assistant</span>
+          <p>Ask about pricing, availability, viewings...</p>
+        </div>
         {chats?.filter((c) => !deletedChatIds.includes(c.id)).map((c) => (
           <div
             className={`message ${deletingChatId === c.id ? "isDeleting" : ""}`}
