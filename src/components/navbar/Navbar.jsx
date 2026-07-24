@@ -170,6 +170,7 @@ function Navbar() {
         <a href="/" className="logo">
           <img src="/standalone.png" alt="" />
           <span>Cradle</span>
+          <span className="betaBadge">beta</span>
         </a>
 
         {/*navtabs*/}
