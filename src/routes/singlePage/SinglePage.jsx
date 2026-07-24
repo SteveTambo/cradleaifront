@@ -47,7 +47,7 @@ function SinglePage() {
         const data = res.data;
 
         const text = {
-          text: "Hi i'm interested in this listing at " + post.address,
+          text: "Hi i'm interested in this listing at " + post.suburb,
         };
 
         await apiRequest.post("/messages/" + data.id, text);
@@ -71,7 +71,7 @@ function SinglePage() {
                 <h1>{post.title}</h1>
                 <div className="address">
                   <img src="/pin.png" alt="" />
-                  <span>{post.address}</span>
+                  <span>{post.suburb}</span>
                 </div>
                 <div className="price">$ {post.price}</div>
               </div>

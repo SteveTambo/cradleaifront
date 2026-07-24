@@ -84,7 +84,7 @@ function NewPostPage() {
         postData: {
           title: inputs.title,
           price: parseInt(inputs.price),
-          address: inputs.address,
+          suburb: inputs.suburb,
           city: inputs.city,
           bedroom: parseInt(inputs.bedroom),
           bathroom: parseInt(inputs.bathroom),
@@ -134,7 +134,7 @@ function NewPostPage() {
               <label htmlFor="location">Location</label>
               <select
                 id="location"
-                name="address"
+                name="city"
                 value={location}
                 onChange={handleLocationChange}
                 required
@@ -152,7 +152,7 @@ function NewPostPage() {
               <label htmlFor="suburb">Suburb</label>
               <select
                 id="suburb"
-                name="city"
+                name="suburb"
                 value={suburb}
                 onChange={handleSuburbChange}
                 required
