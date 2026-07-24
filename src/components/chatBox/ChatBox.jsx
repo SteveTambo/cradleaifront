@@ -137,7 +137,15 @@ function Chatbox({ chatId, receiver }) {
       showToast("Message sent!");
     } catch (err) {
       console.log(err);
-      showToast("Unable to send message. Please try again.", "error");
+      const status = err?.response?.status;
+      const message = err?.response?.data?.message;
+
+      showToast(
+        status === 402
+          ? message || "Payment is required before sending a message."
+          : "Unable to send message. Please try again.",
+        status === 402 ? "info" : "error",
+      );
     }
   };
 

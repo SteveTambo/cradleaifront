@@ -94,6 +94,14 @@
           }
         }
 
+        .buyHbxButton {
+          width: auto;
+          min-width: 110px;
+          background-color: #fece51;
+          color: #111;
+          font-weight: 700;
+        }
+
         img {
           width: 80px;
           height: 80px;
@@ -103,6 +111,77 @@
       }
     }
   }
+  .buyModalOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+
+  .buyModal {
+    width: min(100%, 420px);
+    background: white;
+    border-radius: 20px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2);
+
+    h3 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    p {
+      margin: 0;
+      color: #4b5563;
+      line-height: 1.5;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    input {
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+
+    .buyModalSubmit {
+      width: 100%;
+      background-color: #fece51;
+      color: #111;
+      font-weight: 700;
+      padding: 12px 16px;
+      border-radius: 12px;
+    }
+  }
+
+  .buyModalHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    button {
+      width: auto;
+      padding: 6px 10px;
+      background: transparent;
+      color: #111827;
+      font-size: 20px;
+    }
+  }
+
   .chatContainer {
     flex: 2;
     background-color: #dcfdff;

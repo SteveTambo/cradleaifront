@@ -7,6 +7,7 @@ import { Suspense, useContext, useState } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import LinearProgress from "@mui/material/LinearProgress";
 import { useToastStore } from "../../lib/toastStore";
+import { getStoredWalletId, WALLET_PROVIDERS } from "../../walletProviders";
 
 function ProfilePage() {
   const data = useLoaderData();
@@ -16,6 +17,9 @@ function ProfilePage() {
 
   const navigate = useNavigate();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isBuyingHbx, setIsBuyingHbx] = useState(false);
+  const [showBuyModal, setShowBuyModal] = useState(false);
+  const [usdcAmount, setUsdcAmount] = useState(25);
 
   const handleLogout = async () => {
     if (isLoggingOut) return;
@@ -35,6 +39,43 @@ function ProfilePage() {
     }
   };
 
+  const handleBuyHbx = async () => {
+    const walletId = getStoredWalletId();
+    const walletAddress = localStorage.getItem("walletAddress");
+
+    if (!walletAddress || !walletId || !WALLET_PROVIDERS[walletId]) {
+      showToast("Connect a wallet first to buy $HBX.", "error");
+      return;
+    }
+
+    if (!usdcAmount || Number(usdcAmount) <= 0) {
+      showToast("Enter a valid USDC amount.", "error");
+      return;
+    }
+
+    setIsBuyingHbx(true);
+    try {
+      const res = await apiRequest.post("/hbx/buy", {
+        usdcAmount: Number(usdcAmount),
+        walletAddress,
+      });
+
+      showToast(
+        `Purchased ${res.data.hbxAmount} $HBX successfully!`,
+        "success",
+      );
+      setShowBuyModal(false);
+    } catch (err) {
+      console.log(err);
+      showToast(
+        err?.response?.data?.message || "Unable to complete HBX purchase.",
+        "error",
+      );
+    } finally {
+      setIsBuyingHbx(false);
+    }
+  };
+
   return (
     <div className={`profilePage ${isLoggingOut ? "isLoggingOut" : ""}`}>
       <div className="details">
@@ -49,6 +90,9 @@ function ProfilePage() {
             <span>
               <img src={currentUser.avatar || "noavatar.jpg"} alt="" />
             </span>
+            <button type="button" className="buyHbxButton" onClick={() => setShowBuyModal(true)}>
+              Buy $HBX
+            </button>
             <span>
               Username: <b>{currentUser.username}</b>
             </span>
@@ -91,6 +135,33 @@ function ProfilePage() {
           </Suspense>
         </div>
       </div>
+      {showBuyModal && (
+        <div className="buyModalOverlay" onClick={() => setShowBuyModal(false)}>
+          <div className="buyModal" onClick={(e) => e.stopPropagation()}>
+            <div className="buyModalHeader">
+              <h3>Buy $HBX</h3>
+              <button type="button" onClick={() => setShowBuyModal(false)}>
+                ×
+              </button>
+            </div>
+            <p>Use USDC to buy $HBX for chat access. 1 USDC = 200 $HBX.</p>
+            <label>
+              USDC amount
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={usdcAmount}
+                onChange={(e) => setUsdcAmount(e.target.value)}
+              />
+            </label>
+            <button type="button" className="buyModalSubmit" onClick={handleBuyHbx} disabled={isBuyingHbx}>
+              {isBuyingHbx ? "Processing..." : "Buy HBX"}
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="chatContainer">
         <div className="wrapper">
           <Suspense fallback={<LinearProgress />}>
