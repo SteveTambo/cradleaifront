@@ -95,13 +95,16 @@
         }
 
         .buyHbxButton {
-          width: 100px;
           background-color: #6c5ce7;
           color: white;
-          font-weight: 700;
-          border-radius: 16px;
-          padding: 10px 20px;
+          font-weight: bold;
+          border-radius: 12px;
+          padding: 12px 24px;
           box-shadow: none;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          width: auto;
+          max-width: none;
         }
 
         @include md {
@@ -122,7 +125,7 @@
   .buyModalOverlay {
     position: fixed;
     inset: 0;
-    background: transparent;
+    background: rgba(255, 255, 255, 0.65);
     display: flex;
     align-items: center;
     justify-content: center;
