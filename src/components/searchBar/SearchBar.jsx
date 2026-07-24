@@ -2,11 +2,14 @@ import { useState } from "react";
 import "./searchBar.scss";
 import { Link } from "react-router-dom";
 
-const types = ["stay", "rental"];
+const types = [
+  { value: "furnished", label: "Furnished" },
+  { value: "unfurnished", label: "Unfurnished" },
+];
 
 function SearchBar() {
   const [query, setQuery] = useState({
-    type: "stay",
+    type: "furnished",
     city: "",
     minPrice: 0,
     maxPrice: 0,
@@ -25,11 +28,11 @@ function SearchBar() {
       <div className="type">
         {types.map((type) => (
           <button
-            key={type}
-            onClick={() => switchType(type)}
-            className={query.type === type ? "active" : ""}
+            key={type.value}
+            onClick={() => switchType(type.value)}
+            className={query.type === type.value ? "active" : ""}
           >
-            {type}
+            {type.label}
           </button>
         ))}
       </div>

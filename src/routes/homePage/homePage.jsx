@@ -12,13 +12,14 @@ function HomePage() {
     <div className="homePage">
       <div className="textContainer">
         <div className="wrapper">
-          <h1 className="title">Find Rentals or Plan Your Ideal Stay</h1>
+          <h1 className="title">Find Furnished or Unfurnished Rentals</h1>
           <p>
             Welcome to Cradle, your premier destination for finding the perfect
-            rental or short stay. Whether you're planning a vacation or need
-            temporary accommodation, we offer a wide range of options to suit
-            your needs. Browse through our user-friendly listings, complete with
-            detailed descriptions and photos, to find your ideal stay.
+            furnished or unfurnished rental. Whether you're looking for a fully
+            equipped home or a space you can personalize, we offer a wide range
+            of options to suit your needs. Browse through our user-friendly
+            listings, complete with detailed descriptions and photos, to find
+            your ideal rental.
           </p>
           <SearchBar />
           <div className="boxes">
@@ -28,11 +29,11 @@ function HomePage() {
             </div>
             <div className="box">
               <h1>80+ </h1>
-              <h2>Home Stays</h2>
+              <h2>Furnished Homes</h2>
             </div>
             <div className="box">
               <h1>100+ </h1>
-              <h2>Rentals</h2>
+              <h2>Unfurnished Homes</h2>
             </div>
           </div>
         </div>
