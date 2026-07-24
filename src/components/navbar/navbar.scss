@@ -25,6 +25,7 @@ nav {
     height: 100%;
 
     .logo {
+      position: relative;
       font-weight: bold;
       font-size: 20px;
       display: flex;
@@ -33,6 +34,21 @@ nav {
 
       img {
         width: 28px;
+      }
+
+      .betaBadge {
+        position: absolute;
+        top: -6px;
+        right: -30px;
+        background-color: #ff8c00;
+        color: white;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        border-radius: 999px;
+        padding: 1px 6px;
+        z-index: 10;
       }
 
       span {
