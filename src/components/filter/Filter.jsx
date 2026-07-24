@@ -51,8 +51,8 @@ function Filter() {
             defaultValue={query.type}
           >
             <option value="">any</option>
-            <option value="stay">Stays</option>
-            <option value="rental">Rentals</option>
+            <option value="furnished">Furnished</option>
+            <option value="unfurnished">Unfurnished</option>
           </select>
         </div>
         <div className="item">
