@@ -23,11 +23,20 @@ function Filter() {
   const handleFilter = () => {
     setSearchParams(query);
   };
+
+  const typeLabel = {
+    furnished: "Furnished",
+    unfurnished: "Unfurnished",
+  }[searchParams.get("type")];
+
   return (
     <div className="filter">
       <h1>
-        Search results for <b>{searchParams.get("city")}</b>
+        Search results for <b>{searchParams.get("city") || "all locations"}</b>
       </h1>
+      {typeLabel && (
+        <p className="filterSubtitle">Showing {typeLabel.toLowerCase()} listings</p>
+      )}
       <div className="top">
         <div className="item">
           <label htmlFor="city">Location</label>
