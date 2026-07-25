@@ -15,8 +15,8 @@ import {
   createTransferInstruction,
 } from "@solana/spl-token";
 
-const USDC_MINT_ADDRESS = new PublicKey(import.meta.env.VITE_USDC_MINT_ADDRESS);
-const TREASURY_ADDRESS = new PublicKey(import.meta.env.VITE_TREASURY_WALLET);
+const USDC_MINT_ADDRESS_STR = import.meta.env.VITE_USDC_MINT_ADDRESS;
+const TREASURY_ADDRESS_STR = import.meta.env.VITE_TREASURY_WALLET;
 const SOLANA_RPC =
   import.meta.env.VITE_SOLANA_RPC || "https://api.devnet.solana.com";
 
@@ -66,6 +66,17 @@ function ProfilePage() {
 
     setIsBuyingHbx(true);
     try {
+      if (!USDC_MINT_ADDRESS_STR || !TREASURY_ADDRESS_STR) {
+        showToast(
+          "HBX purchases aren't configured yet. Missing VITE_USDC_MINT_ADDRESS or VITE_TREASURY_WALLET.",
+          "error",
+        );
+        setIsBuyingHbx(false);
+        return;
+      }
+      const USDC_MINT_ADDRESS = new PublicKey(USDC_MINT_ADDRESS_STR);
+      const TREASURY_ADDRESS = new PublicKey(TREASURY_ADDRESS_STR);
+
       // 1. Create the payment intent server-side (needs the tenant API key,
       //    so Cradle's own backend does this). No $HBX moves yet.
       const intentRes = await apiRequest.post("/hbx/buy", {
