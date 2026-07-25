@@ -8,33 +8,18 @@ import { SocketContext } from "../../context/SocketContext";
 import { useToastStore } from "../../lib/toastStore";
 import { getStoredWalletId, WALLET_PROVIDERS } from "../../walletProviders";
 import paymentsRequest from "../../lib/paymentsRequest";
-import { Connection, PublicKey, Transaction } from "@solana/web3.js";
-import {
-  getAssociatedTokenAddress,
-  createAssociatedTokenAccountIdempotentInstruction,
-  createTransferInstruction,
-  TOKEN_PROGRAM_ID,
-} from "@solana/spl-token";
+import { Transaction } from "@solana/web3.js";
 
-const HBX_MINT_ADDRESS_STR = import.meta.env.VITE_HBX_MINT_ADDRESS;
-const TREASURY_ADDRESS_STR = import.meta.env.VITE_TREASURY_WALLET;
-const SOLANA_RPC =
-  import.meta.env.VITE_SOLANA_RPC || "https://api.devnet.solana.com";
-
-// Builds, signs, and sends the on-chain $HBX transfer for a chat-unlock
-// payment, then has ivanaserver verify it. Mirrors the exact flow already
-// proven out in profilePage.jsx's handleBuyHbx — same steps, same order,
-// just paying HBX directly instead of USDC. Returns nothing; throws with a
-// user-facing message on any failure so the caller can toast it.
-async function payHbxUnlock({ intentId, hbxAmount, walletAddress }) {
+// Builds, signs, and submits the on-chain $HBX transfer for a chat-unlock
+// payment via ivanaserver's sponsored (fee-abstracted) flow. Mirrors the
+// exact flow already proven out in profilePage.jsx's handleBuyHbx — same
+// steps, same order, just paying HBX directly instead of USDC. Returns
+// nothing; throws with a user-facing message on any failure so the caller
+// can toast it.
+async function payHbxUnlock({ intentId, walletAddress }) {
   const walletId = getStoredWalletId();
   if (!walletAddress || !walletId || !WALLET_PROVIDERS[walletId]) {
     throw new Error("Connect a wallet first to message this owner.");
-  }
-  if (!HBX_MINT_ADDRESS_STR || !TREASURY_ADDRESS_STR) {
-    throw new Error(
-      "Chat unlock payments aren't configured yet. Missing VITE_HBX_MINT_ADDRESS or VITE_TREASURY_WALLET.",
-    );
   }
 
   const provider = WALLET_PROVIDERS[walletId]?.getProvider();
@@ -44,62 +29,40 @@ async function payHbxUnlock({ intentId, hbxAmount, walletAddress }) {
     throw new Error("Your wallet account changed. Reconnect it and try again.");
   }
 
-  const HBX_MINT_ADDRESS = new PublicKey(HBX_MINT_ADDRESS_STR);
-  const TREASURY_ADDRESS = new PublicKey(TREASURY_ADDRESS_STR);
-  const connection = new Connection(SOLANA_RPC, "confirmed");
-  const userPubKey = provider.publicKey;
-
-  const senderATA = await getAssociatedTokenAddress(HBX_MINT_ADDRESS, userPubKey);
-  const treasuryATA = await getAssociatedTokenAddress(
-    HBX_MINT_ADDRESS,
-    TREASURY_ADDRESS,
+  // Ask ivanaserver to build the transaction. It computes and splits the
+  // treasury/VAT/platform-fee legs itself and its fee payer wallet covers
+  // the network fee, so the buyer only needs the $HBX itself, no SOL.
+  const buildRes = await paymentsRequest.post(
+    "/webthree/build-payment-transaction",
+    { intentId, walletAddress, paymentMethod: "HBX" },
   );
+  const { orderId, transaction: serializedTransaction } = buildRes.data;
 
-  const transaction = new Transaction({ feePayer: userPubKey }).add(
-    createAssociatedTokenAccountIdempotentInstruction(
-      userPubKey,
-      treasuryATA,
-      TREASURY_ADDRESS,
-      HBX_MINT_ADDRESS,
-    ),
-    createTransferInstruction(
-      senderATA,
-      treasuryATA,
-      userPubKey,
-      BigInt(Math.round(Number(hbxAmount) * 1e9)), // $HBX has 9 decimals
-      [],
-      TOKEN_PROGRAM_ID,
-    ),
+  // Deserialize and have the buyer's wallet add its signature. The fee
+  // payer already signed server-side — this must only ADD a signature,
+  // never signAndSend, or the message changes and both the fee payer's
+  // signature and ivanaserver's expected-message check invalidate.
+  const transaction = Transaction.from(
+    Buffer.from(serializedTransaction, "base64"),
   );
-  const latestBlockhash = await connection.getLatestBlockhash("confirmed");
-  transaction.recentBlockhash = latestBlockhash.blockhash;
+  const signedTransaction = await provider.signTransaction(transaction);
+  const signedTransactionBase64 = Buffer.from(
+    signedTransaction.serialize({
+      requireAllSignatures: false,
+      verifySignatures: false,
+    }),
+  ).toString("base64");
 
-  const { signature } = await provider.signAndSendTransaction(transaction, {
-    skipPreflight: false,
-    preflightCommitment: "confirmed",
-  });
-
-  const confirmation = await connection.confirmTransaction(
-    {
-      signature,
-      blockhash: latestBlockhash.blockhash,
-      lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
-    },
-    "finalized",
+  // Submit the fully-signed transaction. ivanaserver broadcasts it,
+  // confirms on-chain, and marks the intent "completed" itself.
+  const submitRes = await paymentsRequest.post(
+    "/webthree/submit-payment-transaction",
+    { orderId, signedTransaction: signedTransactionBase64 },
   );
-  if (confirmation.value.err) {
-    throw new Error(`Transaction failed: ${JSON.stringify(confirmation.value.err)}`);
-  }
-
-  // Have ivanaserver verify the transfer on-chain against the intent.
-  const verifyRes = await paymentsRequest.post("/webthree/verify-payment", {
-    intentId,
-    signature,
-    walletAddress,
-    paymentMethod: "HBX",
-  });
-  if (verifyRes.status !== 200) {
-    throw new Error("Payment could not be verified.");
+  if (!submitRes.data?.success) {
+    throw new Error(
+      submitRes.data?.message || "Payment could not be submitted.",
+    );
   }
 }
 
@@ -211,8 +174,8 @@ function Chatbox({ chatId, receiver }) {
       });
       if (intentRes.data.unlocked) return true;
 
-      const { intentId, hbxAmount } = intentRes.data;
-      await payHbxUnlock({ intentId, hbxAmount, walletAddress });
+      const { intentId } = intentRes.data;
+      await payHbxUnlock({ intentId, walletAddress });
 
       const confirmRes = await apiRequest.post(
         `/messages/${chatId}/unlock-confirm`,
