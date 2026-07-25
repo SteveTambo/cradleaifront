@@ -11,9 +11,10 @@
   }
 
   .fullSlider {
-    position: absolute;
+    position: fixed;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     top: 0;
     left: 0;
     background-color: black;
@@ -63,6 +64,10 @@
       font-weight: bold;
       padding: 50px;
       cursor: pointer;
+
+      @include sm {
+        padding: 20px;
+      }
     }
   }
 

@@ -1,0 +1,11 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# SPA fallback so client-side routes (React Router) don't 404 on refresh.
+# You already have the same rule in public/_redirects — this is belt and
+# braces, since Netlify reads netlify.toml redirects with priority.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
