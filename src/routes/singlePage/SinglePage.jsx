@@ -14,7 +14,7 @@ function SinglePage() {
   const [saved, setSaved] = useState(post.isSaved);
   const [isSending, setIsSending] = useState(false);
 
-  const { currentUser } = useContext(AuthContext);
+  const { currentUser, updateUser } = useContext(AuthContext);
   const showToast = useToastStore((state) => state.showToast);
 
   console.log(post);
@@ -55,7 +55,16 @@ function SinglePage() {
       // first message in this chat, spends the one-off unlock cost out of
       // it automatically. No wallet, no on-chain payment, no dialog here —
       // just send, and let the server tell us if the balance can't cover it.
-      await apiRequest.post("/messages/" + chatId, text);
+      const sendRes = await apiRequest.post("/messages/" + chatId, text);
+
+      // The server may have just spent this chat's one-off unlock cost out
+      // of the sender's reward balance. currentUser is only ever updated
+      // via updateUser (see AuthContext) — without this, the profile page
+      // would keep showing the balance from before this send.
+      if (sendRes.data.rewardPoints !== undefined) {
+        updateUser({ ...currentUser, rewardPoints: sendRes.data.rewardPoints });
+      }
+
       showToast("Message sent!");
       navigate("/profile");
     } catch (err) {

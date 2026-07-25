@@ -92,7 +92,7 @@ function renderMessageText(text) {
 
 function Chatbox({ chatId, receiver }) {
   const [chat, setChat] = useState(null);
-  const { currentUser } = useContext(AuthContext);
+  const { currentUser, updateUser } = useContext(AuthContext);
   const { socket } = useContext(SocketContext);
   const showToast = useToastStore((state) => state.showToast);
 
@@ -116,13 +116,22 @@ function Chatbox({ chatId, receiver }) {
 
   const postMessage = async (text, formEl) => {
     const res = await apiRequest.post("/messages/" + chatId, { text });
-    const { botMessage, ...message } = res.data;
+    const { botMessage, rewardPoints, ...message } = res.data;
     setChat((prev) => ({
       ...prev,
       messages: botMessage
         ? [...prev.messages, message, botMessage]
         : [...prev.messages, message],
     }));
+
+    // The server may have just spent this chat's one-off unlock cost out of
+    // the sender's reward balance. currentUser is only ever updated via
+    // updateUser (see AuthContext), so without this the displayed balance
+    // stays stale until something else happens to refresh it.
+    if (rewardPoints !== undefined) {
+      updateUser({ ...currentUser, rewardPoints });
+    }
+
     formEl?.reset();
     socket?.emit("sendMessage", {
       receiverId: receiver.id,
