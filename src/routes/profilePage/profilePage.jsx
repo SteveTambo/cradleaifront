@@ -9,18 +9,7 @@ import LinearProgress from "@mui/material/LinearProgress";
 import { useToastStore } from "../../lib/toastStore";
 import { getStoredWalletId, WALLET_PROVIDERS } from "../../walletProviders";
 import paymentsRequest from "../../lib/paymentsRequest";
-import { Connection, PublicKey, Transaction } from "@solana/web3.js";
-import {
-  getAssociatedTokenAddress,
-  createAssociatedTokenAccountIdempotentInstruction,
-  createTransferInstruction,
-  TOKEN_PROGRAM_ID,
-} from "@solana/spl-token";
-
-const USDC_MINT_ADDRESS_STR = import.meta.env.VITE_USDC_MINT_ADDRESS;
-const TREASURY_ADDRESS_STR = import.meta.env.VITE_TREASURY_WALLET;
-const SOLANA_RPC =
-  import.meta.env.VITE_SOLANA_RPC || "https://api.devnet.solana.com";
+import { Transaction } from "@solana/web3.js";
 
 function ProfilePage() {
   const data = useLoaderData();
@@ -68,17 +57,6 @@ function ProfilePage() {
 
     setIsBuyingHbx(true);
     try {
-      if (!USDC_MINT_ADDRESS_STR || !TREASURY_ADDRESS_STR) {
-        showToast(
-          "HBX purchases aren't configured yet. Missing VITE_USDC_MINT_ADDRESS or VITE_TREASURY_WALLET.",
-          "error",
-        );
-        setIsBuyingHbx(false);
-        return;
-      }
-      const USDC_MINT_ADDRESS = new PublicKey(USDC_MINT_ADDRESS_STR);
-      const TREASURY_ADDRESS = new PublicKey(TREASURY_ADDRESS_STR);
-
       // 1. Create the payment intent server-side (needs the tenant API key,
       //    so Cradle's own backend does this). No $HBX moves yet.
       const intentRes = await apiRequest.post("/hbx/buy", {
@@ -87,7 +65,7 @@ function ProfilePage() {
       });
       const { intentId } = intentRes.data;
 
-      // 2. Pre-flight AML check (UX nicety — verify-payment re-screens
+      // 2. Pre-flight AML check (UX nicety — build/submit re-screen
       //    regardless, so this just avoids asking the user to sign a
       //    transaction that would be rejected anyway).
       const eligibility = await paymentsRequest.get(
@@ -102,9 +80,6 @@ function ProfilePage() {
         return;
       }
 
-      // 3. Build and send the actual USDC payment on-chain, from the
-      //    buyer's own wallet to the tenant treasury. This is the step
-      //    that was missing entirely before — nothing was ever charged.
       const provider = WALLET_PROVIDERS[walletId]?.getProvider();
       if (!provider) {
         showToast("Please reconnect your wallet.", "error");
@@ -122,75 +97,51 @@ function ProfilePage() {
         return;
       }
 
-      const connection = new Connection(SOLANA_RPC, "confirmed");
-      const userPubKey = provider.publicKey;
-
-      const senderATA = await getAssociatedTokenAddress(
-        USDC_MINT_ADDRESS,
-        userPubKey,
+      // 3. Ask ivanaserver to build the transaction. It computes and splits
+      //    the treasury/VAT/platform-fee legs itself (this used to be a
+      //    single treasury-only transfer built here, which is why
+      //    verify-payment always rejected it — see build-payment-transaction
+      //    in ivanaserver for the exact split) and its fee payer wallet
+      //    covers the network fee, so the buyer only needs the USDC itself,
+      //    no SOL.
+      const buildRes = await paymentsRequest.post(
+        "/webthree/build-payment-transaction",
+        { intentId, walletAddress, paymentMethod: "USDC" },
       );
-      const treasuryATA = await getAssociatedTokenAddress(
-        USDC_MINT_ADDRESS,
-        TREASURY_ADDRESS,
-      );
+      const { orderId, transaction: serializedTransaction } = buildRes.data;
 
-      // Match the storefront checkout: make the recipient ATA creation
-      // idempotent so a first payment to a new treasury cannot fail during
-      // wallet simulation. The buyer pays this small rent only if needed.
-      const createTreasuryATA =
-        createAssociatedTokenAccountIdempotentInstruction(
-          userPubKey,
-          treasuryATA,
-          TREASURY_ADDRESS,
-          USDC_MINT_ADDRESS,
+      // 4. Deserialize and have the buyer's wallet add its signature. The
+      //    fee payer already signed server-side — this must only ADD a
+      //    signature, never signAndSend, or the message changes and both
+      //    the fee payer's signature and ivanaserver's expected-message
+      //    check invalidate.
+      const transaction = Transaction.from(
+        Buffer.from(serializedTransaction, "base64"),
+      );
+      const signedTransaction = await provider.signTransaction(transaction);
+      const signedTransactionBase64 = Buffer.from(
+        signedTransaction.serialize({
+          requireAllSignatures: false,
+          verifySignatures: false,
+        }),
+      ).toString("base64");
+
+      // 5. Submit the fully-signed transaction. ivanaserver broadcasts it,
+      //    confirms on-chain, and marks the intent "completed" itself —
+      //    this replaces the old sign+send+confirm+verify-payment steps.
+      const submitRes = await paymentsRequest.post(
+        "/webthree/submit-payment-transaction",
+        { orderId, signedTransaction: signedTransactionBase64 },
+      );
+      if (!submitRes.data?.success) {
+        throw new Error(
+          submitRes.data?.message || "Payment could not be submitted.",
         );
-
-      const transaction = new Transaction({ feePayer: userPubKey }).add(
-        createTreasuryATA,
-        createTransferInstruction(
-          senderATA,
-          treasuryATA,
-          userPubKey,
-          BigInt(Math.round(Number(usdcAmount) * 1e6)), // USDC has 6 decimals
-          [],
-          TOKEN_PROGRAM_ID,
-        ),
-      );
-      const latestBlockhash = await connection.getLatestBlockhash("confirmed");
-      transaction.recentBlockhash = latestBlockhash.blockhash;
-
-      const { signature } = await provider.signAndSendTransaction(transaction, {
-        skipPreflight: false,
-        preflightCommitment: "confirmed",
-      });
-
-      const confirmation = await connection.confirmTransaction(
-        {
-          signature,
-          blockhash: latestBlockhash.blockhash,
-          lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
-        },
-        "finalized",
-      );
-      if (confirmation.value.err) {
-        throw new Error(`Transaction failed: ${JSON.stringify(confirmation.value.err)}`);
       }
 
-      // 4. Have ivanaserver verify that transaction on-chain against the
-      //    intent's expected amount, and mark the intent "completed".
-      const verifyRes = await paymentsRequest.post("/webthree/verify-payment", {
-        intentId,
-        signature,
-        walletAddress,
-        paymentMethod: "USDC",
-      });
-      if (verifyRes.status !== 200) {
-        throw new Error("Payment could not be verified.");
-      }
-
-      // 5. Only now does Cradle's backend release $HBX — and it independently
+      // 6. Only now does Cradle's backend release $HBX — and it independently
       //    re-checks the intent's status with ivanaserver rather than trusting
-      //    this client's word that step 4 succeeded.
+      //    this client's word that step 5 succeeded.
       const confirmRes = await apiRequest.post("/hbx/buy/confirm", {
         intentId,
         walletAddress,
