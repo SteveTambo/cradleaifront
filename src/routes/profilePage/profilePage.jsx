@@ -19,7 +19,7 @@ function ProfilePage() {
 
   const navigate = useNavigate();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [isBuyingHbx, setIsBuyingHbx] = useState(false);
+  const [isBuyingRewards, setIsBuyingRewards] = useState(false);
   const [showBuyModal, setShowBuyModal] = useState(false);
   const [usdcAmount, setUsdcAmount] = useState(25);
 
@@ -41,12 +41,12 @@ function ProfilePage() {
     }
   };
 
-  const handleBuyHbx = async () => {
+  const handleBuyRewards = async () => {
     const walletId = getStoredWalletId();
     const walletAddress = localStorage.getItem("walletAddress");
 
     if (!walletAddress || !walletId || !WALLET_PROVIDERS[walletId]) {
-      showToast("Connect a wallet first to buy $HBX.", "error");
+      showToast("Connect a wallet first to buy rewards.", "error");
       return;
     }
 
@@ -55,10 +55,10 @@ function ProfilePage() {
       return;
     }
 
-    setIsBuyingHbx(true);
+    setIsBuyingRewards(true);
     try {
       // 1. Create the payment intent server-side (needs the tenant API key,
-      //    so Cradle's own backend does this). No $HBX moves yet.
+      //    so Cradle's own backend does this). No rewards are credited yet.
       const intentRes = await apiRequest.post("/hbx/buy", {
         usdcAmount: Number(usdcAmount),
         walletAddress,
@@ -76,7 +76,7 @@ function ProfilePage() {
           "This wallet is not eligible to complete this purchase.",
           "error",
         );
-        setIsBuyingHbx(false);
+        setIsBuyingRewards(false);
         return;
       }
 
@@ -98,12 +98,9 @@ function ProfilePage() {
       }
 
       // 3. Ask ivanaserver to build the transaction. It computes and splits
-      //    the treasury/VAT/platform-fee legs itself (this used to be a
-      //    single treasury-only transfer built here, which is why
-      //    verify-payment always rejected it — see build-payment-transaction
-      //    in ivanaserver for the exact split) and its fee payer wallet
-      //    covers the network fee, so the buyer only needs the USDC itself,
-      //    no SOL.
+      //    the treasury/VAT/platform-fee legs itself, and its fee payer
+      //    wallet covers the network fee, so the buyer only needs the USDC
+      //    itself, no SOL.
       const buildRes = await paymentsRequest.post(
         "/webthree/build-payment-transaction",
         { intentId, walletAddress, paymentMethod: "USDC" },
@@ -127,8 +124,7 @@ function ProfilePage() {
       ).toString("base64");
 
       // 5. Submit the fully-signed transaction. ivanaserver broadcasts it,
-      //    confirms on-chain, and marks the intent "completed" itself —
-      //    this replaces the old sign+send+confirm+verify-payment steps.
+      //    confirms on-chain, and marks the intent "completed" itself.
       const submitRes = await paymentsRequest.post(
         "/webthree/submit-payment-transaction",
         { orderId, signedTransaction: signedTransactionBase64 },
@@ -139,16 +135,20 @@ function ProfilePage() {
         );
       }
 
-      // 6. Only now does Cradle's backend release $HBX — and it independently
-      //    re-checks the intent's status with ivanaserver rather than trusting
-      //    this client's word that step 5 succeeded.
+      // 6. Only now does Cradle's backend credit reward points — and it
+      //    independently re-checks the intent's status with ivanaserver
+      //    rather than trusting this client's word that step 5 succeeded.
+      //    Nothing is bought or transferred on-chain beyond the USDC
+      //    payment itself; there is no $HBX involved at any point.
       const confirmRes = await apiRequest.post("/hbx/buy/confirm", {
         intentId,
         walletAddress,
       });
 
+      updateUser({ ...currentUser, rewardPoints: confirmRes.data.rewardBalance });
+
       showToast(
-        `Purchased ${confirmRes.data.hbxAmount} $HBX successfully!`,
+        `Purchased ${confirmRes.data.rewardAmount} rewards successfully!`,
         "success",
       );
       setShowBuyModal(false);
@@ -157,11 +157,11 @@ function ProfilePage() {
       showToast(
         err?.response?.data?.message ||
           err?.message ||
-          "Unable to complete HBX purchase.",
+          "Unable to complete rewards purchase.",
         "error",
       );
     } finally {
-      setIsBuyingHbx(false);
+      setIsBuyingRewards(false);
     }
   };
 
@@ -184,7 +184,7 @@ function ProfilePage() {
               className="buyHbxButton"
               onClick={() => setShowBuyModal(true)}
             >
-              Buy $HBX
+              Buy Rewards
             </button>
             <span>
               Username: <b>{currentUser.username}</b>
@@ -194,6 +194,9 @@ function ProfilePage() {
             </span>
             <span>
               E-mail: <b>{currentUser.email}</b>
+            </span>
+            <span>
+              Rewards Balance: <b>{currentUser.rewardPoints ?? 0}</b>
             </span>
             <button
               onClick={handleLogout}
@@ -236,12 +239,12 @@ function ProfilePage() {
         <div className="buyModalOverlay" onClick={() => setShowBuyModal(false)}>
           <div className="buyModal" onClick={(e) => e.stopPropagation()}>
             <div className="buyModalHeader">
-              <h3>Buy $HBX</h3>
+              <h3>Buy Rewards</h3>
               <button type="button" onClick={() => setShowBuyModal(false)}>
                 ×
               </button>
             </div>
-            <p>Use USDC to buy $HBX for chat access. 1 USDC = 200 $HBX.</p>
+            <p>Use USDC to buy rewards for chat access. 1 USDC = 10 Rewards.</p>
             <label>
               USDC amount
               <input
@@ -255,10 +258,10 @@ function ProfilePage() {
             <button
               type="button"
               className="buyModalSubmit"
-              onClick={handleBuyHbx}
-              disabled={isBuyingHbx}
+              onClick={handleBuyRewards}
+              disabled={isBuyingRewards}
             >
-              {isBuyingHbx ? "Processing..." : "Buy HBX"}
+              {isBuyingRewards ? "Processing..." : "Buy Rewards"}
             </button>
           </div>
         </div>
