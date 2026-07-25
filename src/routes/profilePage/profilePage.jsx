@@ -8,6 +8,17 @@ import { AuthContext } from "../../context/AuthContext";
 import LinearProgress from "@mui/material/LinearProgress";
 import { useToastStore } from "../../lib/toastStore";
 import { getStoredWalletId, WALLET_PROVIDERS } from "../../walletProviders";
+import paymentsRequest from "../../lib/paymentsRequest";
+import { Connection, PublicKey, Transaction } from "@solana/web3.js";
+import {
+  getAssociatedTokenAddress,
+  createTransferInstruction,
+} from "@solana/spl-token";
+
+const USDC_MINT_ADDRESS = new PublicKey(import.meta.env.VITE_USDC_MINT_ADDRESS);
+const TREASURY_ADDRESS = new PublicKey(import.meta.env.VITE_TREASURY_WALLET);
+const SOLANA_RPC =
+  import.meta.env.VITE_SOLANA_RPC || "https://api.devnet.solana.com";
 
 function ProfilePage() {
   const data = useLoaderData();
@@ -55,13 +66,87 @@ function ProfilePage() {
 
     setIsBuyingHbx(true);
     try {
-      const res = await apiRequest.post("/hbx/buy", {
+      // 1. Create the payment intent server-side (needs the tenant API key,
+      //    so Cradle's own backend does this). No $HBX moves yet.
+      const intentRes = await apiRequest.post("/hbx/buy", {
         usdcAmount: Number(usdcAmount),
+        walletAddress,
+      });
+      const { intentId } = intentRes.data;
+
+      // 2. Pre-flight AML check (UX nicety — verify-payment re-screens
+      //    regardless, so this just avoids asking the user to sign a
+      //    transaction that would be rejected anyway).
+      const eligibility = await paymentsRequest.get(
+        `/webthree/check-aml-eligibility?intentId=${intentId}&wallet=${walletAddress}`,
+      );
+      if (!eligibility.data?.eligible) {
+        showToast(
+          "This wallet is not eligible to complete this purchase.",
+          "error",
+        );
+        setIsBuyingHbx(false);
+        return;
+      }
+
+      // 3. Build and send the actual USDC payment on-chain, from the
+      //    buyer's own wallet to the tenant treasury. This is the step
+      //    that was missing entirely before — nothing was ever charged.
+      const provider = WALLET_PROVIDERS[walletId]?.getProvider();
+      if (!provider) {
+        showToast("Please reconnect your wallet.", "error");
+        setIsBuyingHbx(false);
+        return;
+      }
+
+      const connection = new Connection(SOLANA_RPC, "confirmed");
+      const userPubKey = new PublicKey(walletAddress);
+
+      const senderATA = await getAssociatedTokenAddress(
+        USDC_MINT_ADDRESS,
+        userPubKey,
+      );
+      const treasuryATA = await getAssociatedTokenAddress(
+        USDC_MINT_ADDRESS,
+        TREASURY_ADDRESS,
+      );
+
+      const transaction = new Transaction().add(
+        createTransferInstruction(
+          senderATA,
+          treasuryATA,
+          userPubKey,
+          Math.round(Number(usdcAmount) * 1e6), // USDC has 6 decimals
+        ),
+      );
+      transaction.feePayer = userPubKey;
+      const latestBlockhash = await connection.getLatestBlockhash("finalized");
+      transaction.recentBlockhash = latestBlockhash.blockhash;
+
+      const { signature } = await provider.signAndSendTransaction(transaction);
+
+      // 4. Have ivanaserver verify that transaction on-chain against the
+      //    intent's expected amount, and mark the intent "completed".
+      const verifyRes = await paymentsRequest.post("/webthree/verify-payment", {
+        intentId,
+        signature,
+        walletAddress,
+        paymentMethod: "USDC",
+      });
+      if (verifyRes.status !== 200) {
+        throw new Error("Payment could not be verified.");
+      }
+
+      // 5. Only now does Cradle's backend release $HBX — and it independently
+      //    re-checks the intent's status with ivanaserver rather than trusting
+      //    this client's word that step 4 succeeded.
+      const confirmRes = await apiRequest.post("/hbx/buy/confirm", {
+        intentId,
         walletAddress,
       });
 
       showToast(
-        `Purchased ${res.data.hbxAmount} $HBX successfully!`,
+        `Purchased ${confirmRes.data.hbxAmount} $HBX successfully!`,
         "success",
       );
       setShowBuyModal(false);
@@ -90,7 +175,11 @@ function ProfilePage() {
             <span>
               <img src={currentUser.avatar || "noavatar.jpg"} alt="" />
             </span>
-            <button type="button" className="buyHbxButton" onClick={() => setShowBuyModal(true)}>
+            <button
+              type="button"
+              className="buyHbxButton"
+              onClick={() => setShowBuyModal(true)}
+            >
               Buy $HBX
             </button>
             <span>
@@ -102,7 +191,11 @@ function ProfilePage() {
             <span>
               E-mail: <b>{currentUser.email}</b>
             </span>
-            <button onClick={handleLogout} disabled={isLoggingOut} aria-busy={isLoggingOut}>
+            <button
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              aria-busy={isLoggingOut}
+            >
               {isLoggingOut ? "Signing out..." : "Logout"}
             </button>
           </div>
@@ -155,7 +248,12 @@ function ProfilePage() {
                 onChange={(e) => setUsdcAmount(e.target.value)}
               />
             </label>
-            <button type="button" className="buyModalSubmit" onClick={handleBuyHbx} disabled={isBuyingHbx}>
+            <button
+              type="button"
+              className="buyModalSubmit"
+              onClick={handleBuyHbx}
+              disabled={isBuyingHbx}
+            >
               {isBuyingHbx ? "Processing..." : "Buy HBX"}
             </button>
           </div>

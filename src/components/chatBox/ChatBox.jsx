@@ -80,13 +80,15 @@ function renderMessageText(text) {
     }
 
     return (
-      <span key={i} style={{ display: "block", marginBottom: line.trim() ? "4px" : "0" }}>
+      <span
+        key={i}
+        style={{ display: "block", marginBottom: line.trim() ? "4px" : "0" }}
+      >
         {line}
       </span>
     );
   });
 }
-
 
 function Chatbox({ chatId, receiver }) {
   const [chat, setChat] = useState(null);
@@ -213,6 +215,5 @@ function Chatbox({ chatId, receiver }) {
     </div>
   );
 }
-
 
 export default Chatbox;

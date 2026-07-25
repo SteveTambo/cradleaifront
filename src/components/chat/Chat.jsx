@@ -85,8 +85,6 @@ function renderMessageText(text) {
   return nodes;
 }
 
-
-
 function Chat({ chats }) {
   const [chat, setChat] = useState(null);
   const [isAssistantChat, setIsAssistantChat] = useState(false);
@@ -257,35 +255,37 @@ function Chat({ chats }) {
           <span>Urus</span>
           <p>Ask about pricing, availability, viewings...</p>
         </div>
-        {chats?.filter((c) => !deletedChatIds.includes(c.id)).map((c) => (
-          <div
-            className={`message ${deletingChatId === c.id ? "isDeleting" : ""}`}
-            key={c.id}
-            style={{
-              backgroundColor:
-                seenChats[c.id] ||
-                c.seenBy.includes(currentUser.id) ||
-                chat?.id === c.id
-                  ? "white"
-                  : "#fecd514e",
-            }}
-            onClick={() => handleOpenChat(c.id, c.receiver)}
-          >
-            <img src={c.receiver.avatar || "/noavatar.jpg"} alt="" />
-            <span>{c.receiver.username}</span>
-            <p>{c.lastMessage}</p>
-            <button
-              disabled={deletingChatId === c.id}
-              aria-label={`Delete chat with ${c.receiver.username}`}
-              onClick={(e) => {
-                e.stopPropagation(); // Prevent the click from opening the chat
-                handleDeleteChat(c.id);
+        {chats
+          ?.filter((c) => !deletedChatIds.includes(c.id))
+          .map((c) => (
+            <div
+              className={`message ${deletingChatId === c.id ? "isDeleting" : ""}`}
+              key={c.id}
+              style={{
+                backgroundColor:
+                  seenChats[c.id] ||
+                  c.seenBy.includes(currentUser.id) ||
+                  chat?.id === c.id
+                    ? "white"
+                    : "#fecd514e",
               }}
+              onClick={() => handleOpenChat(c.id, c.receiver)}
             >
-              <img src="/closeicon.png" alt="" />
-            </button>
-          </div>
-        ))}
+              <img src={c.receiver.avatar || "/noavatar.jpg"} alt="" />
+              <span>{c.receiver.username}</span>
+              <p>{c.lastMessage}</p>
+              <button
+                disabled={deletingChatId === c.id}
+                aria-label={`Delete chat with ${c.receiver.username}`}
+                onClick={(e) => {
+                  e.stopPropagation(); // Prevent the click from opening the chat
+                  handleDeleteChat(c.id);
+                }}
+              >
+                <img src="/closeicon.png" alt="" />
+              </button>
+            </div>
+          ))}
       </div>
       {chat && (
         <div className="chatBox">
