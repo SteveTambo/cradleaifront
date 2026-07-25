@@ -38,10 +38,16 @@ export default function ChatwootWidget() {
     }
 
     // Must be set before the SDK script runs — it reads this on load.
+    // hideMessageBubble keeps the widget invisible until we explicitly
+    // reveal it below — otherwise, on some reloads, Chatwoot's own
+    // container briefly renders in its unstyled default spot (top-right)
+    // before its script finishes applying `position: "left"`, showing as
+    // a flash of a dark box before it settles into place.
     window.chatwootSettings = {
       position: "left", // "left" or "right"
       locale: "en",
       type: "standard", // "standard" or "expanded_bubble"
+      hideMessageBubble: true,
     };
 
     loadScript(() => {
@@ -50,6 +56,18 @@ export default function ChatwootWidget() {
         baseUrl,
       });
     });
+
+    const revealBubble = () => {
+      window.$chatwoot?.toggleBubbleVisibility("show");
+    };
+
+    if (window.$chatwoot) {
+      revealBubble();
+    } else {
+      window.addEventListener("chatwoot:ready", revealBubble, { once: true });
+      return () =>
+        window.removeEventListener("chatwoot:ready", revealBubble);
+    }
   }, []);
 
   // Once the widget is ready and we know who's logged in, identify them so
