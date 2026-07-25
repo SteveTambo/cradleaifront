@@ -12,7 +12,9 @@ import paymentsRequest from "../../lib/paymentsRequest";
 import { Connection, PublicKey, Transaction } from "@solana/web3.js";
 import {
   getAssociatedTokenAddress,
+  createAssociatedTokenAccountIdempotentInstruction,
   createTransferInstruction,
+  TOKEN_PROGRAM_ID,
 } from "@solana/spl-token";
 
 const USDC_MINT_ADDRESS_STR = import.meta.env.VITE_USDC_MINT_ADDRESS;
@@ -106,12 +108,22 @@ function ProfilePage() {
       const provider = WALLET_PROVIDERS[walletId]?.getProvider();
       if (!provider) {
         showToast("Please reconnect your wallet.", "error");
-        setIsBuyingHbx(false);
+        return;
+      }
+
+      // The address saved when the wallet was connected can become stale if
+      // the user changes accounts in Phantom/Solflare. Never construct a
+      // transaction for one account and ask another account to sign it.
+      if (!provider.publicKey || provider.publicKey.toString() !== walletAddress) {
+        showToast(
+          "Your wallet account changed. Reconnect it and try again.",
+          "error",
+        );
         return;
       }
 
       const connection = new Connection(SOLANA_RPC, "confirmed");
-      const userPubKey = new PublicKey(walletAddress);
+      const userPubKey = provider.publicKey;
 
       const senderATA = await getAssociatedTokenAddress(
         USDC_MINT_ADDRESS,
@@ -122,19 +134,47 @@ function ProfilePage() {
         TREASURY_ADDRESS,
       );
 
-      const transaction = new Transaction().add(
+      // Match the storefront checkout: make the recipient ATA creation
+      // idempotent so a first payment to a new treasury cannot fail during
+      // wallet simulation. The buyer pays this small rent only if needed.
+      const createTreasuryATA =
+        createAssociatedTokenAccountIdempotentInstruction(
+          userPubKey,
+          treasuryATA,
+          TREASURY_ADDRESS,
+          USDC_MINT_ADDRESS,
+        );
+
+      const transaction = new Transaction({ feePayer: userPubKey }).add(
+        createTreasuryATA,
         createTransferInstruction(
           senderATA,
           treasuryATA,
           userPubKey,
-          Math.round(Number(usdcAmount) * 1e6), // USDC has 6 decimals
+          BigInt(Math.round(Number(usdcAmount) * 1e6)), // USDC has 6 decimals
+          [],
+          TOKEN_PROGRAM_ID,
         ),
       );
-      transaction.feePayer = userPubKey;
-      const latestBlockhash = await connection.getLatestBlockhash("finalized");
+      const latestBlockhash = await connection.getLatestBlockhash("confirmed");
       transaction.recentBlockhash = latestBlockhash.blockhash;
 
-      const { signature } = await provider.signAndSendTransaction(transaction);
+      const { signature } = await provider.signAndSendTransaction(transaction, {
+        skipPreflight: false,
+        preflightCommitment: "confirmed",
+      });
+
+      const confirmation = await connection.confirmTransaction(
+        {
+          signature,
+          blockhash: latestBlockhash.blockhash,
+          lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
+        },
+        "finalized",
+      );
+      if (confirmation.value.err) {
+        throw new Error(`Transaction failed: ${JSON.stringify(confirmation.value.err)}`);
+      }
 
       // 4. Have ivanaserver verify that transaction on-chain against the
       //    intent's expected amount, and mark the intent "completed".
@@ -164,7 +204,9 @@ function ProfilePage() {
     } catch (err) {
       console.log(err);
       showToast(
-        err?.response?.data?.message || "Unable to complete HBX purchase.",
+        err?.response?.data?.message ||
+          err?.message ||
+          "Unable to complete HBX purchase.",
         "error",
       );
     } finally {
