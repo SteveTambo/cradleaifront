@@ -12,6 +12,7 @@ function SinglePage() {
   const post = useLoaderData();
 
   const [saved, setSaved] = useState(post.isSaved);
+  const [isSending, setIsSending] = useState(false);
 
   const { currentUser } = useContext(AuthContext);
   const showToast = useToastStore((state) => state.showToast);
@@ -36,35 +37,40 @@ function SinglePage() {
   const handleChatClick = async () => {
     if (!currentUser) {
       navigate("/login");
-    } else {
-      const req = {
-        receiverId: post.userId,
+      return;
+    }
+
+    if (isSending) return;
+    setIsSending(true);
+
+    try {
+      const res = await apiRequest.post("/chats", { receiverId: post.userId });
+      const chatId = res.data.id;
+
+      const text = {
+        text: "Hi i'm interested in this listing at " + post.suburb,
       };
 
-      try {
-        const res = await apiRequest.post("/chats", req);
+      // The backend checks the sender's reward balance and, if this is the
+      // first message in this chat, spends the one-off unlock cost out of
+      // it automatically. No wallet, no on-chain payment, no dialog here —
+      // just send, and let the server tell us if the balance can't cover it.
+      await apiRequest.post("/messages/" + chatId, text);
+      showToast("Message sent!");
+      navigate("/profile");
+    } catch (err) {
+      console.log(err);
+      const status = err?.response?.status;
+      const message = err?.response?.data?.message;
 
-        const data = res.data;
-
-        const text = {
-          text: "Hi i'm interested in this listing at " + post.suburb,
-        };
-
-        await apiRequest.post("/messages/" + data.id, text);
-        showToast("Message sent!");
-        navigate("/profile");
-      } catch (err) {
-        console.log(err);
-        const status = err?.response?.status;
-        const message = err?.response?.data?.message;
-
-        showToast(
-          status === 402
-            ? message || "Payment is required before sending a message."
-            : "Unable to send message. Please try again.",
-          status === 402 ? "info" : "error",
-        );
-      }
+      showToast(
+        status === 402
+          ? message || "Insufficient reward balance to message this owner."
+          : "Unable to send message. Please try again.",
+        status === 402 ? "info" : "error",
+      );
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -181,9 +187,9 @@ function SinglePage() {
           </div>
           {post.userId !== currentUser.id && (
             <div className="buttons">
-              <button onClick={handleChatClick}>
+              <button onClick={handleChatClick} disabled={isSending}>
                 <img src="/chat.png" alt="" />
-                Send a Message
+                {isSending ? "Sending..." : "Send a Message"}
               </button>
               <button
                 onClick={handleSave}

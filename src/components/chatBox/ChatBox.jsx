@@ -6,65 +6,6 @@ import apiRequest from "../../lib/apiRequest";
 import { format } from "timeago.js";
 import { SocketContext } from "../../context/SocketContext";
 import { useToastStore } from "../../lib/toastStore";
-import { getStoredWalletId, WALLET_PROVIDERS } from "../../walletProviders";
-import paymentsRequest from "../../lib/paymentsRequest";
-import { Transaction } from "@solana/web3.js";
-
-// Builds, signs, and submits the on-chain $HBX transfer for a chat-unlock
-// payment via ivanaserver's sponsored (fee-abstracted) flow. Mirrors the
-// exact flow already proven out in profilePage.jsx's handleBuyHbx — same
-// steps, same order, just paying HBX directly instead of USDC. Returns
-// nothing; throws with a user-facing message on any failure so the caller
-// can toast it.
-async function payHbxUnlock({ intentId, walletAddress }) {
-  const walletId = getStoredWalletId();
-  if (!walletAddress || !walletId || !WALLET_PROVIDERS[walletId]) {
-    throw new Error("Connect a wallet first to message this owner.");
-  }
-
-  const provider = WALLET_PROVIDERS[walletId]?.getProvider();
-  if (!provider) throw new Error("Please reconnect your wallet.");
-
-  if (!provider.publicKey || provider.publicKey.toString() !== walletAddress) {
-    throw new Error("Your wallet account changed. Reconnect it and try again.");
-  }
-
-  // Ask ivanaserver to build the transaction. It computes and splits the
-  // treasury/VAT/platform-fee legs itself and its fee payer wallet covers
-  // the network fee, so the buyer only needs the $HBX itself, no SOL.
-  const buildRes = await paymentsRequest.post(
-    "/webthree/build-payment-transaction",
-    { intentId, walletAddress, paymentMethod: "HBX" },
-  );
-  const { orderId, transaction: serializedTransaction } = buildRes.data;
-
-  // Deserialize and have the buyer's wallet add its signature. The fee
-  // payer already signed server-side — this must only ADD a signature,
-  // never signAndSend, or the message changes and both the fee payer's
-  // signature and ivanaserver's expected-message check invalidate.
-  const transaction = Transaction.from(
-    Buffer.from(serializedTransaction, "base64"),
-  );
-  const signedTransaction = await provider.signTransaction(transaction);
-  const signedTransactionBase64 = Buffer.from(
-    signedTransaction.serialize({
-      requireAllSignatures: false,
-      verifySignatures: false,
-    }),
-  ).toString("base64");
-
-  // Submit the fully-signed transaction. ivanaserver broadcasts it,
-  // confirms on-chain, and marks the intent "completed" itself.
-  const submitRes = await paymentsRequest.post(
-    "/webthree/submit-payment-transaction",
-    { orderId, signedTransaction: signedTransactionBase64 },
-  );
-  if (!submitRes.data?.success) {
-    throw new Error(
-      submitRes.data?.message || "Payment could not be submitted.",
-    );
-  }
-}
 
 function renderMessageText(text) {
   if (!text) return null;
@@ -154,43 +95,8 @@ function Chatbox({ chatId, receiver }) {
   const { currentUser } = useContext(AuthContext);
   const { socket } = useContext(SocketContext);
   const showToast = useToastStore((state) => state.showToast);
-  const [isUnlocking, setIsUnlocking] = useState(false);
 
   const messageEndRef = useRef();
-
-  // Runs the create-intent → pay on-chain → verify → confirm flow, exactly
-  // mirroring the HBX purchase flow in profilePage.jsx. Returns true once
-  // the chat is confirmed unlocked, false otherwise (already toasted).
-  const unlockChat = async () => {
-    const walletAddress = localStorage.getItem("walletAddress");
-    if (!walletAddress) {
-      showToast("Connect a wallet first to message this owner.", "error");
-      return false;
-    }
-
-    try {
-      const intentRes = await apiRequest.post(`/messages/${chatId}/unlock-intent`, {
-        walletAddress,
-      });
-      if (intentRes.data.unlocked) return true;
-
-      const { intentId } = intentRes.data;
-      await payHbxUnlock({ intentId, walletAddress });
-
-      const confirmRes = await apiRequest.post(
-        `/messages/${chatId}/unlock-confirm`,
-        { intentId, walletAddress },
-      );
-      return !!confirmRes.data.unlocked;
-    } catch (err) {
-      console.log(err);
-      showToast(
-        err?.response?.data?.message || err.message || "Could not unlock this chat.",
-        "error",
-      );
-      return false;
-    }
-  };
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -235,33 +141,16 @@ function Chatbox({ chatId, receiver }) {
     try {
       await postMessage(text, e.target);
     } catch (err) {
+      console.log(err);
       const status = err?.response?.status;
       const message = err?.response?.data?.message;
 
-      if (status !== 402) {
-        console.log(err);
-        showToast("Unable to send message. Please try again.", "error");
-        return;
-      }
-
-      // Not unlocked yet — walk the user through paying for chat access,
-      // then automatically retry sending this same message.
       showToast(
-        message || "This chat needs to be unlocked with $HBX first.",
-        "info",
+        status === 402
+          ? message || "Insufficient reward balance to message this owner."
+          : "Unable to send message. Please try again.",
+        status === 402 ? "info" : "error",
       );
-      setIsUnlocking(true);
-      const unlocked = await unlockChat();
-      setIsUnlocking(false);
-
-      if (!unlocked) return;
-
-      try {
-        await postMessage(text, e.target);
-      } catch (retryErr) {
-        console.log(retryErr);
-        showToast("Unable to send message. Please try again.", "error");
-      }
     }
   };
 
@@ -321,17 +210,9 @@ function Chatbox({ chatId, receiver }) {
             <div ref={messageEndRef}></div>
           </div>
           <form onSubmit={handleSubmit} className="bottom">
-            <textarea name="text" disabled={isUnlocking}></textarea>
-            <button disabled={isUnlocking}>
-              {isUnlocking ? "Unlocking chat…" : "Send"}
-            </button>
+            <textarea name="text"></textarea>
+            <button>Send</button>
           </form>
-          {isUnlocking && (
-            <div className="unlockNotice">
-              Confirming your $HBX payment on-chain — approve the transaction
-              in your wallet if prompted…
-            </div>
-          )}
         </>
       )}
     </div>
