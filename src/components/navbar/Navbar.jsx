@@ -167,16 +167,16 @@ function Navbar() {
     <nav>
       {/*Left Side*/}
       <div className="left">
-        <a href="/" className="logo">
+        <Link to="/" className="logo">
           <img src="/standalone.png" alt="" />
           <span>Cradle</span>
           <span className="betaBadge">beta</span>
-        </a>
+        </Link>
 
         {/*navtabs*/}
-        <a href="/"> Home</a>
-        <a href="/list"> Listings</a>
-        <a href="/contactus"> Contact Us</a>
+        <Link to="/"> Home</Link>
+        <Link to="/list"> Listings</Link>
+        <Link to="/contactus"> Contact Us</Link>
       </div>
 
       {/*Right Side*/}
@@ -194,10 +194,10 @@ function Navbar() {
           </Link>
         ) : (
           <>
-            <a href="/login">Sign in</a>
-            <a href="/register" className="register">
+            <Link to="/login">Sign in</Link>
+            <Link to="/register" className="register">
               Sign up
-            </a>
+            </Link>
           </>
         )}
 
@@ -221,36 +221,36 @@ function Navbar() {
       <div className={`menu ${open ? "active" : ""}`}>
         {currentUser ? (
           <>
-            <a href="/" onClick={closeMenu}>
+            <Link to="/" onClick={closeMenu}>
               Home
-            </a>
+            </Link>
             <Link to="/profile" onClick={closeMenu}>
               Profile
             </Link>
-            <a href="/list" onClick={closeMenu}>
+            <Link to="/list" onClick={closeMenu}>
               Listings
-            </a>
-            <a href="/contactus" onClick={closeMenu}>
+            </Link>
+            <Link to="/contactus" onClick={closeMenu}>
               Contact Us
-            </a>
+            </Link>
           </>
         ) : (
           <>
-            <a href="/" onClick={closeMenu}>
+            <Link to="/" onClick={closeMenu}>
               Home
-            </a>
-            <a href="/list" onClick={closeMenu}>
+            </Link>
+            <Link to="/list" onClick={closeMenu}>
               Listings
-            </a>
-            <a href="/contactus" onClick={closeMenu}>
+            </Link>
+            <Link to="/contactus" onClick={closeMenu}>
               Contact Us
-            </a>
-            <a href="/login" onClick={closeMenu}>
+            </Link>
+            <Link to="/login" onClick={closeMenu}>
               Sign In
-            </a>
-            <a href="/register" className="menuRegister" onClick={closeMenu}>
+            </Link>
+            <Link to="/register" className="menuRegister" onClick={closeMenu}>
               Sign Up
-            </a>
+            </Link>
           </>
         )}
       </div>
