@@ -47,6 +47,24 @@ function SpinnerIcon() {
   );
 }
 
+function CoinIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 15.5c0 1 1 1.5 2.5 1.5s2.5-.6 2.5-1.6c0-2.2-5-1-5-3.2 0-1 1-1.6 2.5-1.6s2.5.5 2.5 1.5" />
+      <path d="M12 7.5v1" />
+      <path d="M12 15.5v1" />
+    </svg>
+  );
+}
+
 function ProfilePage() {
   const data = useLoaderData();
 
@@ -88,7 +106,7 @@ function ProfilePage() {
     const walletAddress = localStorage.getItem("walletAddress");
 
     if (!walletAddress || !walletId || !WALLET_PROVIDERS[walletId]) {
-      showToast("Connect a wallet first to buy rewards.", "error");
+      showToast("Connect a wallet first to buy tokens.", "error");
       return;
     }
 
@@ -190,7 +208,7 @@ function ProfilePage() {
       updateUser({ ...currentUser, rewardPoints: confirmRes.data.rewardBalance });
 
       showToast(
-        `Purchased ${confirmRes.data.rewardAmount} rewards successfully!`,
+        `Purchased ${confirmRes.data.rewardAmount} tokens successfully!`,
         "success",
       );
       setShowBuyModal(false);
@@ -199,7 +217,7 @@ function ProfilePage() {
       showToast(
         err?.response?.data?.message ||
           err?.message ||
-          "Unable to complete rewards purchase.",
+          "Unable to complete token purchase.",
         "error",
       );
     } finally {
@@ -239,7 +257,8 @@ function ProfilePage() {
               className="buyHbxButton"
               onClick={() => setShowBuyModal(true)}
             >
-              Buy Rewards
+              <CoinIcon />
+              Buy Tokens
             </button>
             <span>
               Username: <b>{currentUser.username}</b>
@@ -309,12 +328,12 @@ function ProfilePage() {
         <div className="buyModalOverlay" onClick={() => setShowBuyModal(false)}>
           <div className="buyModal" onClick={(e) => e.stopPropagation()}>
             <div className="buyModalHeader">
-              <h3>Buy Rewards</h3>
+              <h3>Buy Tokens</h3>
               <button type="button" onClick={() => setShowBuyModal(false)}>
                 ×
               </button>
             </div>
-            <p>Use USDC to buy rewards for chat access. 1 USDC = 10 Rewards.</p>
+            <p>Use USDC to buy tokens for chat access. 1 USDC = 10 Tokens.</p>
             <label>
               USDC amount
               <input
@@ -331,7 +350,7 @@ function ProfilePage() {
               onClick={handleBuyRewards}
               disabled={isBuyingRewards}
             >
-              {isBuyingRewards ? "Processing..." : "Buy Rewards"}
+              {isBuyingRewards ? "Processing..." : "Buy Tokens"}
             </button>
           </div>
         </div>
