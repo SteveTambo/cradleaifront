@@ -136,11 +136,6 @@
   justify-content: center;
   z-index: 1000;
   padding: 20px;
-
-  @include sm {
-    align-items: flex-end;
-    padding: 0;
-  }
 }
 
 .deleteConfirmModal {
@@ -160,8 +155,7 @@
   @include sm {
     width: 100%;
     max-width: none;
-    border-radius: 20px 20px 0 0;
-    padding: 24px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+    padding: 24px 20px;
   }
 
   h3 {
