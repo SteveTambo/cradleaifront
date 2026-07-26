@@ -1,108 +1,388 @@
 @import "../../responsive.scss";
 
+// Signature colors carried over from the rest of the app (the same gold
+// used for "Place Saved" etc.) so the gallery reads as part of Cradle,
+// not a bolted-on component.
+$gold: #fece51;
+$gold-deep: #f7c14b;
+$ink: #1a1a1a;
+
 .slider {
-  width: 100%;
-  height: 350px;
-  display: flex;
-  gap: 20px;
-
-  @include sm {
-    height: 280px;
-  }
-
-  .fullSlider {
-    position: fixed;
-    width: 100vw;
-    height: 100vh;
-    height: 100dvh;
-    top: 0;
-    left: 0;
-    background-color: black;
+  .gallery {
+    position: relative;
+    width: 100%;
+    height: 420px;
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    z-index: 9999;
+    gap: 12px;
 
-    .arrow {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      img {
-        width: 14px;
-
-        @include md {
-          width: 12px;
-        }
-
-        @include sm {
-          width: 12px;
-        }
-
-        &.right {
-          transform: rotate(180deg);
-        }
-      }
+    @include md {
+      height: 340px;
     }
-    .imgContainer {
-      flex: 10;
+
+    @include sm {
+      height: 260px;
+      gap: 8px;
+    }
+
+    &__hero {
+      flex: 2.1;
+      height: 100%;
+      border-radius: 20px;
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+
+      @include sm {
+        border-radius: 14px;
+      }
 
       img {
         width: 100%;
         height: 100%;
         object-fit: cover;
+        display: block;
+        transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      // A soft scrim along the bottom edge keeps the hero image feeling
+      // like part of a considered gallery rather than a bare photo, and
+      // gives the "view all" pill something to sit on with contrast.
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to top,
+          rgba(0, 0, 0, 0.28) 0%,
+          rgba(0, 0, 0, 0) 32%
+        );
+        pointer-events: none;
+      }
+
+      &:hover img {
+        transform: scale(1.045);
       }
     }
 
-    .close {
-      position: absolute;
-      top: 0;
-      right: 0;
-      color: white;
-      font-size: 20px;
-      font-weight: bold;
-      padding: 50px;
+    &__grid {
+      flex: 1;
+      height: 100%;
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr;
+
+      @include sm {
+        gap: 8px;
+      }
+
+      &--2 {
+        grid-template-rows: repeat(2, 1fr);
+      }
+
+      &--3 {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+
+        .gallery__cell:nth-child(3) {
+          grid-column: 1 / -1;
+        }
+      }
+
+      &--4 {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+      }
+    }
+
+    &__cell {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
       cursor: pointer;
 
       @include sm {
-        padding: 20px;
+        border-radius: 10px;
+      }
+
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      &:hover img {
+        transform: scale(1.06);
       }
     }
-  }
 
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 10px;
-    cursor: pointer;
-  }
-
-  .bigImage {
-    flex: 3;
-
-    @include sm {
-      flex: 2;
-    }
-  }
-  .smallImages {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 20px;
-
-    @include sm {
-      flex: 1;
-    }
-
-    img {
-      height: 100px;
+    &__more {
+      position: absolute;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.58);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      pointer-events: none;
 
       @include sm {
-        height: 80px;
+        font-size: 16px;
       }
     }
+
+    &__viewAll {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.95);
+      color: $ink;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.1px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      transition: background-color 0.2s ease, transform 0.2s ease;
+
+      svg {
+        flex-shrink: 0;
+      }
+
+      &:hover {
+        background: $gold;
+        transform: translateY(-1px);
+      }
+
+      @include sm {
+        padding: 8px 14px;
+        font-size: 12px;
+        right: 10px;
+        bottom: 10px;
+
+        svg {
+          width: 13px;
+          height: 13px;
+        }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Lightbox
+  // ---------------------------------------------------------------------
+
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 9999;
+    background: rgba(9, 9, 9, 0.97);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    animation: lightbox-fade-in 0.18s ease both;
+
+    &__top {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px;
+
+      @include sm {
+        padding: 14px 16px;
+      }
+    }
+
+    &__count {
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    &__close {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.08);
+      color: white;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+
+      &:hover {
+        background: $gold;
+        color: $ink;
+      }
+
+      @include sm {
+        width: 34px;
+        height: 34px;
+      }
+    }
+
+    &__stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 84px;
+
+      @include sm {
+        padding: 0 46px;
+      }
+    }
+
+    &__image {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 12px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      animation: lightbox-image-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+      @include sm {
+        border-radius: 8px;
+      }
+    }
+
+    &__arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.08);
+      color: white;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+
+      &:hover {
+        background: $gold;
+        color: $ink;
+      }
+
+      &--prev {
+        left: 20px;
+      }
+
+      &--next {
+        right: 20px;
+      }
+
+      @include sm {
+        width: 36px;
+        height: 36px;
+
+        &--prev {
+          left: 6px;
+        }
+
+        &--next {
+          right: 6px;
+        }
+      }
+    }
+
+    &__filmstrip {
+      flex-shrink: 0;
+      display: flex;
+      gap: 8px;
+      padding: 16px 24px 22px;
+      overflow-x: auto;
+
+      &::-webkit-scrollbar {
+        height: 6px;
+      }
+
+      &::-webkit-scrollbar-thumb {
+        background-color: rgba(255, 255, 255, 0.2);
+        border-radius: 3px;
+      }
+
+      @include sm {
+        padding: 10px 12px 16px;
+      }
+    }
+
+    &__thumb {
+      flex-shrink: 0;
+      width: 64px;
+      height: 64px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid transparent;
+      padding: 0;
+      cursor: pointer;
+      background: none;
+      opacity: 0.5;
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      &:hover {
+        opacity: 0.85;
+      }
+
+      &.is-active {
+        opacity: 1;
+        border-color: $gold-deep;
+      }
+
+      @include sm {
+        width: 46px;
+        height: 46px;
+      }
+    }
+  }
+}
+
+@keyframes lightbox-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lightbox-image-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }
