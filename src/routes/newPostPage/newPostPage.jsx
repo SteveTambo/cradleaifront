@@ -20,6 +20,16 @@ const LOCATION_SUBURBS = {
     Kileleshwa: { latitude: -1.2876, longitude: 36.7827 },
     Eastleigh: { latitude: -1.2833, longitude: 36.85 },
     CBD: { latitude: -1.2864, longitude: 36.8172 },
+    // High-end additions: Muthaiga, Kitisuru, and Gigiri (UN/diplomatic
+    // quarter) round out the Westlands-side upmarket cluster; Spring Valley
+    // and Loresho cover Lower Kabete Road; Upper Hill is Nairobi's premium
+    // office/apartment district just southwest of CBD.
+    Muthaiga: { latitude: -1.2492, longitude: 36.8317 },
+    Kitisuru: { latitude: -1.24, longitude: 36.7688 },
+    Gigiri: { latitude: -1.2325, longitude: 36.8073 },
+    "Spring Valley": { latitude: -1.2458, longitude: 36.7811 },
+    Loresho: { latitude: -1.2472, longitude: 36.7619 },
+    "Upper Hill": { latitude: -1.2997, longitude: 36.8161 },
   },
   "Cape Town": {
     "Sea Point": { latitude: -33.9178, longitude: 18.3866 },
@@ -32,6 +42,28 @@ const LOCATION_SUBURBS = {
     CBD: { latitude: -33.9249, longitude: 18.4241 },
     Bellville: { latitude: -33.8947, longitude: 18.6292 },
     Durbanville: { latitude: -33.8322, longitude: 18.6483 },
+    // High-end additions: Clifton, Bantry Bay, and Fresnaye complete the
+    // Atlantic Seaboard "Riviera" strip alongside Camps Bay/Sea Point;
+    // Bishopscourt and Newlands are the Southern Suburbs' most exclusive
+    // addresses; Hout Bay is the upscale harbour suburb further south.
+    Clifton: { latitude: -33.9399, longitude: 18.3759 },
+    "Bantry Bay": { latitude: -33.9275, longitude: 18.3803 },
+    Fresnaye: { latitude: -33.925, longitude: 18.3875 },
+    Bishopscourt: { latitude: -33.9903, longitude: 18.4458 },
+    Newlands: { latitude: -33.9792, longitude: 18.45 },
+    "Hout Bay": { latitude: -34.0333, longitude: 18.35 },
+  },
+  Lagos: {
+    Ikoyi: { latitude: 6.4548, longitude: 3.4347 },
+    "Victoria Island": { latitude: 6.4291, longitude: 3.4157 },
+    "Lekki Phase 1": { latitude: 6.4531, longitude: 3.3958 },
+    "Banana Island": { latitude: 6.467, longitude: 3.45 },
+    "Ikeja GRA": { latitude: 6.5965, longitude: 3.3421 },
+    Osborne: { latitude: 6.4614, longitude: 3.4195 },
+    "Parkview Estate": { latitude: 6.4501, longitude: 3.4295 },
+    Oniru: { latitude: 6.425, longitude: 3.435 },
+    Yaba: { latitude: 6.5084, longitude: 3.3842 },
+    Surulere: { latitude: 6.5, longitude: 3.35 },
   },
 };
 
@@ -310,6 +342,7 @@ function NewPostPage() {
                 <option value="">Select location</option>
                 <option value="Nairobi">Nairobi</option>
                 <option value="Cape Town">Cape Town</option>
+                <option value="Lagos">Lagos</option>
               </select>
             </div>
             <div className={`item description ${descError ? "invalid" : ""}`}>
