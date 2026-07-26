@@ -1,42 +1,14 @@
-// Chatwoot's SDK renders its own DOM (a launcher bubble + an iframe for the
-// expanded chat panel) directly onto document.body and sizes/positions it
-// with inline styles that assume the full browser viewport is usable space.
+// Keeps the Chatwoot launcher bubble above the iOS home indicator in
+// standalone PWA mode. env(safe-area-inset-bottom) is 0px in a normal
+// browser tab and on Android, so this is a no-op there.
 //
-// On iOS, once the app is launched full-screen from the Home Screen
-// (standalone mode), there's no Safari chrome to absorb the notch/Dynamic
-// Island at the top or the home-indicator bar at the bottom — that space is
-// now part of the page's own viewport. Chatwoot's sizing doesn't know about
-// that, so the expanded panel (and its close button, which lives in the
-// panel's own top-right corner) ends up positioned partly behind those
-// areas, off the visible screen.
-//
-// These overrides pull the widget back inside env(safe-area-inset-*), which
-// is 0px in a normal browser tab and only kicks in once the app is running
-// standalone — so this doesn't change anything for desktop or Android.
+// The expanded chat panel itself is fixed up directly in JS
+// (ChatwootWidget.jsx) instead of here, because it's positioned via an
+// inline style Chatwoot's own script rewrites on open/resize — a static
+// CSS rule can't reliably win that fight, and Chatwoot doesn't document a
+// stable class name for the mobile full-screen state to hook into.
 
-.woot-widget-holder {
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important;
-
-  // Expanded chat panel
-  &.woot-widget--expanded {
-    top: env(safe-area-inset-top, 0px) !important;
-    max-height: calc(
-      100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) -
-        20px
-    ) !important;
-  }
-}
-
-// The launcher bubble itself, so it doesn't sit under the home indicator.
+.woot-widget-holder,
 .woot-widget-bubble-holder {
   bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important;
-}
-
-// The iframe Chatwoot injects for the expanded panel. It sets its own
-// inline height/max-height via JS, so these need !important to win.
-#chatwoot_live_chat_widget {
-  max-height: calc(
-    100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) -
-      20px
-  ) !important;
 }
