@@ -1,58 +1,178 @@
+@import "../../responsive.scss";
+
 .profileUpdatePage {
-  height: 100%;
   display: flex;
+  justify-content: center;
+  padding: 40px 0 60px;
 
-  .formContainer {
-    flex: 3;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    form {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-
-      .item {
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-
-        input {
-          padding: 20px;
-          border-radius: 35px;
-          border: 1px solid gray;
-        }
-      }
-      button {
-        padding: 20px;
-        border-radius: 18px;
-        border: none;
-        background-color: rgb(153, 227, 251);
-        color: white;
-        font-weight: bold;
-        cursor: pointer;
-        transition: all 1s ease;
-
-        &:hover {
-          scale: 1.05;
-        }
-      }
-    }
+  @include sm {
+    padding: 12px 0 32px;
   }
 
-  .sideContainer {
-    flex: 2;
-    background-color: white;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    align-items: center;
-    justify-content: center;
+  .updateCard {
+    width: 100%;
+    max-width: 780px;
+    background-color: #ffffff;
+    border-radius: 24px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-shadow: 0 20px 45px rgba(17, 17, 17, 0.06);
+    padding: 40px 48px;
 
-    .avatar {
-      width: 50%;
-      object-fit: cover;
-      border-radius: 50%;
+    @include sm {
+      border-radius: 18px;
+      box-shadow: none;
+      border: none;
+      padding: 0 4px;
+    }
+
+    h1 {
+      font-size: 28px;
+      margin-bottom: 32px;
+
+      @include sm {
+        font-size: 22px;
+        margin-bottom: 20px;
+      }
+    }
+
+    .updateBody {
+      display: flex;
+      gap: 48px;
+
+      @include sm {
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      form {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+
+        .item {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+
+          label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+          }
+
+          input {
+            padding: 15px 20px;
+            border-radius: 14px;
+            border: 1px solid #e2e2e2;
+            font-size: 15px;
+            font-family: inherit;
+            transition:
+              border-color 0.2s ease,
+              box-shadow 0.2s ease;
+
+            &::placeholder {
+              color: #b6b6b6;
+              font-size: 13px;
+            }
+
+            &:focus {
+              outline: none;
+              border-color: #6c3ce9;
+              box-shadow: 0 0 0 3px rgba(108, 60, 233, 0.12);
+            }
+          }
+        }
+
+        .error {
+          color: #ef4444;
+          font-size: 13px;
+          font-weight: 600;
+        }
+
+        button {
+          margin-top: 4px;
+          padding: 16px;
+          border-radius: 14px;
+          border: none;
+          background-color: #6c3ce9;
+          color: #fff;
+          font-weight: bold;
+          font-size: 15px;
+          cursor: pointer;
+          transition:
+            opacity 0.2s ease,
+            transform 0.15s ease;
+
+          &:hover:not(:disabled) {
+            opacity: 0.92;
+          }
+
+          &:active:not(:disabled) {
+            transform: scale(0.99);
+          }
+
+          &:disabled {
+            background-color: #c9b8f5;
+            cursor: not-allowed;
+          }
+        }
+      }
+
+      .avatarSection {
+        flex-shrink: 0;
+        width: 180px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        padding-top: 4px;
+
+        @include sm {
+          width: 100%;
+          order: -1;
+          padding-top: 0;
+        }
+
+        .avatar {
+          width: 120px;
+          height: 120px;
+          object-fit: cover;
+          border-radius: 50%;
+          border: 3px solid #fff;
+          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+          background-color: #f2f2f2;
+
+          @include sm {
+            width: 96px;
+            height: 96px;
+          }
+        }
+
+        .cloudinary-button {
+          padding: 10px 22px;
+          border-radius: 999px;
+          border: none;
+          background-color: #6c3ce9;
+          color: #fff;
+          font-weight: 600;
+          font-size: 13px;
+          font-family: inherit;
+          cursor: pointer;
+          transition: opacity 0.2s ease;
+
+          &:hover {
+            opacity: 0.9;
+          }
+        }
+
+        .avatarHint {
+          font-size: 11px;
+          color: #999;
+          text-align: center;
+        }
+      }
     }
   }
 }
