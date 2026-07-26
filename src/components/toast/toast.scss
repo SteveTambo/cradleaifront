@@ -1,7 +1,14 @@
+@import "../../responsive.scss";
+
 .toast {
   position: fixed;
-  top: 24px;
+  // env(safe-area-inset-top) is 0 on most devices, but on iPhone in
+  // standalone mode it's the height of the notch/status bar. Without this,
+  // "top: 24px" is measured from the very top of the screen, including the
+  // status bar area, so the toast ends up partly hidden behind it.
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
   right: 24px;
+  left: auto;
   z-index: 1000;
   display: flex;
   align-items: center;
@@ -13,6 +20,12 @@
   font-weight: 600;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
   animation: toast-slide-in 0.25s ease;
+
+  @include sm {
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
 
   &--success {
     background-color: #22c55e;
