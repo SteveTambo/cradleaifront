@@ -276,3 +276,72 @@
     opacity: 0.75;
   }
 }
+
+// Loading placeholder shown while an existing post's data is being fetched
+// for editing (see NewPostPage's isLoadingPost branch). Mirrors the real
+// form's field layout (.item is 30% wide, wraps) so nothing visibly jumps
+// once the actual form replaces it.
+.postSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+
+  .skeletonFields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .skeletonItem {
+    width: 30%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    @include sm {
+      width: 100%;
+    }
+  }
+
+  .skeletonLabel,
+  .skeletonInput {
+    border-radius: 8px;
+    background: linear-gradient(
+      90deg,
+      #eef0f3 25%,
+      #f6f7f9 37%,
+      #eef0f3 63%
+    );
+    background-size: 400% 100%;
+    animation: skeleton-shimmer 1.4s ease infinite;
+  }
+
+  .skeletonLabel {
+    width: 40%;
+    height: 12px;
+    border-radius: 4px;
+  }
+
+  .skeletonInput {
+    height: 48px;
+    border-radius: 14px;
+  }
+}
+
+.sideContainer .skeletonImage {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  background: linear-gradient(90deg, #eef0f3 25%, #f6f7f9 37%, #eef0f3 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease infinite;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
