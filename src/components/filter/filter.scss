@@ -39,6 +39,14 @@
       border: 1px solid #e0e0e0;
       border-radius: 35px;
       font-size: 14px;
+
+      // Global rule in index.scss already forces 16px below 767px to stop
+      // iOS Safari/Android from auto-zooming on focus, but this selector
+      // (.filter .item input/select) is more specific and silently wins,
+      // reintroducing the zoom — same issue fixed on newPostPage.
+      @include sm {
+        font-size: 16px;
+      }
     }
   }
 

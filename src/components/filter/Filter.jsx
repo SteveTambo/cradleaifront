@@ -85,6 +85,7 @@ function Filter() {
             type="number"
             id="minPrice"
             name="minPrice"
+            min={0}
             placeholder="any"
             onChange={handleChange}
             defaultValue={query.minPrice}
@@ -93,9 +94,10 @@ function Filter() {
         <div className="item">
           <label htmlFor="maxPrice">Max Price</label>
           <input
-            type="text"
+            type="number"
             id="maxPrice"
             name="maxPrice"
+            min={0}
             placeholder="any"
             onChange={handleChange}
             defaultValue={query.maxPrice}
@@ -104,15 +106,16 @@ function Filter() {
         <div className="item">
           <label htmlFor="bedroom">Bedroom</label>
           <input
-            type="text"
+            type="number"
             id="bedroom"
             name="bedroom"
+            min={0}
             placeholder="any"
             onChange={handleChange}
             defaultValue={query.bedroom}
           />
         </div>
-        <button onClick={handleFilter}>
+        <button type="button" onClick={handleFilter}>
           <img src="/search.png" alt="" />
         </button>
       </div>
