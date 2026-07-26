@@ -313,6 +313,27 @@
     justify-content: center;
     z-index: 1000;
     padding: 20px;
+    animation: buyModalFadeIn 0.18s ease;
+  }
+
+  @keyframes buyModalFadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes buyModalPopIn {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
   }
 
   .buyModal {
@@ -327,8 +348,9 @@
     gap: 16px;
     overflow: hidden;
     box-shadow:
-      0 24px 48px rgba(31, 20, 90, 0.22),
+      0 24px 48px rgba(31, 20, 90, 0.28),
       inset 0 1px 1px rgba(255, 255, 255, 0.9);
+    animation: buyModalPopIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 
     // A subtle sheen along the top edge only, so the card still reads as
     // "glossy" like the rest of the refresh without turning translucent
@@ -370,18 +392,55 @@
       color: #111827;
     }
 
+    .amountField {
+      position: relative;
+      display: flex;
+      align-items: center;
+
+      input {
+        width: 100%;
+        // Room for the "USDC" suffix badge so digits never run under it
+        padding: 10px 68px 10px 12px;
+      }
+
+      .amountSuffix {
+        position: absolute;
+        right: 10px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: #6b7280;
+        background: #f3f4f6;
+        border-radius: 999px;
+        padding: 4px 10px;
+        pointer-events: none;
+      }
+    }
+
     input {
-      padding: 10px 12px;
       border: 1px solid #d1d5db;
       border-radius: 10px;
       font-size: 16px;
       background: rgba(255, 255, 255, 0.9);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
 
       &:focus {
         outline: none;
         border-color: #6c5ce7;
         box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.18);
+      }
+    }
+
+    .tokenPreview {
+      position: relative;
+      margin: -4px 0 0;
+      font-size: 13px;
+      color: #6c5ce7;
+
+      strong {
+        font-weight: 700;
       }
     }
 
@@ -398,7 +457,9 @@
       box-shadow:
         0 8px 16px rgba(254, 206, 81, 0.35),
         inset 0 1px 1px rgba(255, 255, 255, 0.7);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
 
       &::before {
         content: "";
@@ -432,13 +493,47 @@
     align-items: center;
     justify-content: space-between;
 
+    .buyModalTitle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      .buyModalIcon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #ffd873 0%, #fece51 100%);
+        color: #111;
+        font-weight: 800;
+        font-size: 15px;
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7);
+      }
+    }
+
     button {
-      width: auto;
-      padding: 6px 10px;
-      background: transparent;
+      all: unset;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(17, 24, 39, 0.06);
       color: #111827;
-      font-size: 20px;
-      box-shadow: none;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      transition:
+        background 0.15s ease,
+        transform 0.15s ease;
+
+      &:hover {
+        background: rgba(17, 24, 39, 0.12);
+        transform: rotate(90deg);
+      }
     }
   }
 

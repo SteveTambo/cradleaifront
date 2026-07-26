@@ -342,22 +342,38 @@ function ProfilePage() {
         <div className="buyModalOverlay" onClick={() => setShowBuyModal(false)}>
           <div className="buyModal" onClick={(e) => e.stopPropagation()}>
             <div className="buyModalHeader">
-              <h3>Buy Tokens</h3>
-              <button type="button" onClick={() => setShowBuyModal(false)}>
+              <div className="buyModalTitle">
+                <span className="buyModalIcon">$</span>
+                <h3>Buy Tokens</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBuyModal(false)}
+                aria-label="Close"
+              >
                 ×
               </button>
             </div>
             <p>Use USDC to buy tokens for chat access. 1 USDC = 10 Tokens.</p>
             <label>
               USDC amount
-              <input
-                type="number"
-                min="1"
-                step="1"
-                value={usdcAmount}
-                onChange={(e) => setUsdcAmount(e.target.value)}
-              />
+              <div className="amountField">
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={usdcAmount}
+                  onChange={(e) => setUsdcAmount(e.target.value)}
+                />
+                <span className="amountSuffix">USDC</span>
+              </div>
             </label>
+            {usdcAmount > 0 && (
+              <p className="tokenPreview">
+                You'll receive <strong>{Number(usdcAmount) * 10}</strong>{" "}
+                tokens
+              </p>
+            )}
             <button
               type="button"
               className="buyModalSubmit"
