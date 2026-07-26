@@ -8,20 +8,31 @@ const DEFAULT_IMAGE = "https://images.pexels.com/photos/1918291/pexels-photo-191
 
 function Card({ item, showDeleteButton = false, onDeleted }) {
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const showToast = useToastStore((state) => state.showToast);
   const displayImage = (item.images && item.images.length > 0 && item.images[0]) ? item.images[0] : DEFAULT_IMAGE;
 
-  const handleDelete = async (e) => {
+  const openDeleteConfirm = (e) => {
     // This card's image/title are wrapped in <Link>s to the post's own
     // page, so stop the click from bubbling into a navigation.
     e.preventDefault();
     e.stopPropagation();
 
     if (isDeleting) return;
-    if (!window.confirm(`Delete "${item.title}"? This can't be undone.`)) {
-      return;
-    }
+    setShowDeleteConfirm(true);
+  };
 
+  const closeDeleteConfirm = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setShowDeleteConfirm(false);
+  };
+
+  const handleDelete = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    setShowDeleteConfirm(false);
     setIsDeleting(true);
     try {
       await apiRequest.delete(`/posts/${item.id}`);
@@ -66,7 +77,7 @@ function Card({ item, showDeleteButton = false, onDeleted }) {
             <button
               type="button"
               className="deleteButton"
-              onClick={handleDelete}
+              onClick={openDeleteConfirm}
               disabled={isDeleting}
               aria-label={`Delete ${item.title}`}
             >
@@ -83,6 +94,42 @@ function Card({ item, showDeleteButton = false, onDeleted }) {
           </div> */}
         </div>
       </div>
+      {showDeleteConfirm && (
+        <div className="deleteConfirmOverlay" onClick={closeDeleteConfirm}>
+          <div
+            className="deleteConfirmModal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="deleteConfirmHeader">
+              <h3>Delete listing?</h3>
+              <button type="button" onClick={closeDeleteConfirm}>
+                ×
+              </button>
+            </div>
+            <p>
+              Are you sure you want to delete &quot;{item.title}&quot;? This
+              can&apos;t be undone.
+            </p>
+            <div className="deleteConfirmActions">
+              <button
+                type="button"
+                className="deleteConfirmCancel"
+                onClick={closeDeleteConfirm}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="deleteConfirmSubmit"
+                onClick={handleDelete}
+                disabled={isDeleting}
+              >
+                {isDeleting ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
