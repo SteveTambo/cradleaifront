@@ -7,7 +7,7 @@ import { format } from "timeago.js";
 import { SocketContext } from "../../context/SocketContext";
 import { useNotificationStore } from "../../lib/notificationStore";
 import { useToastStore } from "../../lib/toastStore";
-//
+
 // Renders one "chunk" of text — either a plain sentence, or a single
 // listing entry (text + optional "View Property Details" button).
 function renderChunk(chunk, key) {
@@ -134,8 +134,15 @@ function Chat({ chats }) {
         await apiRequest.delete("/chats/" + chat.id);
       } catch (err) {
         console.log(err);
-        // Non-fatal — worst case the old conversation lingers server-side
-        // and gets filtered out client-side next open anyway.
+        // Delete failed — the conversation lingers server-side. Mark it
+        // read as a fallback so it can't still surface as an unread
+        // notification; it'll get filtered out client-side next open
+        // anyway (see handleOpenAssistant).
+        try {
+          await apiRequest.put("/chats/read/" + chat.id);
+        } catch (readErr) {
+          console.log(readErr);
+        }
       }
     }
     setChat(null);
@@ -186,6 +193,22 @@ function Chat({ chats }) {
         data: res.data,
       });
       showToast("Message sent!");
+
+      // The assistant's reply arrives here, synchronously, in the POST
+      // response — not through the socket "getMessage" event, which is the
+      // only other place that marks a chat read. Without this, the bot's
+      // reply sits on the server flagged unseen even while it's sitting
+      // right here on screen, and shows up as a stray unread notification
+      // later if the conversation doesn't get cleanly deleted on close
+      // (e.g. the delete request in handleCloseChat fails, or the user
+      // navigates away before it finishes).
+      if (isAssistantChat && botMessage) {
+        try {
+          await apiRequest.put("/chats/read/" + chat.id);
+        } catch (err) {
+          console.log(err);
+        }
+      }
     } catch (err) {
       console.log(err);
       const status = err?.response?.status;
