@@ -98,6 +98,31 @@
           }
         }
       }
+
+      .deleteButton {
+        align-self: center;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        background-color: rgba(239, 68, 68, 0.08);
+        color: #ef4444;
+        font-weight: 600;
+        font-size: 12px;
+        font-family: inherit;
+        cursor: pointer;
+        transition:
+          background-color 0.2s ease,
+          opacity 0.2s ease;
+
+        &:hover:not(:disabled) {
+          background-color: rgba(239, 68, 68, 0.16);
+        }
+
+        &:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+      }
     }
   }
 }
