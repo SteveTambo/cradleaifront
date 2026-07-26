@@ -74,15 +74,25 @@ function Card({ item, showDeleteButton = false, onDeleted }) {
             </div>
           </div>
           {showDeleteButton && (
-            <button
-              type="button"
-              className="deleteButton"
-              onClick={openDeleteConfirm}
-              disabled={isDeleting}
-              aria-label={`Delete ${item.title}`}
-            >
-              {isDeleting ? "Deleting..." : "Delete"}
-            </button>
+            <div className="postActions">
+              <Link
+                to={`/edit/${item.id}`}
+                className="editButton"
+                onClick={(e) => e.stopPropagation()}
+                aria-label={`Edit ${item.title}`}
+              >
+                Edit
+              </Link>
+              <button
+                type="button"
+                className="deleteButton"
+                onClick={openDeleteConfirm}
+                disabled={isDeleting}
+                aria-label={`Delete ${item.title}`}
+              >
+                {isDeleting ? "Deleting..." : "Delete"}
+              </button>
+            </div>
           )}
           {/* <div className="icons">
             <div className="icon">

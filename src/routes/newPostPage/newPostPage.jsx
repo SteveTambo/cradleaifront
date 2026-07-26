@@ -1,11 +1,11 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import "./newPostPage.scss";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import apiRequest from "../../lib/apiRequest";
 import { useToastStore } from "../../lib/toastStore";
 import UploadWidget from "../../components/uploadWidget/UploadWidget";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext";
 
 const LOCATION_SUBURBS = {
@@ -35,6 +35,13 @@ const LOCATION_SUBURBS = {
 };
 
 function NewPostPage() {
+  // When this page is reached via /edit/:id, `id` is set and we're editing
+  // an existing post instead of creating a new one — same form, same
+  // submit handler, just pointed at PUT /posts/:id and pre-filled from the
+  // post's current data.
+  const { id } = useParams();
+  const isEditMode = Boolean(id);
+
   const [value, setValue] = useState("");
   const [images, setImages] = useState([]);
   const [error, setError] = useState("");
@@ -44,11 +51,58 @@ function NewPostPage() {
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
 
+  // Only relevant in edit mode: the form below isn't rendered until this
+  // is false, so every uncontrolled input's defaultValue is correct on its
+  // first (and only) real mount instead of racing the fetch.
+  const [isLoadingPost, setIsLoadingPost] = useState(isEditMode);
+  const [initialData, setInitialData] = useState(null);
+
   const navigate = useNavigate();
   const showToast = useToastStore((state) => state.showToast);
   const { currentUser, updateUser } = useContext(AuthContext);
 
-  const suburbs = location ? Object.keys(LOCATION_SUBURBS[location]) : [];
+  const suburbs = location ? Object.keys(LOCATION_SUBURBS[location] || {}) : [];
+
+  useEffect(() => {
+    if (!isEditMode) return;
+
+    let cancelled = false;
+
+    apiRequest
+      .get(`/posts/${id}`)
+      .then((res) => {
+        if (cancelled) return;
+        const post = res.data;
+
+        if (currentUser && post.userId !== currentUser.id) {
+          showToast("You can only edit your own listings.", "error");
+          navigate(`/${id}`);
+          return;
+        }
+
+        setInitialData(post);
+        setValue(post.postDetail?.desc || "");
+        setImages(post.images || []);
+        setLocation(post.city || "");
+        setSuburb(post.suburb || "");
+        setLatitude(post.latitude != null ? String(post.latitude) : "");
+        setLongitude(post.longitude != null ? String(post.longitude) : "");
+        setIsLoadingPost(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.log(err);
+        showToast("Unable to load this post for editing.", "error");
+        navigate("/profile");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // Only ever needs to run once per page load — re-running on every
+    // currentUser/navigate identity change would refetch pointlessly.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, isEditMode]);
 
   const handleLocationChange = (e) => {
     setLocation(e.target.value);
@@ -81,42 +135,48 @@ function NewPostPage() {
     setIsSubmitting(true);
     setError("");
 
-    try {
-      const res = await apiRequest.post("/posts", {
-        postData: {
-          title: inputs.title,
-          price: parseInt(inputs.price),
-          suburb: inputs.suburb,
-          city: inputs.city,
-          bedroom: parseInt(inputs.bedroom),
-          bathroom: parseInt(inputs.bathroom),
-          type: inputs.type,
-          property: inputs.property,
-          latitude: inputs.latitude,
-          longitude: inputs.longitude,
-          images: images,
-        },
-        postDetail: {
-          desc: value,
-          utilities: inputs.utilities,
-          pet: inputs.pet,
-          income: inputs.income,
-          size: parseInt(inputs.size),
-          school: parseInt(inputs.school),
-          bus: parseInt(inputs.bus),
-          restaurant: parseInt(inputs.restaurant),
-        },
-      });
-      // The server may have just spent this post's creation cost out of the
-      // sender's reward balance. currentUser is only ever updated via
-      // updateUser (see AuthContext) — without this, the profile page would
-      // keep showing the balance from before this post was created.
-      if (res.data.rewardPoints !== undefined) {
-        updateUser({ ...currentUser, rewardPoints: res.data.rewardPoints });
-      }
+    const postData = {
+      title: inputs.title,
+      price: parseInt(inputs.price),
+      suburb: inputs.suburb,
+      city: inputs.city,
+      bedroom: parseInt(inputs.bedroom),
+      bathroom: parseInt(inputs.bathroom),
+      type: inputs.type,
+      property: inputs.property,
+      latitude: inputs.latitude,
+      longitude: inputs.longitude,
+      images: images,
+    };
+    const postDetail = {
+      desc: value,
+      utilities: inputs.utilities,
+      pet: inputs.pet,
+      income: inputs.income,
+      size: parseInt(inputs.size),
+      school: parseInt(inputs.school),
+      bus: parseInt(inputs.bus),
+      restaurant: parseInt(inputs.restaurant),
+    };
 
-      showToast("Post created successfully!");
-      navigate("/" + res.data.id);
+    try {
+      if (isEditMode) {
+        await apiRequest.put(`/posts/${id}`, { postData, postDetail });
+        showToast("Post updated successfully!");
+        navigate("/" + id);
+      } else {
+        const res = await apiRequest.post("/posts", { postData, postDetail });
+        // The server may have just spent this post's creation cost out of the
+        // sender's reward balance. currentUser is only ever updated via
+        // updateUser (see AuthContext) — without this, the profile page would
+        // keep showing the balance from before this post was created.
+        if (res.data.rewardPoints !== undefined) {
+          updateUser({ ...currentUser, rewardPoints: res.data.rewardPoints });
+        }
+
+        showToast("Post created successfully!");
+        navigate("/" + res.data.id);
+      }
     } catch (err) {
       console.log(err);
       const status = err?.response?.status;
@@ -125,12 +185,12 @@ function NewPostPage() {
       setError(
         status === 402
           ? message || "Insufficient reward balance to create a post."
-          : message || "Failed to create post.",
+          : message || `Failed to ${isEditMode ? "update" : "create"} post.`,
       );
       showToast(
         status === 402
           ? message || "Insufficient reward balance to create a post."
-          : "Failed to create post.",
+          : `Failed to ${isEditMode ? "update" : "create"} post.`,
         status === 402 ? "info" : "error",
       );
     } finally {
@@ -138,19 +198,40 @@ function NewPostPage() {
     }
   };
 
+  if (isEditMode && isLoadingPost) {
+    return (
+      <div className="newPostPage">
+        <div className="formContainer">
+          <h1>Edit Post</h1>
+          <p>Loading listing...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`newPostPage ${isSubmitting ? "isSubmitting" : ""}`}>
       <div className="formContainer">
-        <h1>Add New Post</h1>
+        <h1>{isEditMode ? "Edit Post" : "Add New Post"}</h1>
         <div className="wrapper">
           <form onSubmit={handleSubmit}>
             <div className="item">
               <label htmlFor="title">Title</label>
-              <input id="title" name="title" type="text" />
+              <input
+                id="title"
+                name="title"
+                type="text"
+                defaultValue={initialData?.title}
+              />
             </div>
             <div className="item">
               <label htmlFor="price">Price</label>
-              <input id="price" name="price" type="number" />
+              <input
+                id="price"
+                name="price"
+                type="number"
+                defaultValue={initialData?.price}
+              />
             </div>
             <div className="item">
               <label htmlFor="location">Location</label>
@@ -192,11 +273,23 @@ function NewPostPage() {
             </div>
             <div className="item">
               <label htmlFor="bedroom">Bedroom Number</label>
-              <input min={1} id="bedroom" name="bedroom" type="number" />
+              <input
+                min={1}
+                id="bedroom"
+                name="bedroom"
+                type="number"
+                defaultValue={initialData?.bedroom}
+              />
             </div>
             <div className="item">
               <label htmlFor="bathroom">Bathroom Number</label>
-              <input min={1} id="bathroom" name="bathroom" type="number" />
+              <input
+                min={1}
+                id="bathroom"
+                name="bathroom"
+                type="number"
+                defaultValue={initialData?.bathroom}
+              />
             </div>
             <input
               id="latitude"
@@ -212,16 +305,14 @@ function NewPostPage() {
             />
             <div className="item">
               <label htmlFor="type">Type</label>
-              <select name="type">
-                <option value="furnished" defaultChecked>
-                  Furnished
-                </option>
+              <select name="type" defaultValue={initialData?.type || "furnished"}>
+                <option value="furnished">Furnished</option>
                 <option value="unfurnished">Unfurnished</option>
               </select>
             </div>
             <div className="item">
               <label htmlFor="type">Property</label>
-              <select name="property">
+              <select name="property" defaultValue={initialData?.property}>
                 <option value="apartment">Apartment</option>
                 <option value="house">House</option>
                 <option value="condo">Condo</option>
@@ -231,7 +322,10 @@ function NewPostPage() {
 
             <div className="item">
               <label htmlFor="utilities">Utilities Policy</label>
-              <select name="utilities">
+              <select
+                name="utilities"
+                defaultValue={initialData?.postDetail?.utilities}
+              >
                 <option value="owner">Owner is responsible</option>
                 <option value="tenant">Tenant is responsible</option>
                 <option value="shared">Shared</option>
@@ -239,7 +333,7 @@ function NewPostPage() {
             </div>
             <div className="item">
               <label htmlFor="pet">Pet Policy</label>
-              <select name="pet">
+              <select name="pet" defaultValue={initialData?.postDetail?.pet}>
                 <option value="allowed">Allowed</option>
                 <option value="not-allowed">Not Allowed</option>
               </select>
@@ -251,30 +345,61 @@ function NewPostPage() {
                 name="income"
                 type="text"
                 placeholder="Income Policy"
+                defaultValue={initialData?.postDetail?.income}
               />
             </div>
             <div className="item">
               <label htmlFor="size">Total Size (sqft)</label>
-              <input min={0} id="size" name="size" type="number" />
+              <input
+                min={0}
+                id="size"
+                name="size"
+                type="number"
+                defaultValue={initialData?.postDetail?.size}
+              />
             </div>
             <div className="item">
               <label htmlFor="school">School</label>
-              <input min={0} id="school" name="school" type="number" />
+              <input
+                min={0}
+                id="school"
+                name="school"
+                type="number"
+                defaultValue={initialData?.postDetail?.school}
+              />
             </div>
             <div className="item">
               <label htmlFor="bus">bus</label>
-              <input min={0} id="bus" name="bus" type="number" />
+              <input
+                min={0}
+                id="bus"
+                name="bus"
+                type="number"
+                defaultValue={initialData?.postDetail?.bus}
+              />
             </div>
             <div className="item">
               <label htmlFor="restaurant">Restaurant</label>
-              <input min={0} id="restaurant" name="restaurant" type="number" />
+              <input
+                min={0}
+                id="restaurant"
+                name="restaurant"
+                type="number"
+                defaultValue={initialData?.postDetail?.restaurant}
+              />
             </div>
             <button
               className="sendButton"
               type="submit"
               disabled={isSubmitting}
             >
-              {isSubmitting ? "Posting..." : "Add"}
+              {isSubmitting
+                ? isEditMode
+                  ? "Saving..."
+                  : "Posting..."
+                : isEditMode
+                  ? "Save Changes"
+                  : "Add"}
             </button>
             {error && <span className="error">{error}</span>}
           </form>
