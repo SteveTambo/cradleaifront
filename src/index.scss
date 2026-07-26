@@ -9,10 +9,25 @@ a {
   color: inherit;
 }
 
+// Without an explicit background, the area behind the app (visible during
+// the very first paint, on pull-to-refresh, and whenever the mobile browser
+// chrome collapses/expands) falls back to the browser/WebView's default
+// canvas color — grey in most mobile browsers and in the Capacitor WebView.
+// Painting white all the way up through html/body/#root, and sizing with
+// the dynamic viewport unit (dvh) instead of vh, keeps that area covered
+// instead of flashing grey strips at the top and bottom on reload.
+html,
+body,
+#root {
+  background-color: #ffffff;
+  height: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
 body {
   font-family: "Lato", sans-serif;
   overflow-x: hidden;
-  min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
