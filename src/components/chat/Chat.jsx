@@ -276,7 +276,7 @@ function Chat({ chats }) {
         <div className="message" onClick={handleOpenAssistant}>
           <img src="/logo.png" alt="Urus" />
           <span>Urus</span>
-          <p>Click to start a conversation</p>
+          <p>Ask about pricing, availability, viewings...</p>
         </div>
         {chats
           ?.filter((c) => !deletedChatIds.includes(c.id))
