@@ -11,8 +11,8 @@ function SearchBar() {
   const [query, setQuery] = useState({
     type: "furnished",
     city: "",
-    minPrice: 0,
-    maxPrice: 0,
+    minPrice: "",
+    maxPrice: "",
   });
 
   const switchType = (val) => {
@@ -23,12 +23,19 @@ function SearchBar() {
     setQuery((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
+  const searchUrl = `/list?type=${encodeURIComponent(
+    query.type,
+  )}&city=${encodeURIComponent(query.city)}&minPrice=${encodeURIComponent(
+    query.minPrice,
+  )}&maxPrice=${encodeURIComponent(query.maxPrice)}`;
+
   return (
     <div className="searchBar">
       <div className="type">
         {types.map((type) => (
           <button
             key={type.value}
+            type="button"
             onClick={() => switchType(type.value)}
             className={query.type === type.value ? "active" : ""}
           >
@@ -59,12 +66,8 @@ function SearchBar() {
           placeholder="Max Price"
           onChange={handleChange}
         />
-        <Link
-          to={`/list?type=${query.type}&city=${query.city}&minPrice=${query.minPrice}&maxPrice=${query.maxPrice}`}
-        >
-          <button>
-            <img src="/search.png" alt="" />
-          </button>
+        <Link to={searchUrl} className="searchButton">
+          <img src="/search.png" alt="" />
         </Link>
       </form>
     </div>

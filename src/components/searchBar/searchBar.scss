@@ -121,7 +121,7 @@
         border: 1px solid #e2e2e2;
         border-radius: 10px;
         background-color: #f7f8fa;
-        font-size: 15px;
+        font-size: 16px;
 
         &:focus {
           outline: none;
@@ -135,43 +135,31 @@
       }
     }
 
-    a {
+    a.searchButton {
       flex: 1;
       background-color: rgb(164, 227, 248);
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+
       @include sm {
         width: 100%;
         flex: none;
+        padding: 15px;
+        border-radius: 10px;
+        font-weight: 600;
       }
-      button {
-        transition: all 0.3s ease;
-        padding: 8px 12px;
-        border: none;
 
-        cursor: pointer;
-        background-color: rgb(164, 227, 248);
-        flex: 1;
+      img {
+        width: 24px;
+        height: 24px;
+      }
 
-        @include sm {
-          width: 100%;
-          padding: 15px;
-          border-radius: 10px;
-          font-weight: 600;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        img {
-          width: 24px;
-          height: 24px;
-        }
-
-        &:hover {
-          scale: 1.05;
-        }
+      &:hover {
+        scale: 1.05;
       }
     }
   }
