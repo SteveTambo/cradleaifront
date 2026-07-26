@@ -7,6 +7,7 @@ import { useToastStore } from "../../lib/toastStore";
 import UploadWidget from "../../components/uploadWidget/UploadWidget";
 import { useNavigate, useParams } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext";
+import LinearProgress from "@mui/material/LinearProgress";
 
 const LOCATION_SUBURBS = {
   Nairobi: {
@@ -203,7 +204,20 @@ function NewPostPage() {
       <div className="newPostPage">
         <div className="formContainer">
           <h1>Edit Post</h1>
-          <p>Loading listing...</p>
+          <div className="wrapper postSkeleton">
+            <LinearProgress />
+            <div className="skeletonFields">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div className="skeletonItem" key={i}>
+                  <div className="skeletonLabel" />
+                  <div className="skeletonInput" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="sideContainer">
+          <div className="skeletonImage" />
         </div>
       </div>
     );
