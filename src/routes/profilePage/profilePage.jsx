@@ -308,7 +308,9 @@ function ProfilePage() {
               resolve={data.postResponse}
               errorElement={<p>Error loading posts!</p>}
             >
-              {(postResponse) => <List posts={postResponse.data.userPosts} />}
+              {(postResponse) => (
+                <List posts={postResponse.data.userPosts} perPage={4} />
+              )}
             </Await>
           </Suspense>
           <div className="title">
@@ -319,7 +321,9 @@ function ProfilePage() {
               resolve={data.postResponse}
               errorElement={<p>Error loading posts!</p>}
             >
-              {(postResponse) => <List posts={postResponse.data.savedPosts} />}
+              {(postResponse) => (
+                <List posts={postResponse.data.savedPosts} perPage={4} />
+              )}
             </Await>
           </Suspense>
         </div>
