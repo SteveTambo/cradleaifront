@@ -297,11 +297,9 @@ function ProfilePage() {
           </div>
           <div className="title">
             <h1>My Listings</h1>
-            {currentUser.role === "ADMIN" && (
-              <Link to="/add">
-                <button>Create New Post</button>
-              </Link>
-            )}
+            <Link to="/add">
+              <button>Create New Post</button>
+            </Link>
           </div>
           <Suspense fallback={<LinearProgress />}>
             <Await
