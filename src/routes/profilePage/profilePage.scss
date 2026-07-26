@@ -149,6 +149,7 @@
           position: relative;
           display: flex;
           align-items: center;
+          justify-content: center;
           gap: 8px;
           overflow: hidden;
           background: linear-gradient(
@@ -306,8 +307,8 @@
   .buyModalOverlay {
     position: fixed;
     inset: 0;
-    background: rgba(20, 20, 30, 0.35);
-    backdrop-filter: blur(4px);
+    background: rgba(15, 15, 30, 0.4);
+    backdrop-filter: blur(6px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -318,9 +319,8 @@
   .buyModal {
     position: relative;
     width: min(100%, 420px);
-    background: rgba(255, 255, 255, 0.75);
-    backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.6);
+    background: #ffffff;
+    border: 1px solid rgba(17, 24, 39, 0.06);
     border-radius: 24px;
     padding: 28px;
     display: flex;
@@ -328,20 +328,23 @@
     gap: 16px;
     overflow: hidden;
     box-shadow:
-      0 20px 45px rgba(31, 20, 90, 0.2),
-      inset 0 1px 1px rgba(255, 255, 255, 0.8);
+      0 24px 48px rgba(31, 20, 90, 0.22),
+      inset 0 1px 1px rgba(255, 255, 255, 0.9);
 
+    // A subtle sheen along the top edge only, so the card still reads as
+    // "glossy" like the rest of the refresh without turning translucent
+    // and letting whatever is behind the modal show through it.
     &::before {
       content: "";
       position: absolute;
       top: 0;
       left: 0;
       right: 0;
-      height: 40%;
+      height: 90px;
       background: linear-gradient(
         to bottom,
-        rgba(255, 255, 255, 0.6),
-        rgba(255, 255, 255, 0)
+        rgba(153, 227, 251, 0.16),
+        rgba(153, 227, 251, 0)
       );
       pointer-events: none;
     }

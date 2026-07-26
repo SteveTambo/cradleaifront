@@ -2,11 +2,13 @@
 
 .layout {
   height: 100vh;
+  height: 100dvh;
   max-width: 1300px;
   margin-right: auto;
   margin-left: auto;
   padding-left: 20px;
   padding-right: 20px;
+  background-color: #ffffff;
   display: flex;
   flex-direction: column;
 
@@ -25,8 +27,14 @@
     max-width: 640px;
     height: auto;
     min-height: 100vh;
+    min-height: 100dvh;
     padding-left: 16px;
     padding-right: 16px;
+    // Extend the white background under the notch/status bar and the
+    // home-indicator area instead of leaving them to the WebView's
+    // default grey canvas.
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   .content {
