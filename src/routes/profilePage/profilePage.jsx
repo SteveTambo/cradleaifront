@@ -11,6 +11,42 @@ import { getStoredWalletId, WALLET_PROVIDERS } from "../../walletProviders";
 import paymentsRequest from "../../lib/paymentsRequest";
 import { Transaction } from "@solana/web3.js";
 
+// Cap used purely to render the token balance as a progress bar. It does not
+// represent an account limit — values above it simply render as a full bar.
+const TOKEN_BALANCE_MAX = 1000;
+
+function LogoutIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </svg>
+  );
+}
+
+function SpinnerIcon() {
+  return (
+    <svg
+      className="spin"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+    >
+      <path d="M12 2a10 10 0 0 1 10 10" />
+    </svg>
+  );
+}
+
 function ProfilePage() {
   const data = useLoaderData();
 
@@ -22,6 +58,12 @@ function ProfilePage() {
   const [isBuyingRewards, setIsBuyingRewards] = useState(false);
   const [showBuyModal, setShowBuyModal] = useState(false);
   const [usdcAmount, setUsdcAmount] = useState(25);
+
+  const tokenBalance = currentUser.rewardPoints ?? 0;
+  const tokenProgressPercent = Math.min(
+    100,
+    Math.max(0, (tokenBalance / TOKEN_BALANCE_MAX) * 100),
+  );
 
   const handleLogout = async () => {
     if (isLoggingOut) return;
@@ -171,9 +213,22 @@ function ProfilePage() {
         <div className="wrapper">
           <div className="title">
             <h1>User Information</h1>
-            <Link to="/profile/update">
-              <button>Update Profile</button>
-            </Link>
+            <div className="titleActions">
+              <Link to="/profile/update">
+                <button>Update Profile</button>
+              </Link>
+              <button
+                type="button"
+                className="logoutIconButton"
+                onClick={handleLogout}
+                disabled={isLoggingOut}
+                aria-busy={isLoggingOut}
+                aria-label={isLoggingOut ? "Signing out..." : "Logout"}
+                title={isLoggingOut ? "Signing out..." : "Logout"}
+              >
+                {isLoggingOut ? <SpinnerIcon /> : <LogoutIcon />}
+              </button>
+            </div>
           </div>
           <div className="info">
             <span>
@@ -195,15 +250,30 @@ function ProfilePage() {
             <span>
               E-mail: <b>{currentUser.email}</b>
             </span>
-            <span>
-              Rewards Balance: <b>{currentUser.rewardPoints ?? 0}</b>
-            </span>
             <button
-              onClick={handleLogout}
-              disabled={isLoggingOut}
-              aria-busy={isLoggingOut}
+              type="button"
+              className="tokenBalanceButton"
+              disabled
+              aria-label={`Token balance: ${tokenBalance}`}
             >
-              {isLoggingOut ? "Signing out..." : "Logout"}
+              <span className="tokenBalanceLabel">Token Balance</span>
+              <span className="tokenBalanceValue">{tokenBalance}</span>
+              <LinearProgress
+                variant="determinate"
+                value={tokenProgressPercent}
+                className="tokenBalanceProgress"
+                sx={{
+                  width: "100%",
+                  height: 8,
+                  borderRadius: 8,
+                  backgroundColor: "rgba(255,255,255,0.35)",
+                  "& .MuiLinearProgress-bar": {
+                    borderRadius: 8,
+                    background:
+                      "linear-gradient(90deg, #ffffff 0%, #d8f3ff 100%)",
+                  },
+                }}
+              />
             </button>
           </div>
           <div className="title">
