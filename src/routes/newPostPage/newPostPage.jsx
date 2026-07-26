@@ -35,6 +35,12 @@ const LOCATION_SUBURBS = {
   },
 };
 
+// ReactQuill reports an untouched/cleared editor as "<p><br></p>" rather
+// than an empty string, so a plain truthiness check on `value` doesn't
+// catch a description the user never actually typed anything into.
+const isDescriptionEmpty = (html) =>
+  !html || html.replace(/<(.|\n)*?>/g, "").trim().length === 0;
+
 function NewPostPage() {
   // When this page is reached via /edit/:id, `id` is set and we're editing
   // an existing post instead of creating a new one — same form, same
@@ -51,6 +57,8 @@ function NewPostPage() {
   const [suburb, setSuburb] = useState("");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
+  const [descError, setDescError] = useState(false);
+  const [imagesError, setImagesError] = useState(false);
 
   // Only relevant in edit mode: the form below isn't rendered until this
   // is false, so every uncontrolled input's defaultValue is correct on its
@@ -130,7 +138,39 @@ function NewPostPage() {
     e.preventDefault();
     if (isSubmitting) return;
 
-    const formData = new FormData(e.target);
+    const form = e.target;
+
+    // Native inputs/selects (title, price, bedroom, bathroom, type,
+    // property, utilities, pet, income, size, school, bus, restaurant,
+    // location, suburb) all carry `required` now, so this single call
+    // catches any of them the user skipped, focuses the first one, and
+    // shows the browser's built-in tooltip — no need to reimplement that.
+    if (!form.reportValidity()) {
+      return;
+    }
+
+    // Description lives in ReactQuill, which isn't a real form control,
+    // so it can't be caught by required/reportValidity above.
+    const descEmpty = isDescriptionEmpty(value);
+    setDescError(descEmpty);
+    if (descEmpty) {
+      setError("Please add a description before submitting.");
+      showToast("Description is required.", "error");
+      document.querySelector(".description .ql-editor")?.focus();
+      return;
+    }
+
+    // Photos are managed by UploadWidget's own state, also outside the
+    // native form, so they need their own check too.
+    const noImages = images.length === 0;
+    setImagesError(noImages);
+    if (noImages) {
+      setError("Please upload at least one photo.");
+      showToast("At least one photo is required.", "error");
+      return;
+    }
+
+    const formData = new FormData(form);
     const inputs = Object.fromEntries(formData);
 
     setIsSubmitting(true);
@@ -230,25 +270,36 @@ function NewPostPage() {
         <div className="wrapper">
           <form onSubmit={handleSubmit}>
             <div className="item">
-              <label htmlFor="title">Title</label>
+              <label htmlFor="title">
+                Title <span className="required">*</span>
+              </label>
               <input
                 id="title"
                 name="title"
                 type="text"
+                placeholder="e.g. Bright 2-bed apartment in Kilimani"
                 defaultValue={initialData?.title}
+                required
               />
             </div>
             <div className="item">
-              <label htmlFor="price">Price</label>
+              <label htmlFor="price">
+                Price <span className="required">*</span>
+              </label>
               <input
                 id="price"
                 name="price"
                 type="number"
+                min={1}
+                placeholder="Monthly rent"
                 defaultValue={initialData?.price}
+                required
               />
             </div>
             <div className="item">
-              <label htmlFor="location">Location</label>
+              <label htmlFor="location">
+                Location <span className="required">*</span>
+              </label>
               <select
                 id="location"
                 name="city"
@@ -261,12 +312,28 @@ function NewPostPage() {
                 <option value="Cape Town">Cape Town</option>
               </select>
             </div>
-            <div className="item description">
-              <label htmlFor="desc">Description</label>
-              <ReactQuill theme="snow" onChange={setValue} value={value} />
+            <div className={`item description ${descError ? "invalid" : ""}`}>
+              <label htmlFor="desc">
+                Description <span className="required">*</span>
+              </label>
+              <ReactQuill
+                theme="snow"
+                onChange={(html) => {
+                  setValue(html);
+                  if (descError && !isDescriptionEmpty(html)) {
+                    setDescError(false);
+                  }
+                }}
+                value={value}
+              />
+              {descError && (
+                <span className="fieldError">Description is required.</span>
+              )}
             </div>
             <div className="item">
-              <label htmlFor="suburb">Suburb</label>
+              <label htmlFor="suburb">
+                Suburb <span className="required">*</span>
+              </label>
               <select
                 id="suburb"
                 name="suburb"
@@ -286,23 +353,29 @@ function NewPostPage() {
               </select>
             </div>
             <div className="item">
-              <label htmlFor="bedroom">Bedroom Number</label>
+              <label htmlFor="bedroom">
+                Bedroom Number <span className="required">*</span>
+              </label>
               <input
                 min={1}
                 id="bedroom"
                 name="bedroom"
                 type="number"
                 defaultValue={initialData?.bedroom}
+                required
               />
             </div>
             <div className="item">
-              <label htmlFor="bathroom">Bathroom Number</label>
+              <label htmlFor="bathroom">
+                Bathroom Number <span className="required">*</span>
+              </label>
               <input
                 min={1}
                 id="bathroom"
                 name="bathroom"
                 type="number"
                 defaultValue={initialData?.bathroom}
+                required
               />
             </div>
             <input
@@ -318,15 +391,35 @@ function NewPostPage() {
               value={longitude}
             />
             <div className="item">
-              <label htmlFor="type">Type</label>
-              <select name="type" defaultValue={initialData?.type || "furnished"}>
+              <label htmlFor="type">
+                Type <span className="required">*</span>
+              </label>
+              <select
+                id="type"
+                name="type"
+                defaultValue={initialData?.type || ""}
+                required
+              >
+                <option value="" disabled>
+                  Select type
+                </option>
                 <option value="furnished">Furnished</option>
                 <option value="unfurnished">Unfurnished</option>
               </select>
             </div>
             <div className="item">
-              <label htmlFor="type">Property</label>
-              <select name="property" defaultValue={initialData?.property}>
+              <label htmlFor="property">
+                Property <span className="required">*</span>
+              </label>
+              <select
+                id="property"
+                name="property"
+                defaultValue={initialData?.property || ""}
+                required
+              >
+                <option value="" disabled>
+                  Select property type
+                </option>
                 <option value="apartment">Apartment</option>
                 <option value="house">House</option>
                 <option value="condo">Condo</option>
@@ -335,71 +428,104 @@ function NewPostPage() {
             </div>
 
             <div className="item">
-              <label htmlFor="utilities">Utilities Policy</label>
+              <label htmlFor="utilities">
+                Utilities Policy <span className="required">*</span>
+              </label>
               <select
+                id="utilities"
                 name="utilities"
-                defaultValue={initialData?.postDetail?.utilities}
+                defaultValue={initialData?.postDetail?.utilities || ""}
+                required
               >
+                <option value="" disabled>
+                  Select utilities policy
+                </option>
                 <option value="owner">Owner is responsible</option>
                 <option value="tenant">Tenant is responsible</option>
                 <option value="shared">Shared</option>
               </select>
             </div>
             <div className="item">
-              <label htmlFor="pet">Pet Policy</label>
-              <select name="pet" defaultValue={initialData?.postDetail?.pet}>
+              <label htmlFor="pet">
+                Pet Policy <span className="required">*</span>
+              </label>
+              <select
+                id="pet"
+                name="pet"
+                defaultValue={initialData?.postDetail?.pet || ""}
+                required
+              >
+                <option value="" disabled>
+                  Select pet policy
+                </option>
                 <option value="allowed">Allowed</option>
                 <option value="not-allowed">Not Allowed</option>
               </select>
             </div>
             <div className="item">
-              <label htmlFor="income">Income Policy</label>
+              <label htmlFor="income">
+                Income Policy <span className="required">*</span>
+              </label>
               <input
                 id="income"
                 name="income"
                 type="text"
-                placeholder="Income Policy"
+                placeholder="e.g. 2x monthly rent"
                 defaultValue={initialData?.postDetail?.income}
+                required
               />
             </div>
             <div className="item">
-              <label htmlFor="size">Total Size (sqft)</label>
+              <label htmlFor="size">
+                Total Size (sqft) <span className="required">*</span>
+              </label>
               <input
-                min={0}
+                min={1}
                 id="size"
                 name="size"
                 type="number"
                 defaultValue={initialData?.postDetail?.size}
+                required
               />
             </div>
             <div className="item">
-              <label htmlFor="school">School</label>
+              <label htmlFor="school">
+                Distance to School (km) <span className="required">*</span>
+              </label>
               <input
                 min={0}
                 id="school"
                 name="school"
                 type="number"
                 defaultValue={initialData?.postDetail?.school}
+                required
               />
             </div>
             <div className="item">
-              <label htmlFor="bus">bus</label>
+              <label htmlFor="bus">
+                Distance to Bus Stop (km) <span className="required">*</span>
+              </label>
               <input
                 min={0}
                 id="bus"
                 name="bus"
                 type="number"
                 defaultValue={initialData?.postDetail?.bus}
+                required
               />
             </div>
             <div className="item">
-              <label htmlFor="restaurant">Restaurant</label>
+              <label htmlFor="restaurant">
+                Distance to Restaurant (km){" "}
+                <span className="required">*</span>
+              </label>
               <input
                 min={0}
                 id="restaurant"
                 name="restaurant"
                 type="number"
                 defaultValue={initialData?.postDetail?.restaurant}
+                required
               />
             </div>
             <button
@@ -434,8 +560,16 @@ function NewPostPage() {
               "sources.local.title": "Upload Photos",
             },
           }}
-          setState={setImages}
+          setState={(update) => {
+            setImages(update);
+            setImagesError(false);
+          }}
         />
+        {imagesError && (
+          <span className="fieldError">
+            At least one photo is required.
+          </span>
+        )}
       </div>
     </div>
   );
