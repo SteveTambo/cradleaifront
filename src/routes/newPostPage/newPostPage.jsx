@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import "./newPostPage.scss";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
@@ -6,6 +6,7 @@ import apiRequest from "../../lib/apiRequest";
 import { useToastStore } from "../../lib/toastStore";
 import UploadWidget from "../../components/uploadWidget/UploadWidget";
 import { useNavigate } from "react-router-dom";
+import { AuthContext } from "../../context/AuthContext";
 
 const LOCATION_SUBURBS = {
   Nairobi: {
@@ -45,6 +46,7 @@ function NewPostPage() {
 
   const navigate = useNavigate();
   const showToast = useToastStore((state) => state.showToast);
+  const { currentUser, updateUser } = useContext(AuthContext);
 
   const suburbs = location ? Object.keys(LOCATION_SUBURBS[location]) : [];
 
@@ -105,12 +107,32 @@ function NewPostPage() {
           restaurant: parseInt(inputs.restaurant),
         },
       });
+      // The server may have just spent this post's creation cost out of the
+      // sender's reward balance. currentUser is only ever updated via
+      // updateUser (see AuthContext) — without this, the profile page would
+      // keep showing the balance from before this post was created.
+      if (res.data.rewardPoints !== undefined) {
+        updateUser({ ...currentUser, rewardPoints: res.data.rewardPoints });
+      }
+
       showToast("Post created successfully!");
       navigate("/" + res.data.id);
     } catch (err) {
       console.log(err);
-      setError(err.response?.data?.message || "Failed to create post.");
-      showToast("Failed to create post.", "error");
+      const status = err?.response?.status;
+      const message = err?.response?.data?.message;
+
+      setError(
+        status === 402
+          ? message || "Insufficient reward balance to create a post."
+          : message || "Failed to create post.",
+      );
+      showToast(
+        status === 402
+          ? message || "Insufficient reward balance to create a post."
+          : "Failed to create post.",
+        status === 402 ? "info" : "error",
+      );
     } finally {
       setIsSubmitting(false);
     }
