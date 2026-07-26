@@ -156,9 +156,7 @@ $ink: #1a1a1a;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-      transition:
-        background-color 0.2s ease,
-        transform 0.2s ease;
+      transition: background-color 0.2s ease, transform 0.2s ease;
 
       svg {
         flex-shrink: 0;
@@ -182,247 +180,44 @@ $ink: #1a1a1a;
       }
     }
   }
-
-  // ---------------------------------------------------------------------
-  // Lightbox
-  // ---------------------------------------------------------------------
-
-  .lightbox {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
-    height: 100dvh;
-    z-index: 9999;
-    background: rgba(9, 9, 9, 0.97);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    display: flex;
-    flex-direction: column;
-    overscroll-behavior: contain;
-    animation: lightbox-fade-in 0.18s ease both;
-
-    &__top {
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      // Portaled onto document.body, this sits outside .layout's own
-      // safe-area padding, so the notch/status-bar inset has to be
-      // accounted for here directly or the close button ends up under it
-      // on notched phones and in the Capacitor app shell.
-      padding: calc(20px + env(safe-area-inset-top, 0px))
-        calc(24px + env(safe-area-inset-right, 0px)) 20px
-        calc(24px + env(safe-area-inset-left, 0px));
-
-      @include sm {
-        padding: calc(14px + env(safe-area-inset-top, 0px))
-          calc(16px + env(safe-area-inset-right, 0px)) 14px
-          calc(16px + env(safe-area-inset-left, 0px));
-      }
-    }
-
-    &__count {
-      color: rgba(255, 255, 255, 0.85);
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: 0.3px;
-    }
-
-    &__close {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      border: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(255, 255, 255, 0.08);
-      color: white;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-      transition:
-        background-color 0.2s ease,
-        color 0.2s ease;
-
-      &:hover {
-        background: $gold;
-        color: $ink;
-      }
-
-      // Kept at 40px rather than shrinking further on small screens —
-      // below that it undershoots the ~44pt touch target iOS/Android
-      // both expect, and this is the primary way to leave the gallery
-      // on a phone.
-      @include sm {
-        width: 40px;
-        height: 40px;
-      }
-    }
-
-    &__stage {
-      flex: 1;
-      min-height: 0;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0 84px;
-      // Hands horizontal drags entirely to our own swipe handler instead
-      // of letting the WebView interpret them (edge-swipe-back gestures
-      // on Android in particular); vertical panning stays available.
-      touch-action: pan-y;
-
-      @include sm {
-        padding: 0 46px;
-      }
-    }
-
-    &__image {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-      border-radius: 12px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
-      animation: lightbox-image-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
-
-      @include sm {
-        border-radius: 8px;
-      }
-    }
-
-    &__arrow {
-      position: absolute;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      border: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(255, 255, 255, 0.08);
-      color: white;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-      transition:
-        background-color 0.2s ease,
-        color 0.2s ease,
-        transform 0.2s ease;
-
-      &:hover {
-        background: $gold;
-        color: $ink;
-      }
-
-      &--prev {
-        left: max(20px, env(safe-area-inset-left, 0px));
-      }
-
-      &--next {
-        right: max(20px, env(safe-area-inset-right, 0px));
-      }
-
-      @include sm {
-        width: 40px;
-        height: 40px;
-
-        &--prev {
-          left: max(6px, env(safe-area-inset-left, 0px));
-        }
-
-        &--next {
-          right: max(6px, env(safe-area-inset-right, 0px));
-        }
-      }
-    }
-
-    &__filmstrip {
-      flex-shrink: 0;
-      display: flex;
-      gap: 8px;
-      padding: 16px calc(24px + env(safe-area-inset-right, 0px))
-        calc(22px + env(safe-area-inset-bottom, 0px))
-        calc(24px + env(safe-area-inset-left, 0px));
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-
-      &::-webkit-scrollbar {
-        height: 6px;
-      }
-
-      &::-webkit-scrollbar-thumb {
-        background-color: rgba(255, 255, 255, 0.2);
-        border-radius: 3px;
-      }
-
-      @include sm {
-        padding: 10px calc(12px + env(safe-area-inset-right, 0px))
-          calc(16px + env(safe-area-inset-bottom, 0px))
-          calc(12px + env(safe-area-inset-left, 0px));
-      }
-    }
-
-    &__thumb {
-      flex-shrink: 0;
-      width: 64px;
-      height: 64px;
-      border-radius: 8px;
-      overflow: hidden;
-      border: 2px solid transparent;
-      padding: 0;
-      cursor: pointer;
-      background: none;
-      opacity: 0.5;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-      transition:
-        opacity 0.2s ease,
-        border-color 0.2s ease;
-
-      img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-      }
-
-      &:hover {
-        opacity: 0.85;
-      }
-
-      &.is-active {
-        opacity: 1;
-        border-color: $gold-deep;
-      }
-
-      @include sm {
-        width: 46px;
-        height: 46px;
-      }
-    }
-  }
 }
 
-@keyframes lightbox-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+// ---------------------------------------------------------------------
+// yet-another-react-lightbox theming
+// ---------------------------------------------------------------------
+// The library renders its own portal outside this component (it manages
+// its own body-scroll-lock, focus trap, swipe, and pinch-zoom internally),
+// so it can't be reached through the .slider/.gallery nesting above. It
+// exposes its look entirely through --yarl__* CSS variables and stable
+// class names on that portal, which is what the rules below target —
+// this swaps its default blue/gray theme for the app's own gold accent
+// without touching the library's internals.
+
+.yarl__root {
+  --yarl__color_backdrop: rgba(9, 9, 9, 0.97);
+  --yarl__color_button: rgba(255, 255, 255, 0.85);
+  --yarl__color_button_active: #{$ink};
+  --yarl__thumbnails_thumbnail_active_border_color: #{$gold-deep};
+  --yarl__thumbnails_container_background_color: rgba(9, 9, 9, 0.97);
+  --yarl__thumbnails_thumbnail_background: rgba(255, 255, 255, 0.04);
+
+  // Portaled straight onto <body>, this sits outside .layout's own
+  // safe-area padding — without this, controls sit under the notch /
+  // status bar and the thumbnail strip sits under the home indicator on
+  // notched phones and in the Capacitor app shell.
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  box-sizing: border-box;
 }
 
-@keyframes lightbox-image-in {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
+.yarl__button {
+  border-radius: 50%;
+  transition: background-color 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    background-color: $gold;
+    color: $ink;
   }
 }
