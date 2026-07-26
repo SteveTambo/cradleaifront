@@ -72,6 +72,16 @@
               border-color 0.2s ease,
               box-shadow 0.2s ease;
 
+            // iOS Safari auto-zooms the page on focus if a form field's
+            // font-size is under 16px. The global 767px-and-below rule in
+            // index.scss already sets this, but this more specific `.item
+            // input` selector wins over that plain `input` selector,
+            // silently re-introducing the zoom on this page's mobile
+            // layout.
+            @include sm {
+              font-size: 16px;
+            }
+
             &::placeholder {
               color: #b6b6b6;
               font-size: 13px;
