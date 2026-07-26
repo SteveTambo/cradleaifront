@@ -22,6 +22,15 @@
     background-color: #ef4444;
   }
 
+  // Used for the "insufficient reward balance" notice on the listing page.
+  // This was the only spot in the app passing type "info" to showToast, and
+  // with no --info rule the toast fell back to no background at all —
+  // white text on a transparent box, effectively invisible.
+  &--info {
+    background-color: #f59e0b;
+    color: #1f2937;
+  }
+
   &__close {
     border: none;
     background: transparent;
