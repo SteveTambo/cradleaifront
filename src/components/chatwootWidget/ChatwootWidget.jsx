@@ -1,16 +1,26 @@
 import { useContext, useEffect } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import apiRequest from "../../lib/apiRequest";
-import "./chatwootOverrides.scss";
 
 // Loads the Chatwoot website widget script once, site-wide, and links it to
 // the logged-in Cradle user (name/email + a server-issued identity hash so
 // visitors can't be impersonated). Configure via .env:
 //   VITE_CHATWOOT_BASE_URL      e.g. https://chat.yourdomain.com
 //   VITE_CHATWOOT_WEBSITE_TOKEN the inbox's website token (Inbox settings)
+//
+// Desktop only — see MOBILE_BREAKPOINT below. On iOS, Chatwoot's mobile
+// widget renders full-screen and positions itself off window.innerHeight,
+// which doesn't account for the notch/home-indicator area once the app is
+// running full-screen from the Home Screen. That left the widget's own
+// header and close button (both rendered inside Chatwoot's iframe, so not
+// something we can restyle) partly off-screen with no reliable way to fix
+// from the outside. Simplest correct fix: don't show it on mobile.
 
 const baseUrl = import.meta.env.VITE_CHATWOOT_BASE_URL;
 const websiteToken = import.meta.env.VITE_CHATWOOT_WEBSITE_TOKEN;
+
+// Matches the `sm` breakpoint in src/responsive.scss.
+const MOBILE_BREAKPOINT = "(max-width: 767px)";
 
 function loadScript(onLoad) {
   if (document.getElementById("chatwoot-sdk")) {
@@ -35,6 +45,10 @@ export default function ChatwootWidget() {
       console.warn(
         "[chatwoot] VITE_CHATWOOT_BASE_URL / VITE_CHATWOOT_WEBSITE_TOKEN not set, widget disabled",
       );
+      return;
+    }
+
+    if (window.matchMedia(MOBILE_BREAKPOINT).matches) {
       return;
     }
 
@@ -69,68 +83,6 @@ export default function ChatwootWidget() {
       return () =>
         window.removeEventListener("chatwoot:ready", revealBubble);
     }
-  }, []);
-
-  // Keep the widget's iframe inside the visible screen on iOS standalone.
-  //
-  // The widget UI (including its own close/back button) is rendered INSIDE
-  // that iframe by Chatwoot's own servers — cross-origin content we can't
-  // restyle. All we control from here is the iframe's own box: its
-  // position and size on our page. On mobile, Chatwoot expands that iframe
-  // to cover the screen, positioned/sized off window.innerHeight — which,
-  // in an iOS Home Screen app, includes the area behind the notch/Dynamic
-  // Island and the home indicator (there's no Safari chrome left to absorb
-  // it). So we pin the iframe's top/height to the actual safe area
-  // ourselves, directly, instead of guessing Chatwoot's internal CSS class
-  // names (a previous attempt at a stylesheet-only fix relied on a
-  // "woot-widget--expanded" class that turned out not to be real, so it
-  // never matched anything).
-  //
-  // A MutationObserver re-applies this any time Chatwoot's own script
-  // touches the iframe again (e.g. on open/close, resize), since a
-  // one-time fix would just get overwritten by their next style update.
-  useEffect(() => {
-    if (!baseUrl || !websiteToken) return;
-
-    const applySafeArea = () => {
-      const iframe =
-        document.getElementById("chatwoot_live_chat_widget") ||
-        document.querySelector(`iframe[src*="${baseUrl}"]`);
-
-      if (!iframe) return;
-
-      iframe.style.setProperty(
-        "top",
-        "env(safe-area-inset-top, 0px)",
-        "important",
-      );
-      iframe.style.setProperty(
-        "max-height",
-        "calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
-        "important",
-      );
-    };
-
-    applySafeArea();
-
-    // Catches: the iframe being created/replaced, and Chatwoot's script
-    // rewriting its style/class attributes when the widget opens or resizes.
-    const observer = new MutationObserver(applySafeArea);
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["style", "class"],
-    });
-
-    window.addEventListener("resize", applySafeArea);
-    window.addEventListener("orientationchange", applySafeArea);
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", applySafeArea);
-      window.removeEventListener("orientationchange", applySafeArea);
-    };
   }, []);
 
   // Once the widget is ready and we know who's logged in, identify them so
