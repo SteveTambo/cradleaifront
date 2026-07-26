@@ -1,6 +1,7 @@
 import { useContext, useEffect } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import apiRequest from "../../lib/apiRequest";
+import "./chatwootOverrides.scss";
 
 // Loads the Chatwoot website widget script once, site-wide, and links it to
 // the logged-in Cradle user (name/email + a server-issued identity hash so
