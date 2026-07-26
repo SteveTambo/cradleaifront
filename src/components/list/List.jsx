@@ -3,7 +3,7 @@ import "./list.scss";
 import Card from "../card/Card";
 import Pagination from "../pagination/Pagination";
 
-function List({ posts, perPage = 5 }) {
+function List({ posts, perPage = 5, showDeleteButton = false, onDeleted }) {
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef(null);
 
@@ -30,7 +30,12 @@ function List({ posts, perPage = 5 }) {
     <div className="listWrapper">
       <div className="list" ref={listRef}>
         {visiblePosts.map((item) => (
-          <Card key={item.id} item={item} />
+          <Card
+            key={item.id}
+            item={item}
+            showDeleteButton={showDeleteButton}
+            onDeleted={onDeleted}
+          />
         ))}
       </div>
       <Pagination

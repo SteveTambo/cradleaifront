@@ -76,6 +76,11 @@ function ProfilePage() {
   const [isBuyingRewards, setIsBuyingRewards] = useState(false);
   const [showBuyModal, setShowBuyModal] = useState(false);
   const [usdcAmount, setUsdcAmount] = useState(25);
+  const [deletedPostIds, setDeletedPostIds] = useState([]);
+
+  const handlePostDeleted = (postId) => {
+    setDeletedPostIds((prev) => [...prev, postId]);
+  };
 
   const tokenBalance = currentUser.rewardPoints ?? 0;
   const tokenProgressPercent = Math.min(
@@ -307,7 +312,14 @@ function ProfilePage() {
               errorElement={<p>Error loading posts!</p>}
             >
               {(postResponse) => (
-                <List posts={postResponse.data.userPosts} perPage={4} />
+                <List
+                  posts={postResponse.data.userPosts.filter(
+                    (p) => !deletedPostIds.includes(p.id),
+                  )}
+                  perPage={4}
+                  showDeleteButton
+                  onDeleted={handlePostDeleted}
+                />
               )}
             </Await>
           </Suspense>
