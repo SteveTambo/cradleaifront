@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import "./slider.scss";
 
 function Slider({ images }) {
@@ -45,8 +46,9 @@ function Slider({ images }) {
 
   return (
     <div className="slider">
-      {isOpen && (
-        <div className="lightbox" onClick={() => setActiveIndex(null)}>
+      {isOpen &&
+        createPortal(
+          <div className="lightbox" onClick={() => setActiveIndex(null)}>
           <div className="lightbox__top">
             <span className="lightbox__count">
               {activeIndex + 1} / {total}
@@ -133,8 +135,9 @@ function Slider({ images }) {
               ))}
             </div>
           )}
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       <div className="gallery">
         <div className="gallery__hero" onClick={() => setActiveIndex(0)}>
