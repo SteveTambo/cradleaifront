@@ -73,6 +73,10 @@ function App() {
           path: "/add",
           element: <NewPostPage />,
         },
+        {
+          path: "/edit/:id",
+          element: <NewPostPage />,
+        },
       ],
     },
   ]);
