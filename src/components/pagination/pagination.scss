@@ -1,0 +1,139 @@
+@import "../../responsive.scss";
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 0 4px;
+  // Keeps pagination from jamming into the address bar / home-indicator
+  // area on iOS when this sits near the bottom of a scroll container in
+  // standalone PWA mode. A no-op everywhere else (env() resolves to 0).
+  padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+
+  .pageNavButton {
+    position: relative;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.95),
+      rgba(153, 227, 251, 0.35)
+    );
+    color: #3a3a3a;
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.1),
+      inset 0 1px 1px rgba(255, 255, 255, 0.8);
+    cursor: pointer;
+    transition: all 0.25s ease;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    &:hover:not(:disabled) {
+      scale: 1.08;
+      background: linear-gradient(
+        135deg,
+        rgba(130, 111, 245, 0.95) 0%,
+        rgba(108, 92, 231, 0.95) 100%
+      );
+      color: white;
+      box-shadow:
+        0 4px 10px rgba(108, 92, 231, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.5);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  }
+
+  .pageNumbers {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    .pageDots {
+      padding: 0 2px;
+      color: #999;
+      font-weight: 600;
+      user-select: none;
+    }
+
+    .pageNumberButton {
+      min-width: 36px;
+      height: 36px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 12px;
+      background-color: whitesmoke;
+      color: #444;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+
+      &:hover:not(.active) {
+        scale: 1.05;
+        background-color: rgb(194, 240, 255);
+      }
+
+      &.active {
+        background: linear-gradient(
+          135deg,
+          rgba(130, 111, 245, 0.95) 0%,
+          rgba(108, 92, 231, 0.95) 100%
+        );
+        color: white;
+        box-shadow:
+          0 6px 14px rgba(108, 92, 231, 0.3),
+          inset 0 1px 1px rgba(255, 255, 255, 0.5);
+      }
+    }
+  }
+
+  // Hidden by default; swaps in for the page-number row on narrow /
+  // touch screens (including the installed PWA) so the control stays a
+  // single tidy line instead of wrapping.
+  .pageStatus {
+    display: none;
+    font-size: 14px;
+    color: #666;
+    white-space: nowrap;
+
+    b {
+      color: #111;
+    }
+  }
+
+  @include sm {
+    gap: 14px;
+    justify-content: space-between;
+
+    .pageNumbers {
+      display: none;
+    }
+
+    .pageStatus {
+      display: block;
+      flex: 1;
+      text-align: center;
+    }
+
+    .pageNavButton {
+      // Larger tap target for touch / PWA use.
+      width: 44px;
+      height: 44px;
+    }
+  }
+}

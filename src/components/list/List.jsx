@@ -1,15 +1,43 @@
+import { useEffect, useRef, useState } from "react";
 import "./list.scss";
 import Card from "../card/Card";
-import { AuthContext } from "../../context/AuthContext";
-import { useContext } from "react";
+import Pagination from "../pagination/Pagination";
 
-function List({ posts }) {
+function List({ posts, perPage = 5 }) {
+  const [currentPage, setCurrentPage] = useState(1);
+  const listRef = useRef(null);
+
+  const totalPages = Math.max(1, Math.ceil(posts.length / perPage));
+
+  // Whenever the underlying post set changes (new filter results, a fresh
+  // profile load, etc.) snap back to page 1 rather than stranding the user
+  // on a page that may no longer exist.
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [posts]);
+
+  const startIndex = (currentPage - 1) * perPage;
+  const visiblePosts = posts.slice(startIndex, startIndex + perPage);
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+    // Scroll back to the top of this list's cards so a page change always
+    // starts the user at card one, instead of leaving them mid-scroll.
+    listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
-    <div className="list">
-      {posts.map((item) => (
-        <Card key={item.id} item={item} />
-      ))}
+    <div className="listWrapper">
+      <div className="list" ref={listRef}>
+        {visiblePosts.map((item) => (
+          <Card key={item.id} item={item} />
+        ))}
+      </div>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={handlePageChange}
+      />
     </div>
   );
 }

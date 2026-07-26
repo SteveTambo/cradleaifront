@@ -1,6 +1,6 @@
 import "./listPage.scss";
 import Filter from "../../components/filter/Filter";
-import Card from "../../components/card/Card";
+import List from "../../components/list/List";
 import Map from "../../components/map/Map";
 import { Await, useLoaderData } from "react-router-dom";
 import { Suspense, useContext } from "react";
@@ -22,11 +22,7 @@ function ListPage() {
               resolve={data.postResponse}
               errorElement={<p>Error loading posts!</p>}
             >
-              {(postResponse) =>
-                postResponse.data.map((post) => (
-                  <Card key={post.id} item={post} />
-                ))
-              }
+              {(postResponse) => <List posts={postResponse.data} perPage={6} />}
             </Await>
           </Suspense>
         </div>
