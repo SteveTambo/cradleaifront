@@ -48,6 +48,22 @@ function SpinnerIcon() {
   );
 }
 
+function CheckIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+      <polyline points="22 4 12 14.01 9 11.01" />
+    </svg>
+  );
+}
+
 function CoinIcon() {
   return (
     <svg
@@ -76,6 +92,8 @@ function ProfilePage() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isBuyingRewards, setIsBuyingRewards] = useState(false);
   const [showBuyModal, setShowBuyModal] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [txSignature, setTxSignature] = useState(null);
   const [usdcAmount, setUsdcAmount] = useState(25);
   const [deletedPostIds, setDeletedPostIds] = useState([]);
 
@@ -204,6 +222,10 @@ function ProfilePage() {
         );
       }
 
+      // ivanaserver broadcasts the transaction in this step, so the
+      // on-chain signature is only known once submit resolves.
+      setTxSignature(submitRes.data?.signature ?? null);
+
       // 6. Only now does Cradle's backend credit reward points — and it
       //    independently re-checks the intent's status with ivanaserver
       //    rather than trusting this client's word that step 5 succeeded.
@@ -219,11 +241,8 @@ function ProfilePage() {
         rewardPoints: confirmRes.data.rewardBalance,
       });
 
-      showToast(
-        `Purchased ${confirmRes.data.rewardAmount} tokens successfully!`,
-        "success",
-      );
       setShowBuyModal(false);
+      setShowSuccessModal(true);
     } catch (err) {
       console.log(err);
       showToast(
@@ -394,6 +413,48 @@ function ProfilePage() {
               disabled={isBuyingRewards}
             >
               {isBuyingRewards ? "Processing..." : "Buy Tokens"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showSuccessModal && (
+        <div
+          className="buyModalOverlay"
+          onClick={() => setShowSuccessModal(false)}
+        >
+          <div
+            className="buyModal successModal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="successModalIcon">
+              <CheckIcon />
+            </div>
+            <h3>Payment Successful!</h3>
+            <p>
+              Your tokens have been credited to your account.
+              {txSignature && (
+                <>
+                  {" "}
+                  Tx:{" "}
+                  <a
+                    className="successModalTxLink"
+                    href={`https://solscan.io/tx/${txSignature}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={txSignature}
+                  >
+                    {txSignature.slice(0, 16)}…
+                  </a>
+                </>
+              )}
+            </p>
+            <button
+              type="button"
+              className="buyModalSubmit"
+              onClick={() => setShowSuccessModal(false)}
+            >
+              Done
             </button>
           </div>
         </div>
