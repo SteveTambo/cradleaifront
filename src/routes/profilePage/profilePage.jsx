@@ -3,7 +3,7 @@ import List from "../../components/list/List";
 import "./profilePage.scss";
 import apiRequest from "../../lib/apiRequest";
 import { Await, Link, useLoaderData, useNavigate } from "react-router-dom";
-import { Suspense, useContext, useState } from "react";
+import { Suspense, useContext, useEffect, useRef, useState } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import LinearProgress from "@mui/material/LinearProgress";
 import { useToastStore } from "../../lib/toastStore";
@@ -77,6 +77,19 @@ function ProfilePage() {
   const [showBuyModal, setShowBuyModal] = useState(false);
   const [usdcAmount, setUsdcAmount] = useState(25);
   const [deletedPostIds, setDeletedPostIds] = useState([]);
+  const [showTokenInfo, setShowTokenInfo] = useState(false);
+  const tokenInfoRef = useRef(null);
+
+  useEffect(() => {
+    if (!showTokenInfo) return;
+    const handleClickOutside = (e) => {
+      if (tokenInfoRef.current && !tokenInfoRef.current.contains(e.target)) {
+        setShowTokenInfo(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [showTokenInfo]);
 
   const handlePostDeleted = (postId) => {
     setDeletedPostIds((prev) => [...prev, postId]);
@@ -278,13 +291,30 @@ function ProfilePage() {
               Role: <b>{currentUser.role}</b>
             </span>
 
-            <button
-              type="button"
+            <div
               className="tokenBalanceButton"
-              disabled
+              role="group"
               aria-label={`Token balance: ${tokenBalance}`}
             >
-              <span className="tokenBalanceLabel">Token Balance</span>
+              <span className="tokenBalanceLabelRow">
+                <span className="tokenBalanceLabel">Token Balance</span>
+                <span className="assistantInfo tokenInfo" ref={tokenInfoRef}>
+                  <button
+                    type="button"
+                    className="infoBadge"
+                    aria-label="Why can't I buy tokens here"
+                    aria-expanded={showTokenInfo}
+                    onClick={() => setShowTokenInfo((prev) => !prev)}
+                  >
+                    i
+                  </button>
+                  {showTokenInfo && (
+                    <div className="infoPopover" role="tooltip">
+                      Tokens can only be purchased on desktop.
+                    </div>
+                  )}
+                </span>
+              </span>
               <span className="tokenBalanceValue">{tokenBalance}</span>
               <LinearProgress
                 variant="determinate"
@@ -302,7 +332,7 @@ function ProfilePage() {
                   },
                 }}
               />
-            </button>
+            </div>
           </div>
           <div className="title">
             <h1>My Listings</h1>
