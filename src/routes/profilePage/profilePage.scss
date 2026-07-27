@@ -505,6 +505,42 @@
     }
   }
 
+  .successModal {
+    align-items: center;
+    text-align: center;
+
+    .successModalIcon {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+      color: #fff;
+      box-shadow:
+        0 8px 16px rgba(16, 185, 129, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.7);
+
+      svg {
+        width: 28px;
+        height: 28px;
+      }
+    }
+
+    .successModalTxLink {
+      font-weight: 600;
+      color: #6c5ce7;
+      text-decoration: none;
+
+      &:hover {
+        color: #5849c4;
+        text-decoration: underline;
+      }
+    }
+  }
+
   .buyModalHeader {
     position: relative;
     display: flex;
