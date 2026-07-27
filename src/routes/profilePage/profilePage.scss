@@ -262,6 +262,13 @@
             scale: 1.02;
           }
 
+          .tokenBalanceLabelRow {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+          }
+
           .tokenBalanceLabel {
             position: relative;
             font-size: 12px;
@@ -269,6 +276,65 @@
             letter-spacing: 0.08em;
             text-transform: uppercase;
             color: rgba(255, 255, 255, 0.85);
+          }
+
+          .tokenInfo {
+            position: relative;
+          }
+
+          .infoBadge {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.35);
+            color: white;
+            font-size: 10px;
+            font-weight: 700;
+            font-style: italic;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+            transition: transform 150ms ease, background 150ms ease;
+
+            &:hover {
+              transform: scale(1.1);
+              background: rgba(255, 255, 255, 0.5);
+            }
+          }
+
+          .infoPopover {
+            position: absolute;
+            top: 22px;
+            left: 0;
+            z-index: 10;
+            width: 200px;
+            max-width: 70vw;
+            background: rgba(60, 50, 110, 0.92);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            padding: 10px 12px;
+            color: white;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.4;
+            text-transform: none;
+            letter-spacing: normal;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+            animation: popover-enter 150ms ease-out both;
+
+            // Same reasoning as the chat assistant popover: near the top of
+            // a short/mobile viewport, opening downward can clip off screen.
+            @include sm {
+              top: auto;
+              bottom: 22px;
+              animation: popover-enter-up 150ms ease-out both;
+            }
           }
 
           .tokenBalanceValue {
@@ -569,5 +635,27 @@
 @keyframes logout-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes popover-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes popover-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
