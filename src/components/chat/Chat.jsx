@@ -273,9 +273,17 @@ function Chat({ chats }) {
     <div className="chat">
       <div className="messages">
         <h1>Messages</h1>
-        <div className="message" onClick={handleOpenAssistant}>
-          <img src="/logo.png" alt="Urus" />
-          <span>Urus</span>
+        <div
+          className="message assistantMessage"
+          onClick={handleOpenAssistant}
+        >
+          <div className="assistantAvatar">
+            <img src="/logo.png" alt="Urus" />
+          </div>
+          <span className="assistantName">
+            Urus
+            <span className="assistantBadge">AI</span>
+          </span>
           <p>Ask about pricing, availability, viewings...</p>
         </div>
         {chats
