@@ -7,6 +7,7 @@ import { format } from "timeago.js";
 import { SocketContext } from "../../context/SocketContext";
 import { useNotificationStore } from "../../lib/notificationStore";
 import { useToastStore } from "../../lib/toastStore";
+import InfoTooltip from "../infoTooltip/InfoTooltip";
 
 // Renders one "chunk" of text — either a plain sentence, or a single
 // listing entry (text + optional "View Property Details" button).
@@ -95,8 +96,6 @@ function Chat({ chats }) {
   const { currentUser } = useContext(AuthContext);
   const { socket } = useContext(SocketContext);
   const [seenChats, setSeenChats] = useState({});
-  const [showAssistantTips, setShowAssistantTips] = useState(false);
-  const infoRef = useRef(null);
 
   const messageEndRef = useRef();
 
@@ -106,18 +105,6 @@ function Chat({ chats }) {
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [chat, isSending]);
-
-  // Close the "how to prompt Urus" popover when clicking anywhere else.
-  useEffect(() => {
-    if (!showAssistantTips) return;
-    const handleClickOutside = (e) => {
-      if (infoRef.current && !infoRef.current.contains(e.target)) {
-        setShowAssistantTips(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [showAssistantTips]);
 
   const handleOpenAssistant = async () => {
     try {
@@ -288,28 +275,15 @@ function Chat({ chats }) {
       <div className="messages">
         <div className="messagesHeader">
           <h1>Messages</h1>
-          <div className="assistantInfo" ref={infoRef}>
-            <button
-              type="button"
-              className="infoBadge"
-              aria-label="Tips for getting good answers from Urus"
-              aria-expanded={showAssistantTips}
-              onClick={() => setShowAssistantTips((prev) => !prev)}
-            >
-              i
-            </button>
-            {showAssistantTips && (
-              <div className="infoPopover" role="tooltip">
-                <strong>Getting the best out of Urus</strong>
-                <ul>
-                  <li>Name an area, e.g. "2-bed apartments in Kilimani"</li>
-                  <li>Mention your budget or price range</li>
-                  <li>Ask about pricing, availability, or booking a viewing</li>
-                  <li>Stick to one question at a time for clearer answers</li>
-                </ul>
-              </div>
-            )}
-          </div>
+          <InfoTooltip label="Tips for getting good answers from Urus">
+            <strong>Getting the best out of Urus</strong>
+            <ul>
+              <li>Name an area, e.g. "2-bed apartments in Kilimani"</li>
+              <li>Mention your budget or price range</li>
+              <li>Ask about pricing, availability, or booking a viewing</li>
+              <li>Stick to one question at a time for clearer answers</li>
+            </ul>
+          </InfoTooltip>
         </div>
         <div
           className="message assistantMessage"

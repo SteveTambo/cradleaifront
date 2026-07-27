@@ -1,0 +1,103 @@
+.infoTooltip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+
+.infoTooltipBadge {
+  border: none !important;
+  padding: 0 !important;
+  cursor: pointer;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  transition: transform 150ms ease;
+
+  &:hover {
+    transform: scale(1.15);
+  }
+}
+
+// Default: small gradient "i" bubble.
+.infoTooltip--default .infoTooltipBadge {
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 50% !important;
+  background: linear-gradient(135deg, #7ea8ff, #b98bff) !important;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(120, 140, 255, 0.45);
+}
+
+// Dot: the minimal, unlabelled info indicator most apps use inline.
+.infoTooltip--dot .infoTooltipBadge {
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2);
+
+  &:hover {
+    background: #fff !important;
+  }
+}
+
+// Rendered via a portal straight onto <body> with position: fixed, so no
+// scrolling or overflow:hidden ancestor (the chat list, the token balance
+// card, etc.) can ever clip it — that ancestor-clipping was why the text
+// wasn't showing on mobile before.
+.infoTooltipPopover {
+  position: fixed;
+  z-index: 1000;
+  width: max-content;
+  max-width: min(260px, 80vw);
+  background: rgba(30, 24, 60, 0.95);
+  color: #fff;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: left;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  animation: info-tooltip-in 140ms ease-out both;
+
+  strong {
+    display: block;
+    font-size: 12px;
+    margin-bottom: 8px;
+    color: #fff;
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 16px;
+    list-style: disc;
+
+    li {
+      margin-bottom: 6px;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+  }
+}
+
+@keyframes info-tooltip-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
