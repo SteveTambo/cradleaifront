@@ -95,6 +95,8 @@ function Chat({ chats }) {
   const { currentUser } = useContext(AuthContext);
   const { socket } = useContext(SocketContext);
   const [seenChats, setSeenChats] = useState({});
+  const [showAssistantTips, setShowAssistantTips] = useState(false);
+  const infoRef = useRef(null);
 
   const messageEndRef = useRef();
 
@@ -104,6 +106,18 @@ function Chat({ chats }) {
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [chat, isSending]);
+
+  // Close the "how to prompt Urus" popover when clicking anywhere else.
+  useEffect(() => {
+    if (!showAssistantTips) return;
+    const handleClickOutside = (e) => {
+      if (infoRef.current && !infoRef.current.contains(e.target)) {
+        setShowAssistantTips(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [showAssistantTips]);
 
   const handleOpenAssistant = async () => {
     try {
@@ -272,7 +286,31 @@ function Chat({ chats }) {
   return (
     <div className="chat">
       <div className="messages">
-        <h1>Messages</h1>
+        <div className="messagesHeader">
+          <h1>Messages</h1>
+          <div className="assistantInfo" ref={infoRef}>
+            <button
+              type="button"
+              className="infoBadge"
+              aria-label="Tips for getting good answers from Urus"
+              aria-expanded={showAssistantTips}
+              onClick={() => setShowAssistantTips((prev) => !prev)}
+            >
+              i
+            </button>
+            {showAssistantTips && (
+              <div className="infoPopover" role="tooltip">
+                <strong>Getting the best out of Urus</strong>
+                <ul>
+                  <li>Name an area, e.g. "2-bed apartments in Kilimani"</li>
+                  <li>Mention your budget or price range</li>
+                  <li>Ask about pricing, availability, or booking a viewing</li>
+                  <li>Stick to one question at a time for clearer answers</li>
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
         <div
           className="message assistantMessage"
           onClick={handleOpenAssistant}
