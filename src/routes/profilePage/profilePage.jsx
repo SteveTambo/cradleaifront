@@ -154,7 +154,10 @@ function ProfilePage() {
       // The address saved when the wallet was connected can become stale if
       // the user changes accounts in Phantom/Solflare. Never construct a
       // transaction for one account and ask another account to sign it.
-      if (!provider.publicKey || provider.publicKey.toString() !== walletAddress) {
+      if (
+        !provider.publicKey ||
+        provider.publicKey.toString() !== walletAddress
+      ) {
         showToast(
           "Your wallet account changed. Reconnect it and try again.",
           "error",
@@ -210,7 +213,10 @@ function ProfilePage() {
         walletAddress,
       });
 
-      updateUser({ ...currentUser, rewardPoints: confirmRes.data.rewardBalance });
+      updateUser({
+        ...currentUser,
+        rewardPoints: confirmRes.data.rewardBalance,
+      });
 
       showToast(
         `Purchased ${confirmRes.data.rewardAmount} tokens successfully!`,
@@ -271,9 +277,7 @@ function ProfilePage() {
             <span>
               Role: <b>{currentUser.role}</b>
             </span>
-            <span>
-              E-mail: <b>{currentUser.email}</b>
-            </span>
+
             <button
               type="button"
               className="tokenBalanceButton"
@@ -370,8 +374,7 @@ function ProfilePage() {
             </label>
             {usdcAmount > 0 && (
               <p className="tokenPreview">
-                You'll receive <strong>{Number(usdcAmount) * 10}</strong>{" "}
-                tokens
+                You'll receive <strong>{Number(usdcAmount) * 10}</strong> tokens
               </p>
             )}
             <button
