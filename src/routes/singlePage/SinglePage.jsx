@@ -7,12 +7,17 @@ import { useContext, useState } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import apiRequest from "../../lib/apiRequest";
 import { useToastStore } from "../../lib/toastStore";
+import VerifiedBadge from "../../components/verifiedBadge/VerifiedBadge";
 
 function SinglePage() {
   const post = useLoaderData();
 
   const [saved, setSaved] = useState(post.isSaved);
   const [isSending, setIsSending] = useState(false);
+  const [isOwnerVerified, setIsOwnerVerified] = useState(
+    Boolean(post.user?.isVerified),
+  );
+  const [isTogglingVerified, setIsTogglingVerified] = useState(false);
 
   const { currentUser, updateUser } = useContext(AuthContext);
   const showToast = useToastStore((state) => state.showToast);
@@ -83,6 +88,32 @@ function SinglePage() {
     }
   };
 
+  const handleToggleVerified = async () => {
+    if (isTogglingVerified) return;
+    const nextValue = !isOwnerVerified;
+    setIsTogglingVerified(true);
+    try {
+      await apiRequest.put("/users/verify/" + post.userId, {
+        isVerified: nextValue,
+      });
+      setIsOwnerVerified(nextValue);
+      showToast(
+        nextValue
+          ? "Owner marked as verified."
+          : "Owner verification removed.",
+      );
+    } catch (err) {
+      console.log(err);
+      showToast(
+        err.response?.data?.message ||
+          "Unable to update verification status.",
+        "error",
+      );
+    } finally {
+      setIsTogglingVerified(false);
+    }
+  };
+
   return (
     <div className="singlePage">
       <div className="details">
@@ -91,12 +122,31 @@ function SinglePage() {
           <div className="info">
             <div className="top">
               <div className="post">
-                <h1>{post.title}</h1>
+                <h1>
+                  {post.title}
+                  {isOwnerVerified && (
+                    <VerifiedBadge className="inlineVerifiedBadge titleVerifiedBadge" />
+                  )}
+                </h1>
                 <div className="address">
                   <img src="/pin.png" alt="" />
                   <span>{post.suburb}</span>
                 </div>
                 <div className="price">$ {post.price}</div>
+                {currentUser?.role === "ADMIN" && (
+                  <button
+                    type="button"
+                    className="verifyToggleButton"
+                    onClick={handleToggleVerified}
+                    disabled={isTogglingVerified}
+                  >
+                    {isTogglingVerified
+                      ? "Updating..."
+                      : isOwnerVerified
+                        ? "Unverify Owner"
+                        : "Verify Owner"}
+                  </button>
+                )}
               </div>
               {/* <div className="user">
                 <img src={post.user.avatar} alt="" />
