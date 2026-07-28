@@ -233,12 +233,15 @@
       .buttons {
         display: flex;
         justify-content: space-between;
+        gap: 12px;
 
         button {
+          flex: 1;
           padding: 20px;
           display: flex;
           font-weight: 550;
           align-items: center;
+          justify-content: center;
           gap: 5px;
           background-color: white;
           border: 1px solid #fece51;
