@@ -96,9 +96,14 @@ function ProfilePage() {
   const [txSignature, setTxSignature] = useState(null);
   const [usdcAmount, setUsdcAmount] = useState(25);
   const [deletedPostIds, setDeletedPostIds] = useState([]);
+  const [unsavedPostIds, setUnsavedPostIds] = useState([]);
 
   const handlePostDeleted = (postId) => {
     setDeletedPostIds((prev) => [...prev, postId]);
+  };
+
+  const handlePostUnsaved = (postId) => {
+    setUnsavedPostIds((prev) => [...prev, postId]);
   };
 
   const tokenBalance = currentUser.rewardPoints ?? 0;
@@ -365,7 +370,14 @@ function ProfilePage() {
               errorElement={<p>Error loading posts!</p>}
             >
               {(postResponse) => (
-                <List posts={postResponse.data.savedPosts} perPage={4} />
+                <List
+                  posts={postResponse.data.savedPosts.filter(
+                    (p) => !unsavedPostIds.includes(p.id),
+                  )}
+                  perPage={4}
+                  showUnsaveButton
+                  onUnsaved={handlePostUnsaved}
+                />
               )}
             </Await>
           </Suspense>

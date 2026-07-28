@@ -6,9 +6,16 @@ import { useToastStore } from "../../lib/toastStore";
 
 const DEFAULT_IMAGE = "https://images.pexels.com/photos/1918291/pexels-photo-1918291.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2";
 
-function Card({ item, showDeleteButton = false, onDeleted }) {
+function Card({
+  item,
+  showDeleteButton = false,
+  onDeleted,
+  showUnsaveButton = false,
+  onUnsaved,
+}) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isUnsaving, setIsUnsaving] = useState(false);
   const showToast = useToastStore((state) => state.showToast);
   const displayImage = (item.images && item.images.length > 0 && item.images[0]) ? item.images[0] : DEFAULT_IMAGE;
 
@@ -45,6 +52,31 @@ function Card({ item, showDeleteButton = false, onDeleted }) {
         "error",
       );
       setIsDeleting(false);
+    }
+  };
+
+  const handleUnsave = async (e) => {
+    // This card's image/title are wrapped in <Link>s to the post's own
+    // page, so stop the click from bubbling into a navigation.
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (isUnsaving) return;
+    setIsUnsaving(true);
+    try {
+      // Same endpoint SinglePage uses to save a listing — calling it again
+      // toggles it back off, which is what "unsave" means here.
+      await apiRequest.post("/users/save", { postId: item.id });
+      showToast("Listing removed from saved list!");
+      onUnsaved?.(item.id);
+    } catch (err) {
+      console.log(err);
+      showToast(
+        err.response?.data?.message ||
+          "Unable to unsave listing. Please try again.",
+        "error",
+      );
+      setIsUnsaving(false);
     }
   };
 
@@ -91,6 +123,19 @@ function Card({ item, showDeleteButton = false, onDeleted }) {
                 aria-label={`Delete ${item.title}`}
               >
                 {isDeleting ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          )}
+          {showUnsaveButton && (
+            <div className="postActions">
+              <button
+                type="button"
+                className="unsaveButton"
+                onClick={handleUnsave}
+                disabled={isUnsaving}
+                aria-label={`Unsave ${item.title}`}
+              >
+                {isUnsaving ? "Removing..." : "Unsave"}
               </button>
             </div>
           )}

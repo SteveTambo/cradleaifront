@@ -144,6 +144,39 @@
           cursor: not-allowed;
         }
       }
+
+      .unsaveButton {
+        align-self: center;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 12px;
+        font-family: inherit;
+        cursor: pointer;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        background-color: rgba(239, 68, 68, 0.08);
+        color: #ef4444;
+        transition:
+          background-color 0.2s ease,
+          opacity 0.2s ease;
+
+        &:hover:not(:disabled) {
+          background-color: rgba(239, 68, 68, 0.16);
+        }
+
+        &:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+        // Larger tap target on touch screens / the installed PWA, same
+        // treatment as the tap controls in pagination.scss.
+        @include sm {
+          min-height: 44px;
+          display: inline-flex;
+          align-items: center;
+        }
+      }
     }
   }
 }

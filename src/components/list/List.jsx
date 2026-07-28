@@ -3,7 +3,14 @@ import "./list.scss";
 import Card from "../card/Card";
 import Pagination from "../pagination/Pagination";
 
-function List({ posts, perPage = 5, showDeleteButton = false, onDeleted }) {
+function List({
+  posts,
+  perPage = 5,
+  showDeleteButton = false,
+  onDeleted,
+  showUnsaveButton = false,
+  onUnsaved,
+}) {
   const [currentPage, setCurrentPage] = useState(1);
   const listRef = useRef(null);
 
@@ -35,6 +42,8 @@ function List({ posts, perPage = 5, showDeleteButton = false, onDeleted }) {
             item={item}
             showDeleteButton={showDeleteButton}
             onDeleted={onDeleted}
+            showUnsaveButton={showUnsaveButton}
+            onUnsaved={onUnsaved}
           />
         ))}
       </div>
