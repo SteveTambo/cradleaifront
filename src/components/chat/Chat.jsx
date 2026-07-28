@@ -8,6 +8,7 @@ import { SocketContext } from "../../context/SocketContext";
 import { useNotificationStore } from "../../lib/notificationStore";
 import { useToastStore } from "../../lib/toastStore";
 import InfoTooltip from "../infoTooltip/InfoTooltip";
+import VerifiedBadge from "../verifiedBadge/VerifiedBadge";
 
 // Renders one "chunk" of text — either a plain sentence, or a single
 // listing entry (text + optional "View Property Details" button).
@@ -315,7 +316,12 @@ function Chat({ chats }) {
               onClick={() => handleOpenChat(c.id, c.receiver)}
             >
               <img src={c.receiver.avatar || "/noavatar.jpg"} alt="" />
-              <span>{c.receiver.username}</span>
+              <span className="contactName">
+                <span className="contactNameText">{c.receiver.username}</span>
+                {c.receiver.isVerified && (
+                  <VerifiedBadge className="inlineVerifiedBadge" />
+                )}
+              </span>
               <p>{c.lastMessage}</p>
               <button
                 disabled={deletingChatId === c.id}
@@ -335,7 +341,12 @@ function Chat({ chats }) {
           <div className="top">
             <div className="user">
               <img src={chat.receiver.avatar || "noavatar.jpg"} alt="" />
-              {chat.receiver.username}
+              <span className="chatBoxUsername">
+                {chat.receiver.username}
+                {chat.receiver.isVerified && (
+                  <VerifiedBadge className="inlineVerifiedBadge" />
+                )}
+              </span>
             </div>
             <span className="close" onClick={handleCloseChat}>
               X

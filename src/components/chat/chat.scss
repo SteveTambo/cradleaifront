@@ -166,15 +166,22 @@
         flex-shrink: 0;
       }
 
-      > span:not(.assistantName) {
-        font-weight: bold;
-        font-size: 14px;
+      > .contactName {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
         flex-shrink: 1;
         min-width: 0;
         max-width: 45%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+
+        .contactNameText {
+          font-weight: bold;
+          font-size: 14px;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
       }
 
       p {
@@ -239,6 +246,12 @@
           height: 30px;
           border-radius: 50%;
           object-fit: cover;
+        }
+
+        .chatBoxUsername {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
         }
       }
       .close {

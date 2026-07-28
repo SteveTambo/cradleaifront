@@ -68,8 +68,16 @@
             flex-direction: column;
             gap: 20px;
             h1 {
+              display: flex;
+              align-items: center;
+              gap: 8px;
               font-weight: 400;
               font-size: 20px;
+
+              .titleVerifiedBadge {
+                width: 16px;
+                height: 16px;
+              }
             }
             .address {
               display: flex;
@@ -90,6 +98,28 @@
               width: max-content;
               font-size: 20px;
               font-weight: 300;
+            }
+            .verifyToggleButton {
+              align-self: flex-start;
+              padding: 6px 14px;
+              border-radius: 999px;
+              border: 1px solid #1877f2;
+              background-color: rgba(24, 119, 242, 0.08);
+              color: #1877f2;
+              font-weight: 600;
+              font-size: 12px;
+              font-family: inherit;
+              cursor: pointer;
+              transition: background-color 0.2s ease, opacity 0.2s ease;
+
+              &:hover:not(:disabled) {
+                background-color: rgba(24, 119, 242, 0.16);
+              }
+
+              &:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+              }
             }
           }
           .user {
