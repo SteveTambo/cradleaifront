@@ -166,10 +166,15 @@
         flex-shrink: 0;
       }
 
-      span {
+      > span:not(.assistantName) {
         font-weight: bold;
         font-size: 14px;
-        flex-shrink: 0;
+        flex-shrink: 1;
+        min-width: 0;
+        max-width: 45%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
       p {
