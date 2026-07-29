@@ -75,9 +75,101 @@
       href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&display=swap"
       rel="stylesheet"
     />
+
+    <!-- ================= Additional SEO (appended, nothing above changed) ================= -->
+
+    <!-- Performance: speed up first paint of fonts, helps Core Web Vitals (an SEO ranking factor) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- More specific long-tail keywords describing the actual product (kept separate from the
+         existing keywords tag above so nothing already present is modified) -->
+    <meta
+      name="keywords"
+      content="Cradle, Cradle Africa, proptech, AI rental discovery, rental marketplace Africa, token gated rentals, Web3 real estate, Solana rentals, USDC rent payments, crypto rent payments, blockchain proptech, apartment finder Africa, verified rental listings, AI property search, social rental platform"
+    />
+
+    <!-- Extra Open Graph fields (image dimensions/alt improve how link previews render) -->
+    <meta property="og:image:width" content="2000" />
+    <meta property="og:image:height" content="1500" />
+    <meta
+      property="og:image:alt"
+      content="Cradle Africa - AI-powered, token-gated rental discovery platform"
+    />
+
+    <!-- Extra Twitter/X card fields -->
+    <meta name="twitter:site" content="@CradleAfrica" />
+    <meta
+      name="twitter:image:alt"
+      content="Cradle Africa - AI-powered, token-gated rental discovery platform"
+    />
+
+    <!-- Lets Google generate larger image/video previews in search results -->
+    <meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+
+    <!-- Regional targeting signals for Africa-focused search -->
+    <meta name="geo.region" content="KE" />
+    <meta name="geo.placename" content="Africa" />
+
+    <!-- Structured data (JSON-LD): tells Google/Bing and AI answer engines (Perplexity, ChatGPT
+         search, Gemini, etc.) exactly what Cradle is, in machine-readable form -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Cradle Africa",
+        "alternateName": "Cradle",
+        "url": "https://cradlebeta.habixgroup.top",
+        "logo": "https://cradlebeta.habixgroup.top/logo.png",
+        "description": "Cradle is a proptech AI rental discovery platform for Africa, token-gated with USDC payments on the Solana blockchain — combining the social discovery of Twitter, the booking experience of Airbnb, and AI-assisted matching to help renters find homes and connect with owners."
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Cradle Africa",
+        "applicationCategory": "Real Estate / Proptech",
+        "operatingSystem": "Web, iOS, Android",
+        "description": "AI-powered rental discovery across Africa. Search and connect with property owners, pay securely in USDC on Solana, and unlock listings through a token-gated experience.",
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "USDC",
+          "category": "Rental Payments"
+        }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Cradle Africa",
+        "url": "https://cradlebeta.habixgroup.top",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "https://cradlebeta.habixgroup.top/list?query={search_term_string}",
+          "query-input": "required name=search_term_string"
+        }
+      }
+    </script>
+    <!-- ================= End additional SEO ================= -->
   </head>
   <body>
     <div id="root"></div>
+
+    <!-- Crawlers/bots that don't execute JS (and some AI answer-engine crawlers) only see this.
+         Since the app is a client-rendered SPA, this gives them real, keyword-rich content
+         describing Cradle instead of a blank page. -->
+    <noscript>
+      <h1>Cradle Africa | AI Rental Discovery, Token-Gated with Solana &amp; USDC</h1>
+      <p>
+        Cradle is a proptech platform reimagining how people find and rent homes across Africa.
+        Think Twitter meets Airbnb, powered by AI and secured on the blockchain: discover
+        verified listings through an AI-assisted feed, chat directly with owners, and pay rent
+        or fees in USDC on the Solana network through a token-gated experience.
+      </p>
+    </noscript>
+
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
