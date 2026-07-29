@@ -6,11 +6,18 @@ import apiRequest from "../../lib/apiRequest";
 function Register() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
 
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!agreedToTerms) {
+      setError("Please agree to the Privacy Policy and Terms of Service.");
+      return;
+    }
+
     setIsLoading(true);
     const formData = new FormData(e.target);
 
@@ -41,7 +48,26 @@ function Register() {
           <input name="username" type="text" placeholder="Username" />
           <input name="email" type="text" placeholder="Email" />
           <input name="password" type="password" placeholder="Password" />
-          <button disabled={isLoading}>Register</button>
+          <label className="consentCheckbox">
+            <input
+              type="checkbox"
+              checked={agreedToTerms}
+              onChange={(e) => setAgreedToTerms(e.target.checked)}
+              required
+            />
+            <span>
+              I agree to Cradle's{" "}
+              <Link to="/privacy-policy" target="_blank" rel="noopener noreferrer">
+                Privacy Policy
+              </Link>{" "}
+              and{" "}
+              <Link to="/terms" target="_blank" rel="noopener noreferrer">
+                Terms of Service
+              </Link>
+              .
+            </span>
+          </label>
+          <button disabled={isLoading || !agreedToTerms}>Register</button>
           {error && <span>{error}</span>}
           <Link to="/login" className="link">
             {"Don't"} you have an account?

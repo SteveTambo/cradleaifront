@@ -59,6 +59,32 @@
         border-bottom: 1px solid gray;
         width: max-content;
       }
+
+      .consentCheckbox {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        cursor: pointer;
+
+        input[type="checkbox"] {
+          margin-top: 3px;
+          width: auto;
+          padding: 0;
+          border: none;
+          flex-shrink: 0;
+        }
+
+        span {
+          color: #333;
+          font-size: 13px;
+          line-height: 1.5;
+
+          a {
+            display: inline;
+            border-bottom: 1px solid gray;
+          }
+        }
+      }
     }
   }
 

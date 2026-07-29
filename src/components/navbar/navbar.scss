@@ -67,6 +67,15 @@ nav {
         display: none;
       }
     }
+
+    .legalNavLink {
+      font-size: 12px;
+      color: gray;
+
+      @include lg {
+        display: none;
+      }
+    }
   }
   .right {
     flex: 2;

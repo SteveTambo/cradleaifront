@@ -9,6 +9,8 @@ import Register from "./routes/register/register";
 import ProfileUpdatePage from "./routes/profileUpdatePage/profileUpdatePage.jsx";
 import NewPostPage from "./routes/newPostPage/newPostPage";
 import Contact from "./routes/contactUs/Contact.jsx";
+import PrivacyPolicy from "./routes/privacyPolicy/PrivacyPolicy.jsx";
+import Terms from "./routes/termsOfService/Terms.jsx";
 import Toast from "./components/toast/Toast.jsx";
 import ChatwootWidget from "./components/chatwootWidget/ChatwootWidget.jsx";
 
@@ -33,6 +35,14 @@ function App() {
         {
           path: "/contactus",
           element: <Contact />,
+        },
+        {
+          path: "/privacy-policy",
+          element: <PrivacyPolicy />,
+        },
+        {
+          path: "/terms",
+          element: <Terms />,
         },
 
         {

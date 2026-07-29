@@ -177,6 +177,12 @@ function Navbar() {
         <Link to="/"> Home</Link>
         <Link to="/list"> Listings</Link>
         <Link to="/contactus"> Contact Us</Link>
+        <Link to="/privacy-policy" className="legalNavLink">
+          Privacy
+        </Link>
+        <Link to="/terms" className="legalNavLink">
+          Terms
+        </Link>
       </div>
 
       {/*Right Side*/}
@@ -233,6 +239,12 @@ function Navbar() {
             <Link to="/contactus" onClick={closeMenu}>
               Contact Us
             </Link>
+            <Link to="/privacy-policy" onClick={closeMenu}>
+              Privacy Policy
+            </Link>
+            <Link to="/terms" onClick={closeMenu}>
+              Terms of Service
+            </Link>
           </>
         ) : (
           <>
@@ -244,6 +256,12 @@ function Navbar() {
             </Link>
             <Link to="/contactus" onClick={closeMenu}>
               Contact Us
+            </Link>
+            <Link to="/privacy-policy" onClick={closeMenu}>
+              Privacy Policy
+            </Link>
+            <Link to="/terms" onClick={closeMenu}>
+              Terms of Service
             </Link>
             <Link to="/login" onClick={closeMenu}>
               Sign In
