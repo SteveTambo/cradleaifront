@@ -71,6 +71,11 @@
     <meta name="apple-mobile-web-app-title" content="Cradle" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
 
+    <!-- Non-Apple equivalent of the tag above (Chrome/Android honor the
+         manifest's "display": "standalone" already, but some browsers and
+         PWA install checks still look for this explicitly). -->
+    <meta name="mobile-web-app-capable" content="yes" />
+
     <link
       href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&display=swap"
       rel="stylesheet"
