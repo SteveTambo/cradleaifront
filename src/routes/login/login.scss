@@ -26,6 +26,16 @@
         border-radius: 35px;
         font-size: 15px;
 
+        // iOS Safari auto-zooms the page on focus if a form field's
+        // font-size is under 16px. The global 767px-and-below rule in
+        // index.scss already sets this, but this selector is more specific
+        // and wins over that plain `input` selector, silently re-introducing
+        // the zoom on this page's mobile layout — same fix as newPostPage
+        // and profileUpdatePage use for the same reason.
+        @include sm {
+          font-size: 16px;
+        }
+
         // Neutralizes the browser's own autofill tint (Chrome's default
         // pale blue/lavender fill) so a recognized email doesn't look like
         // a validation state we never designed — the yellow/blue autofill
