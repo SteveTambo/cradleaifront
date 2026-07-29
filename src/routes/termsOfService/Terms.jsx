@@ -74,16 +74,16 @@ function Terms() {
             your behalf.
           </p>
           <p>
-            Purchases of $HBX are processed on the Solana blockchain.{" "}
+            Purchases of tokens are processed on the Solana blockchain.{" "}
             <strong>
               Once a USDC purchase is confirmed on-chain, it is final and
               non-refundable
             </strong>
             , including in cases of user error such as sending the wrong amount
             or connecting the wrong wallet. Blockchain transactions can't be
-            reversed by Cradle. $HBX reward points have no guaranteed cash value
-            outside of their use within Cradle and may change or be
-            discontinued.
+            reversed by Cradle but refunds can be made in exceptional
+            circumstances. Platform tokens have no guaranteed cash value outside
+            of their use within Cradle and may change or be discontinued.
           </p>
         </section>
 
