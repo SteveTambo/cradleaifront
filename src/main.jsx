@@ -31,3 +31,14 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     </AuthContextProvider>
   </React.StrictMode>
 );
+
+// Registered in production builds only — in dev, Vite's own dev server
+// serves unbundled modules on every request, and a service worker caching
+// those would fight with HMR and serve stale modules.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("/sw.js")
+      .catch((err) => console.error("Service worker registration failed:", err));
+  });
+}
