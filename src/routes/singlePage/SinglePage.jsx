@@ -79,7 +79,7 @@ function SinglePage() {
 
       showToast(
         status === 402
-          ? message || "Insufficient reward balance to message this owner."
+          ? message || "Insufficient token balance to message this owner."
           : "Unable to send message. Please try again.",
         status === 402 ? "info" : "error",
       );
@@ -98,15 +98,12 @@ function SinglePage() {
       });
       setIsOwnerVerified(nextValue);
       showToast(
-        nextValue
-          ? "Owner marked as verified."
-          : "Owner verification removed.",
+        nextValue ? "Owner marked as verified." : "Owner verification removed.",
       );
     } catch (err) {
       console.log(err);
       showToast(
-        err.response?.data?.message ||
-          "Unable to update verification status.",
+        err.response?.data?.message || "Unable to update verification status.",
         "error",
       );
     } finally {
