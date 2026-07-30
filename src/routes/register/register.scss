@@ -8,10 +8,15 @@
   // but that means this element's own height: 100% resolves to "auto"
   // too, collapsing to the form's natural size and pinning it under the
   // navbar instead of centering it. Anchoring directly to the viewport
-  // (minus the 100px navbar from navbar.scss) gives formContainer's
-  // align-items/justify-content: center something real to center within.
+  // (minus the 100px navbar from navbar.scss, and the safe-area insets
+  // .layout itself adds as padding on mobile) gives formContainer's
+  // align-items/justify-content: center something real — and exactly
+  // viewport-sized, so the box isn't taller than the screen and dragging
+  // the centered content down past the fold — to center within.
   @include sm {
-    height: calc(100dvh - 100px);
+    height: calc(
+      100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
   }
 
   .formContainer {
