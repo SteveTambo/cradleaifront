@@ -15,14 +15,33 @@
       flex-direction: column;
       gap: 18px;
 
+      @include sm {
+        gap: 12px;
+        width: 100%;
+        padding: 0 24px;
+      }
+
       h1 {
         padding: 48px;
+
+        @include sm {
+          padding: 16px 0 24px;
+          font-size: 22px;
+          text-align: center;
+        }
       }
 
       input {
         padding: 22px;
         border: 1px solid gray;
         border-radius: 35px;
+
+        @include sm {
+          padding: 13px 16px;
+          border-radius: 22px;
+          // font-size stays at the 16px forced by the global mobile rule
+          // in index.scss, to avoid iOS Safari's auto-zoom-on-focus.
+        }
       }
 
       button {
@@ -33,6 +52,11 @@
         color: white;
         font-weight: bold;
         cursor: pointer;
+
+        @include sm {
+          padding: 13px;
+          border-radius: 12px;
+        }
 
         &:disabled {
           background-color: #bed9d8;

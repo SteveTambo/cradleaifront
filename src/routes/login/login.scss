@@ -16,8 +16,20 @@
       flex-direction: column;
       gap: 14px;
 
+      @include sm {
+        gap: 10px;
+        width: 100%;
+        padding: 0 24px;
+      }
+
       h1 {
         padding: 48px;
+
+        @include sm {
+          padding: 16px 0 20px;
+          font-size: 22px;
+          text-align: center;
+        }
       }
 
       input {
@@ -34,6 +46,8 @@
         // and profileUpdatePage use for the same reason.
         @include sm {
           font-size: 16px;
+          padding: 13px 16px;
+          border-radius: 22px;
         }
 
         // Neutralizes the browser's own autofill tint (Chrome's default
@@ -56,6 +70,11 @@
         color: white;
         font-weight: bold;
         cursor: pointer;
+
+        @include sm {
+          padding: 13px;
+          border-radius: 12px;
+        }
 
         &:disabled {
           background-color: #bed9d8;
@@ -102,6 +121,10 @@
         padding: 5px 22px 0;
         line-height: 1.2;
 
+        @include sm {
+          padding: 4px 16px 0;
+        }
+
         .fieldHint {
           font-size: 12px;
           color: gray;
@@ -129,6 +152,10 @@
         input {
           flex: 1;
           padding-right: 52px;
+
+          @include sm {
+            padding-right: 44px;
+          }
         }
 
         .togglePassword {
@@ -148,9 +175,19 @@
           align-items: center;
           justify-content: center;
 
+          @include sm {
+            width: 32px;
+            height: 32px;
+          }
+
           svg {
             width: 20px;
             height: 20px;
+
+            @include sm {
+              width: 18px;
+              height: 18px;
+            }
           }
 
           &:hover {
@@ -210,7 +247,6 @@
       }
     }
   }
-
 }
 
 .login.isSubmitting form {
