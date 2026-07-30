@@ -3,6 +3,17 @@
   height: 100%;
   display: flex;
 
+  // On mobile, the shared .content wrapper (layout.scss) switches to
+  // height: auto so long pages can scroll naturally in document flow —
+  // but that means this element's own height: 100% resolves to "auto"
+  // too, collapsing to the form's natural size and pinning it under the
+  // navbar instead of centering it. Anchoring directly to the viewport
+  // (minus the 100px navbar from navbar.scss) gives formContainer's
+  // align-items/justify-content: center something real to center within.
+  @include sm {
+    height: calc(100dvh - 100px);
+  }
+
   .formContainer {
     flex: 3;
     height: 100%;
@@ -16,7 +27,7 @@
       gap: 18px;
 
       @include sm {
-        gap: 12px;
+        gap: 10px;
         width: 100%;
         padding: 0 24px;
       }
@@ -25,7 +36,7 @@
         padding: 48px;
 
         @include sm {
-          padding: 16px 0 24px;
+          padding: 0 0 20px;
           font-size: 22px;
           text-align: center;
         }
@@ -37,8 +48,8 @@
         border-radius: 35px;
 
         @include sm {
-          padding: 13px 16px;
-          border-radius: 22px;
+          padding: 11px 16px;
+          border-radius: 18px;
           // font-size stays at the 16px forced by the global mobile rule
           // in index.scss, to avoid iOS Safari's auto-zoom-on-focus.
         }
@@ -54,8 +65,8 @@
         cursor: pointer;
 
         @include sm {
-          padding: 13px;
-          border-radius: 12px;
+          padding: 12px;
+          border-radius: 10px;
         }
 
         &:disabled {
