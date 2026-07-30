@@ -1,14 +1,14 @@
-import type { CapacitorConfig } from '@capacitor/cli';
+import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: 'com.cradle.app',
-  appName: 'Cradle UI',
-  webDir: 'dist',
+  appId: "com.cradle.app",
+  appName: "Cradle",
+  webDir: "dist",
   server: {
     // Use https as the local WebView scheme on Android (instead of the
     // default http) so it matches the "secure" cookie flag your API sets
     // in production. iOS always uses capacitor://localhost regardless.
-    androidScheme: 'https',
+    androidScheme: "https",
   },
   plugins: {
     // CapacitorHttp routes fetch/XHR (including axios) through native
@@ -21,6 +21,13 @@ const config: CapacitorConfig = {
     // that restriction, so login/session cookies keep working.
     CapacitorHttp: {
       enabled: true,
+    },
+    SplashScreen: {
+      launchShowDuration: 2000, // ms shown on launch
+      backgroundColor: "#ffffff", // match your splash.png background
+      androidSplashResourceName: "splash",
+      androidScaleType: "CENTER_CROP",
+      showSpinner: false,
     },
   },
 };
