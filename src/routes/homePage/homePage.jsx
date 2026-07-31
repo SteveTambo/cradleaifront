@@ -1,12 +1,29 @@
-import { useContext } from "react";
+import { useContext, useEffect, useState } from "react";
 import SearchBar from "../../components/searchBar/SearchBar";
 import "./homePage.scss";
 import { AuthContext } from "../../context/AuthContext";
+import apiRequest from "../../lib/apiRequest";
 
 function HomePage() {
   const { currentUser } = useContext(AuthContext);
 
   console.log(currentUser);
+
+  // Live counts for the stat boxes below the search bar. Null until the
+  // request resolves so we can fall back to the previous static numbers
+  // instead of flashing "0" while loading or if the request fails.
+  const [stats, setStats] = useState({
+    suburbs: null,
+    listings: null,
+    users: null,
+  });
+
+  useEffect(() => {
+    apiRequest
+      .get("/posts/stats/summary")
+      .then((res) => setStats(res.data))
+      .catch((err) => console.log(err));
+  }, []);
 
   return (
     <div className="homePage">
@@ -24,16 +41,16 @@ function HomePage() {
           <SearchBar />
           <div className="boxes">
             <div className="box">
-              <h1>16+ </h1>
-              <h2>Counties</h2>
+              <h1>{stats.suburbs ?? "16"}+ </h1>
+              <h2>Suburbs</h2>
             </div>
             <div className="box">
-              <h1>80+ </h1>
-              <h2>Furnished Homes</h2>
+              <h1>{stats.listings ?? "80"}+ </h1>
+              <h2>Listings</h2>
             </div>
             <div className="box">
-              <h1>100+ </h1>
-              <h2>Unfurnished Homes</h2>
+              <h1>{stats.users ?? "100"}+ </h1>
+              <h2>Users</h2>
             </div>
           </div>
         </div>
