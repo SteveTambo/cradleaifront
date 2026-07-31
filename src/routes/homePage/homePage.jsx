@@ -41,15 +41,15 @@ function HomePage() {
           <SearchBar />
           <div className="boxes">
             <div className="box">
-              <h1>{stats.suburbs ?? "90"}+ </h1>
+              <h1>{stats.suburbs ?? "16"}+ </h1>
               <h2>Suburbs</h2>
             </div>
             <div className="box">
-              <h1>{stats.listings ?? "161"}+ </h1>
+              <h1>{stats.listings ?? "80"}+ </h1>
               <h2>Listings</h2>
             </div>
             <div className="box">
-              <h1>{stats.users ?? "18"}+ </h1>
+              <h1>{stats.users ?? "100"}+ </h1>
               <h2>Users</h2>
             </div>
           </div>
