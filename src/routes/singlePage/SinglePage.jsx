@@ -8,6 +8,7 @@ import { AuthContext } from "../../context/AuthContext";
 import apiRequest from "../../lib/apiRequest";
 import { useToastStore } from "../../lib/toastStore";
 import VerifiedBadge from "../../components/verifiedBadge/VerifiedBadge";
+import { getCurrencyAbbr } from "../../lib/currency";
 
 function SinglePage() {
   const post = useLoaderData();
@@ -129,7 +130,9 @@ function SinglePage() {
                   <img src="/pin.png" alt="" />
                   <span>{post.suburb}</span>
                 </div>
-                <div className="price">$ {post.price}</div>
+                <div className="price">
+                  $ {post.price} {getCurrencyAbbr(post.city)}
+                </div>
                 {currentUser?.role === "ADMIN" && (
                   <button
                     type="button"
