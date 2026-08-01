@@ -1,6 +1,7 @@
 import { Marker, Popup } from "react-leaflet";
 import "./pin.scss";
 import { Link } from "react-router-dom";
+import { getCurrencyAbbr } from "../../lib/currency";
 
 function Pin({ item }) {
   return (
@@ -11,7 +12,9 @@ function Pin({ item }) {
           <div className="textContainer">
             <Link to={`/${item.id}`}>{item.title}</Link>
             <span>{item.bedroom} bedroom</span>
-            <b>$ {item.price}</b>
+            <b>
+              $ {item.price} {getCurrencyAbbr(item.city)}
+            </b>
           </div>
         </div>
       </Popup>

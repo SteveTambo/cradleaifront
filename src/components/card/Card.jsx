@@ -3,6 +3,7 @@ import "./card.scss";
 import { useState } from "react";
 import apiRequest from "../../lib/apiRequest";
 import { useToastStore } from "../../lib/toastStore";
+import { getCurrencyAbbr } from "../../lib/currency";
 
 const DEFAULT_IMAGE = "https://images.pexels.com/photos/1918291/pexels-photo-1918291.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2";
 
@@ -93,7 +94,9 @@ function Card({
           <img src="/pin.png" alt="" />
           <span>{item.suburb}</span>
         </p>
-        <p className="price">$ {item.price}</p>
+        <p className="price">
+          $ {item.price} {getCurrencyAbbr(item.city)}
+        </p>
         <div className="bottom">
           <div className="features">
             <div className="feature">
