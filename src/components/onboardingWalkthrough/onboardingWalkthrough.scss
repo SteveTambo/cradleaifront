@@ -1,0 +1,221 @@
+@import "../../responsive.scss";
+
+.onboardingOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000; // Above the navbar (999), toast (1000) and chat widget.
+  display: flex;
+  align-items: flex-end; // Bottom sheet by default — thumb-friendly on phones.
+  justify-content: center;
+
+  @include sm {
+    align-items: flex-end;
+  }
+
+  // Above the mobile breakpoint there's room to float a centered card
+  // instead of pinning to the bottom edge.
+  @media (min-width: 768px) {
+    align-items: center;
+  }
+}
+
+.onboardingBackdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 15, 20, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.onboardingDialog {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  background: #fff;
+  border-radius: 24px 24px 0 0;
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  outline: none;
+  display: flex;
+  flex-direction: column;
+  max-height: 88dvh;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
+  animation: onboardingSlideUp 0.3s ease;
+
+  @media (min-width: 768px) {
+    border-radius: 24px;
+    padding: 28px 32px 32px;
+    margin-bottom: 0;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+    animation: onboardingPopIn 0.25s ease;
+  }
+}
+
+@keyframes onboardingSlideUp {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes onboardingPopIn {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboardingDialog {
+    animation: none;
+  }
+}
+
+.onboardingSkip {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  background: none;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: #8a8a94;
+  padding: 10px 12px; // Comfortably above the 44px touch-target minimum.
+  cursor: pointer;
+
+  &:hover {
+    color: #444;
+  }
+}
+
+.onboardingCard {
+  touch-action: pan-y;
+  padding-top: 28px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+
+  .iconBadge {
+    width: 64px;
+    height: 64px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--accent) 14%, white);
+    color: var(--accent);
+    margin-bottom: 18px;
+
+    svg {
+      width: 30px;
+      height: 30px;
+    }
+  }
+
+  h2 {
+    font-size: 21px;
+    font-weight: 800;
+    margin-bottom: 10px;
+    color: #1a1a1a;
+  }
+
+  p {
+    font-size: 15px;
+    line-height: 1.5;
+    color: #55555f;
+    max-width: 340px;
+  }
+}
+
+.onboardingSecondaryAction {
+  margin-top: 18px;
+  border: 1.5px solid #6c3ce9;
+  color: #6c3ce9;
+  background: none;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 11px 18px;
+  border-radius: 12px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(108, 60, 233, 0.08);
+  }
+}
+
+.onboardingDots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 0 8px;
+  flex-shrink: 0;
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: none;
+    background: #e2e2e8;
+    padding: 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    // Actual tap target is larger than the visible dot, without making the
+    // dots themselves look oversized.
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -12px;
+    }
+
+    &.active {
+      width: 22px;
+      border-radius: 5px;
+      background: #6c3ce9;
+    }
+  }
+}
+
+.onboardingActions {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+
+  button {
+    flex: 1;
+    min-height: 48px; // Comfortable thumb target.
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+  }
+
+  .backBtn {
+    background: #f2f2f5;
+    color: #444;
+
+    &:disabled {
+      visibility: hidden;
+    }
+  }
+
+  .nextBtn {
+    background: #6c3ce9;
+    color: #fff;
+
+    &:hover {
+      background: #5c2fd6;
+    }
+  }
+}
