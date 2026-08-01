@@ -29,7 +29,7 @@ function HomePage() {
     <div className="homePage">
       <div className="textContainer">
         <div className="wrapper">
-          <h1 className="title">Find Furnished or Unfurnished Rentals</h1>
+          <h1 className="title">Discover Your Ideal Home Away From Home</h1>
           <p>
             Welcome to Cradle, your premier destination for finding the perfect
             furnished or unfurnished rental. Whether you're looking for a fully
