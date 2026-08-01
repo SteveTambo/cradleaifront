@@ -9,6 +9,17 @@ import apiRequest from "../../lib/apiRequest";
 import { useToastStore } from "../../lib/toastStore";
 import VerifiedBadge from "../../components/verifiedBadge/VerifiedBadge";
 import { getCurrencyAbbr } from "../../lib/currency";
+import {
+  UtilitiesIcon,
+  PetIcon,
+  IncomeIcon,
+  SizeIcon,
+  BedIcon,
+  BathIcon,
+  SchoolIcon,
+  BusIcon,
+  RestaurantIcon,
+} from "../../components/featureIcons/FeatureIcons";
 
 function SinglePage() {
   const post = useLoaderData();
@@ -167,7 +178,7 @@ function SinglePage() {
           <p className="title">General</p>
           <div className="listVertical">
             <div className="feature">
-              <img src="/utility.png" alt="" />
+              <UtilitiesIcon className="featureIcon" />
               <div className="featureText">
                 <span>Utilities</span>
                 {post.postDetail.utilities === "owner" ? (
@@ -178,7 +189,7 @@ function SinglePage() {
               </div>
             </div>
             <div className="feature">
-              <img src="/pet.png" alt="" />
+              <PetIcon className="featureIcon" />
               <div className="featureText">
                 <span>Pet Policy</span>
                 {post.postDetail.pet === "allowed" ? (
@@ -189,7 +200,7 @@ function SinglePage() {
               </div>
             </div>
             <div className="feature">
-              <img src="/fee.png" alt="" />
+              <IncomeIcon className="featureIcon" />
               <div className="featureText">
                 <span>Income Policy</span>
                 <p>{post.postDetail.income}</p>
@@ -199,22 +210,22 @@ function SinglePage() {
           <p className="title">Sizes</p>
           <div className="sizes">
             <div className="size">
-              <img src="/size.png" alt="" />
+              <SizeIcon className="sizeIcon" />
               <span>{post.postDetail.size} sqft</span>
             </div>
             <div className="size">
-              <img src="/bed.png" alt="" />
+              <BedIcon className="sizeIcon" />
               <span>{post.bedroom} beds</span>
             </div>
             <div className="size">
-              <img src="/bath.png" alt="" />
+              <BathIcon className="sizeIcon" />
               <span>{post.bathroom} bathroom</span>
             </div>
           </div>
           <p className="title">Nearby Places</p>
           <div className="listHorizontal">
             <div className="feature">
-              <img src="/school.png" alt="" />
+              <SchoolIcon className="featureIcon" />
               <div className="featureText">
                 <span>School</span>
                 <p>
@@ -226,14 +237,14 @@ function SinglePage() {
               </div>
             </div>
             <div className="feature">
-              <img src="/pet.png" alt="" />
+              <BusIcon className="featureIcon" />
               <div className="featureText">
                 <span>Bus Stop</span>
                 <p>{post.postDetail.bus}m away</p>
               </div>
             </div>
             <div className="feature">
-              <img src="/fee.png" alt="" />
+              <RestaurantIcon className="featureIcon" />
               <div className="featureText">
                 <span>Restaurant</span>
                 <p>{post.postDetail.restaurant}m away</p>
