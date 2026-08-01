@@ -209,14 +209,19 @@
         display: flex;
         align-items: center;
         gap: 10px;
+        min-width: 0;
 
         .featureText {
+          min-width: 0;
+
           span {
             font-weight: bold;
             font-size: 14px;
           }
           p {
             font-size: 14px;
+            margin: 0;
+            white-space: nowrap;
           }
         }
       }
@@ -232,9 +237,25 @@
       .listHorizontal {
         display: flex;
         justify-content: space-between;
+        gap: 16px;
         padding: 20px 10px;
         background-color: white;
         border-radius: 10px;
+
+        // Three side-by-side items with two-word labels ("Bus Stop") don't
+        // fit a narrow phone screen without wrapping mid-word or clipping
+        // off the edge — stack them into full-width rows instead, same
+        // pattern as the "General" list above it.
+        @include sm {
+          flex-direction: column;
+          gap: 20px;
+        }
+
+        .feature {
+          .featureText p {
+            white-space: normal;
+          }
+        }
       }
 
       .sizes {
