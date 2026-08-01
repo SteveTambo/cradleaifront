@@ -13,10 +13,6 @@ import PrivacyPolicy from "./routes/privacyPolicy/PrivacyPolicy.jsx";
 import Terms from "./routes/termsOfService/Terms.jsx";
 import Toast from "./components/toast/Toast.jsx";
 import ChatwootWidget from "./components/chatwootWidget/ChatwootWidget.jsx";
-import OnboardingWalkthrough from "./components/onboardingWalkthrough/OnboardingWalkthrough.jsx";
-import { useContext, useEffect } from "react";
-import { useWalkthroughStore } from "./lib/walkthroughStore";
-import { AuthContext } from "./context/AuthContext";
 
 import {
   listPageLoader,
@@ -27,18 +23,6 @@ import {
 // Fix for missing marker icons in Leaflet
 
 function App() {
-  const maybeAutoOpen = useWalkthroughStore((s) => s.maybeAutoOpen);
-  const { currentUser } = useContext(AuthContext);
-
-  // Shows the tour to anyone who hasn't dismissed or completed it yet,
-  // regardless of which page they land on first. Keyed by currentUser's id
-  // (or the shared guest slot when signed out) so a new account signing in
-  // on the same browser still gets the walkthrough, and re-runs whenever
-  // the signed-in user changes (login/logout) rather than only on mount.
-  useEffect(() => {
-    maybeAutoOpen(currentUser?.id);
-  }, [maybeAutoOpen, currentUser?.id]);
-
   const router = createBrowserRouter([
     {
       path: "/",
@@ -112,7 +96,6 @@ function App() {
       <RouterProvider router={router} />
       <Toast />
       <ChatwootWidget />
-      <OnboardingWalkthrough />
     </>
   );
 }

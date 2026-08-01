@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { AuthContext } from "../../context/AuthContext";
 import { useNotificationStore } from "../../lib/notificationStore";
-import { useWalkthroughStore } from "../../lib/walkthroughStore";
 import {
   listWalletProviders,
   setStoredWalletId,
@@ -22,14 +21,8 @@ function Navbar() {
   const { currentUser } = useContext(AuthContext);
   const fetch = useNotificationStore((state) => state.fetch);
   const number = useNotificationStore((state) => state.number);
-  const openWalkthrough = useWalkthroughStore((state) => state.open);
 
   if (currentUser) fetch();
-
-  const replayWalkthrough = () => {
-    setOpen(false);
-    openWalkthrough(0);
-  };
 
   // Opens the wallet-selection modal instead of connecting straight to
   // Phantom. If the user is already connected, clicking disconnects.
@@ -246,9 +239,6 @@ function Navbar() {
             <Link to="/contactus" onClick={closeMenu}>
               Contact Us
             </Link>
-            <button type="button" className="menuLinkButton" onClick={replayWalkthrough}>
-              How Cradle Works
-            </button>
             <Link to="/privacy-policy" onClick={closeMenu}>
               Privacy Policy
             </Link>
@@ -267,9 +257,6 @@ function Navbar() {
             <Link to="/contactus" onClick={closeMenu}>
               Contact Us
             </Link>
-            <button type="button" className="menuLinkButton" onClick={replayWalkthrough}>
-              How Cradle Works
-            </button>
             <Link to="/privacy-policy" onClick={closeMenu}>
               Privacy Policy
             </Link>
