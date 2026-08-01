@@ -244,7 +244,8 @@ nav {
       display: flex;
     }
 
-    a {
+    a,
+    .menuLinkButton {
       display: block;
       width: 100%;
       padding: 14px 16px;
@@ -259,6 +260,13 @@ nav {
         scale: 1;
         background-color: rgba(153, 227, 251, 0.35);
       }
+    }
+
+    .menuLinkButton {
+      background: none;
+      border: none;
+      font-family: inherit;
+      cursor: pointer;
     }
 
     .menuRegister {
