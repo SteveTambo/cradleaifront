@@ -4,6 +4,7 @@ import "./profilePage.scss";
 import apiRequest from "../../lib/apiRequest";
 import { Await, Link, useLoaderData, useNavigate } from "react-router-dom";
 import { Suspense, useContext, useState } from "react";
+import { createPortal } from "react-dom";
 import { AuthContext } from "../../context/AuthContext";
 import LinearProgress from "@mui/material/LinearProgress";
 import { useToastStore } from "../../lib/toastStore";
@@ -388,94 +389,102 @@ function ProfilePage() {
           </Suspense>
         </div>
       </div>
-      {showBuyModal && (
-        <div className="buyModalOverlay" onClick={() => setShowBuyModal(false)}>
-          <div className="buyModal" onClick={(e) => e.stopPropagation()}>
-            <div className="buyModalHeader">
-              <div className="buyModalTitle">
-                <span className="buyModalIcon">$</span>
-                <h3>Buy Tokens</h3>
+      {showBuyModal &&
+        createPortal(
+          <div
+            className="buyModalOverlay"
+            onClick={() => setShowBuyModal(false)}
+          >
+            <div className="buyModal" onClick={(e) => e.stopPropagation()}>
+              <div className="buyModalHeader">
+                <div className="buyModalTitle">
+                  <span className="buyModalIcon">$</span>
+                  <h3>Buy Tokens</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowBuyModal(false)}
+                  aria-label="Close"
+                >
+                  ×
+                </button>
               </div>
+              <p>Use USDC to buy tokens for chat access. 1 USDC = 10 Tokens.</p>
+              <label>
+                USDC amount
+                <div className="amountField">
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={usdcAmount}
+                    onChange={(e) => setUsdcAmount(e.target.value)}
+                  />
+                  <span className="amountSuffix">USDC</span>
+                </div>
+              </label>
+              {usdcAmount > 0 && (
+                <p className="tokenPreview">
+                  You'll receive <strong>{Number(usdcAmount) * 10}</strong>{" "}
+                  tokens
+                </p>
+              )}
               <button
                 type="button"
-                onClick={() => setShowBuyModal(false)}
-                aria-label="Close"
+                className="buyModalSubmit"
+                onClick={handleBuyRewards}
+                disabled={isBuyingRewards}
               >
-                ×
+                {isBuyingRewards ? "Processing..." : "Buy Tokens"}
               </button>
             </div>
-            <p>Use USDC to buy tokens for chat access. 1 USDC = 10 Tokens.</p>
-            <label>
-              USDC amount
-              <div className="amountField">
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={usdcAmount}
-                  onChange={(e) => setUsdcAmount(e.target.value)}
-                />
-                <span className="amountSuffix">USDC</span>
-              </div>
-            </label>
-            {usdcAmount > 0 && (
-              <p className="tokenPreview">
-                You'll receive <strong>{Number(usdcAmount) * 10}</strong> tokens
-              </p>
-            )}
-            <button
-              type="button"
-              className="buyModalSubmit"
-              onClick={handleBuyRewards}
-              disabled={isBuyingRewards}
-            >
-              {isBuyingRewards ? "Processing..." : "Buy Tokens"}
-            </button>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
-      {showSuccessModal && (
-        <div
-          className="buyModalOverlay"
-          onClick={() => setShowSuccessModal(false)}
-        >
+      {showSuccessModal &&
+        createPortal(
           <div
-            className="buyModal successModal"
-            onClick={(e) => e.stopPropagation()}
+            className="buyModalOverlay"
+            onClick={() => setShowSuccessModal(false)}
           >
-            <div className="successModalIcon">
-              <CheckIcon />
-            </div>
-            <h3>Payment Successful!</h3>
-            <p>
-              Your tokens have been credited to your account.
-              {txSignature && (
-                <>
-                  {" "}
-                  Tx:{" "}
-                  <a
-                    className="successModalTxLink"
-                    href={`https://solscan.io/tx/${txSignature}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={txSignature}
-                  >
-                    {txSignature.slice(0, 16)}…
-                  </a>
-                </>
-              )}
-            </p>
-            <button
-              type="button"
-              className="buyModalSubmit"
-              onClick={() => setShowSuccessModal(false)}
+            <div
+              className="buyModal successModal"
+              onClick={(e) => e.stopPropagation()}
             >
-              Done
-            </button>
-          </div>
-        </div>
-      )}
+              <div className="successModalIcon">
+                <CheckIcon />
+              </div>
+              <h3>Payment Successful!</h3>
+              <p>
+                Your tokens have been credited to your account.
+                {txSignature && (
+                  <>
+                    {" "}
+                    Tx:{" "}
+                    <a
+                      className="successModalTxLink"
+                      href={`https://solscan.io/tx/${txSignature}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={txSignature}
+                    >
+                      {txSignature.slice(0, 16)}…
+                    </a>
+                  </>
+                )}
+              </p>
+              <button
+                type="button"
+                className="buyModalSubmit"
+                onClick={() => setShowSuccessModal(false)}
+              >
+                Done
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
 
       <div className="chatContainer">
         <div className="wrapper">
