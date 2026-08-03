@@ -271,6 +271,46 @@ nav {
         background-color: rgb(130, 215, 245);
       }
     }
+
+    .menuWalletBtn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      margin: 0 0 12px;
+      padding: 14px 16px;
+      border: none;
+      border-radius: 10px;
+      background-color: #6c3ce9;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+
+      &:hover {
+        opacity: 0.9;
+      }
+
+      .menuWalletDot {
+        width: 8px;
+        height: 8px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background-color: rgba(255, 255, 255, 0.6);
+      }
+
+      &.connected {
+        background-color: #ffffff;
+        color: #1a1a1a;
+        border: 1px solid rgba(108, 60, 233, 0.3);
+
+        .menuWalletDot {
+          background-color: #1a9c4d;
+        }
+      }
+    }
   }
 }
 
