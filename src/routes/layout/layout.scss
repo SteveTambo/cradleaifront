@@ -50,7 +50,12 @@
     .pageTransition {
       height: 100%;
       min-height: 100%;
-      animation: page-enter 260ms ease-out both;
+      // fill-mode intentionally omitted: "both"/"forwards" would leave
+      // transform: translateY(0) applied to this element forever, which
+      // creates a new containing block for any position:fixed descendant
+      // (like a modal overlay) — pinning it to this box's coordinates
+      // instead of the real viewport. See profilePage's Buy Tokens modal.
+      animation: page-enter 260ms ease-out;
     }
   }
 }
