@@ -2,7 +2,6 @@ package com.cradle.app
 
 import android.net.Uri
 import android.util.Base64
-import com.funkatronics.encoders.Base58
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -12,9 +11,48 @@ import com.solana.mobilewalletadapter.clientlib.ActivityResultSender
 import com.solana.mobilewalletadapter.clientlib.ConnectionIdentity
 import com.solana.mobilewalletadapter.clientlib.MobileWalletAdapter
 import com.solana.mobilewalletadapter.clientlib.TransactionResult
+// successPayload is a top-level Kotlin extension property (see the
+// library's DataModels.kt), not a member of TransactionResult — it has to
+// be imported explicitly or it won't resolve.
+import com.solana.mobilewalletadapter.clientlib.successPayload
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+
+private const val BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+// Solana public keys need to cross to JS as base58 (the standard Solana
+// address format). Implemented locally rather than pulled in as a
+// dependency (e.g. com.funkatronics.encoders.Base58) — that package is a
+// transitive dependency of the MWA client library that isn't reliably
+// exposed on the compile classpath, and this is a small, well-understood
+// algorithm on its own.
+private fun base58Encode(input: ByteArray): String {
+    if (input.isEmpty()) return ""
+
+    var zeros = 0
+    while (zeros < input.size && input[zeros].toInt() == 0) zeros++
+
+    val digits = input.copyOf()
+    val encoded = CharArray(input.size * 2)
+    var outputStart = encoded.size
+
+    var inputStart = zeros
+    while (inputStart < digits.size) {
+        var remainder = 0
+        for (i in inputStart until digits.size) {
+            val value = (digits[i].toInt() and 0xFF) + remainder * 256
+            digits[i] = (value / 58).toByte()
+            remainder = value % 58
+        }
+        encoded[--outputStart] = BASE58_ALPHABET[remainder]
+        if (digits[inputStart].toInt() == 0) inputStart++
+    }
+
+    repeat(zeros) { encoded[--outputStart] = BASE58_ALPHABET[0] }
+
+    return String(encoded, outputStart, encoded.size - outputStart)
+}
 
 /**
  * Exposes Solana Mobile's Mobile Wallet Adapter (MWA) protocol to the JS
@@ -69,7 +107,7 @@ class MwaPlugin : Plugin() {
                         return@launch
                     }
                     val ret = JSObject()
-                    ret.put("publicKey", Base58.encodeToString(account.publicKey))
+                    ret.put("publicKey", base58Encode(account.publicKey))
                     ret.put("authToken", result.authResult.authToken)
                     call.resolve(ret)
                 }
