@@ -8,6 +8,8 @@
 // To add another injected-provider wallet later (Backpack, Glow, etc.),
 // add an entry here — no changes needed elsewhere.
 
+import { isMwaAvailable, getMwaProvider } from "./lib/mwaBridge";
+
 export const WALLET_PROVIDERS = {
   phantom: {
     id: "phantom",
@@ -16,6 +18,8 @@ export const WALLET_PROVIDERS = {
     downloadUrl: "https://phantom.app/",
     // Phantom injects at window.phantom.solana (preferred) and also
     // aliases window.solana when it's the only Solana wallet installed.
+    // This only ever exists in a real browser — never inside the native
+    // Android WebView — so it's naturally a no-op there.
     getProvider: () => {
       if (window?.phantom?.solana?.isPhantom) return window.phantom.solana;
       if (window?.solana?.isPhantom) return window.solana;
@@ -27,21 +31,35 @@ export const WALLET_PROVIDERS = {
     name: "Solflare",
     icon: "/solflare.png",
     downloadUrl: "https://solflare.com/",
-    // Solflare injects at window.solflare.
+    // Solflare injects at window.solflare. Same story as Phantom above.
     getProvider: () => {
       if (window?.solflare?.isSolflare) return window.solflare;
       return null;
     },
   },
+  mwa: {
+    id: "mwa",
+    name: "Mobile Wallet",
+    icon: "/phantom.png",
+    // Nothing to download/redirect to — connecting is what surfaces the
+    // OS's installed-wallet picker (Phantom, Solflare, etc. on-device).
+    downloadUrl: null,
+    // Only ever "available" on the native Android build — see mwaBridge.js.
+    getProvider: () => (isMwaAvailable() ? getMwaProvider() : null),
+  },
 };
 
-// Returns [{ ...providerConfig, installed: boolean }] for every registered
-// wallet, so the UI can show "Connect" vs "Install" per wallet.
+// Returns [{ ...providerConfig, installed: boolean }] for every wallet
+// registered for the CURRENT platform, so the UI can show "Connect" vs
+// "Install" per wallet. Browser-extension wallets and the native Mobile
+// Wallet Adapter are mutually exclusive by platform, so only one set is
+// ever shown at a time.
 export function listWalletProviders() {
-  return Object.values(WALLET_PROVIDERS).map((w) => ({
-    ...w,
-    installed: !!w.getProvider(),
-  }));
+  const ids = isMwaAvailable() ? ["mwa"] : ["phantom", "solflare"];
+  return ids.map((id) => {
+    const w = WALLET_PROVIDERS[id];
+    return { ...w, installed: !!w.getProvider() };
+  });
 }
 
 // Persist which wallet the user picked, so a page refresh (or Cart.jsx,

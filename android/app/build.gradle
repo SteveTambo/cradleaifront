@@ -1,6 +1,13 @@
 apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
 
 android {
+    kotlinOptions {
+        // Must match compileOptions.sourceCompatibility in
+        // capacitor.build.gradle (applied below) or the build fails with a
+        // JVM target mismatch.
+        jvmTarget = "21"
+    }
     namespace = "com.cradle.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
@@ -36,6 +43,11 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // Mobile Wallet Adapter — used by MwaPlugin.kt to connect to and
+    // request signatures from installed Solana wallet apps (Phantom,
+    // Solflare, etc.).
+    implementation "com.solanamobile:mobile-wallet-adapter-clientlib-ktx:2.0.8"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
