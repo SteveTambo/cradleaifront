@@ -35,6 +35,18 @@
         </provider>
     </application>
 
+    <!-- Android 11+ hides other installed apps from queryIntentActivities()
+         by default. Mobile Wallet Adapter needs to see (and launch) any
+         installed wallet app that responds to the solana-wallet:// scheme,
+         so declare that visibility explicitly. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="solana-wallet" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
