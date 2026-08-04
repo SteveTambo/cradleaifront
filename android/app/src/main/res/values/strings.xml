@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Cradle UI</string>
-    <string name="title_activity_main">Cradle UI</string>
+    <string name="app_name">Cradle</string>
+    <string name="title_activity_main">Cradle</string>
     <string name="package_name">com.cradle.app</string>
     <string name="custom_url_scheme">com.cradle.app</string>
 </resources>
