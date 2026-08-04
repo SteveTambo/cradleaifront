@@ -76,6 +76,21 @@ class MwaPlugin : Plugin() {
 
     private var walletAdapter: MobileWalletAdapter? = null
 
+    // Must be created here, in load() — which Capacitor calls while the
+    // Activity is still being set up, before it reaches STARTED — rather
+    // than lazily inside connect()/disconnect()/signTransaction(). Those
+    // methods only run in response to a button tap, by which point the
+    // Activity is already RESUMED, and AndroidX's registerForActivityResult
+    // (which ActivityResultSender wraps) throws IllegalStateException if
+    // you register after STARTED. Creating one sender here and reusing it
+    // avoids that crash.
+    private lateinit var activityResultSender: ActivityResultSender
+
+    override fun load() {
+        super.load()
+        activityResultSender = ActivityResultSender(activity)
+    }
+
     private fun adapter(authToken: String?): MobileWalletAdapter {
         val existing = walletAdapter
         val adapter = existing ?: MobileWalletAdapter(
@@ -95,10 +110,9 @@ class MwaPlugin : Plugin() {
     @PluginMethod
     fun connect(call: PluginCall) {
         val adapter = adapter(call.getString("authToken"))
-        val sender = ActivityResultSender(activity)
 
         CoroutineScope(Dispatchers.Main).launch {
-            val result = adapter.connect(sender)
+            val result = adapter.connect(activityResultSender)
             when (result) {
                 is TransactionResult.Success -> {
                     val account = result.authResult.accounts.firstOrNull()
@@ -132,10 +146,9 @@ class MwaPlugin : Plugin() {
         val token = call.getString("authToken")
         if (!token.isNullOrEmpty()) adapter.authToken = token
 
-        val sender = ActivityResultSender(activity)
         CoroutineScope(Dispatchers.Main).launch {
             try {
-                adapter.disconnect(sender)
+                adapter.disconnect(activityResultSender)
             } catch (e: Exception) {
                 // The wallet app may already consider the session gone (e.g.
                 // it was uninstalled, or the token already expired) — either
@@ -156,7 +169,6 @@ class MwaPlugin : Plugin() {
 
         val adapter = adapter(call.getString("authToken"))
         val txBytes = Base64.decode(base64Tx, Base64.NO_WRAP)
-        val sender = ActivityResultSender(activity)
 
         CoroutineScope(Dispatchers.Main).launch {
             // signTransactions (not signAndSendTransactions): the incoming
@@ -164,7 +176,7 @@ class MwaPlugin : Plugin() {
             // filled in (see profilePage.jsx's handleBuyRewards), and the
             // backend itself broadcasts the transaction afterwards. Signing
             // here must only ADD this wallet's signature, never submit.
-            val result = adapter.transact(sender) {
+            val result = adapter.transact(activityResultSender) {
                 signTransactions(arrayOf(txBytes))
             }
             when (result) {

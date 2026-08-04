@@ -11,7 +11,6 @@ import {
   clearStoredWallet,
   WALLET_PROVIDERS,
 } from "../../walletProviders";
-import { isMwaAvailable } from "../../lib/mwaBridge";
 
 function Navbar() {
   const [open, setOpen] = useState(false);
@@ -226,21 +225,6 @@ function Navbar() {
       )}
 
       <div className={`menu ${open ? "active" : ""}`}>
-        {isMwaAvailable() && (
-          <button
-            type="button"
-            className={`menuWalletBtn ${walletAddress ? "connected" : ""}`}
-            onClick={() => {
-              closeMenu();
-              handleWalletButtonClick();
-            }}
-          >
-            <span className="menuWalletDot" aria-hidden="true" />
-            {walletAddress
-              ? `${formatBalance(hbxBalance)} $HBX · Tap to disconnect`
-              : "Connect Wallet"}
-          </button>
-        )}
         {currentUser ? (
           <>
             <Link to="/" onClick={closeMenu}>
