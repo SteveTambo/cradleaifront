@@ -7,6 +7,7 @@ import { Suspense, useContext, useState } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import LinearProgress from "@mui/material/LinearProgress";
 import { useToastStore } from "../../lib/toastStore";
+import { usePlatform } from "../../lib/usePlatform";
 import {
   getStoredWalletId,
   WALLET_PROVIDERS,
@@ -87,6 +88,7 @@ function CoinIcon() {
 
 function ProfilePage() {
   const data = useLoaderData();
+  const { isMobileWeb } = usePlatform();
 
   const { updateUser, currentUser } = useContext(AuthContext);
   const showToast = useToastStore((state) => state.showToast);
@@ -298,14 +300,16 @@ function ProfilePage() {
             <span>
               <img src={currentUser.avatar || "noavatar.jpg"} alt="" />
             </span>
-            <button
-              type="button"
-              className="buyHbxButton"
-              onClick={() => setShowBuyModal(true)}
-            >
-              <CoinIcon />
-              Buy Tokens
-            </button>
+            {!isMobileWeb && (
+              <button
+                type="button"
+                className="buyHbxButton"
+                onClick={() => setShowBuyModal(true)}
+              >
+                <CoinIcon />
+                Buy Tokens
+              </button>
+            )}
             <span>
               Username: <b>{currentUser.username}</b>
             </span>

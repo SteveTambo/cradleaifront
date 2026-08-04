@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { AuthContext } from "../../context/AuthContext";
 import { useNotificationStore } from "../../lib/notificationStore";
+import { usePlatform } from "../../lib/usePlatform";
 import {
   listWalletProviders,
   setStoredWalletId,
@@ -36,6 +37,7 @@ function Navbar() {
   const [hbxBalance, setHbxBalance] = useState(null);
   const [walletModalOpen, setWalletModalOpen] = useState(false);
 
+  const { isPWA, isMobile } = usePlatform();
   const { currentUser } = useContext(AuthContext);
   const fetch = useNotificationStore((state) => state.fetch);
   const number = useNotificationStore((state) => state.number);
@@ -184,11 +186,13 @@ function Navbar() {
 
       {/*Right Side*/}
       <div className="right">
-        <button className="walletBtn" onClick={handleWalletButtonClick}>
-          {walletAddress
-            ? `${formatBalance(hbxBalance)} $HBX`
-            : "Connect Wallet"}
-        </button>
+        {!isMobile && (
+          <button className="walletBtn" onClick={handleWalletButtonClick}>
+            {walletAddress
+              ? `${formatBalance(hbxBalance)} $HBX`
+              : "Connect Wallet"}
+          </button>
+        )}
 
         {currentUser ? (
           <Link to="/profile" className="profile">
@@ -222,6 +226,16 @@ function Navbar() {
       )}
 
       <div className={`menu ${open ? "active" : ""}`}>
+        {isPWA && (
+          <button
+            className="walletBtn menuWalletBtn"
+            onClick={handleWalletButtonClick}
+          >
+            {walletAddress
+              ? `${formatBalance(hbxBalance)} $HBX`
+              : "Connect Wallet"}
+          </button>
+        )}
         {currentUser ? (
           <>
             <Link to="/" onClick={closeMenu}>
