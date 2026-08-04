@@ -10,8 +10,6 @@ import { useToastStore } from "../../lib/toastStore";
 import { getStoredWalletId, WALLET_PROVIDERS } from "../../walletProviders";
 import paymentsRequest from "../../lib/paymentsRequest";
 import { Transaction } from "@solana/web3.js";
-import InfoTooltip from "../../components/infoTooltip/InfoTooltip";
-import { isMwaAvailable } from "../../lib/mwaBridge";
 
 // Cap used purely to render the token balance as a progress bar. It does not
 // represent an account limit — values above it simply render as a full bar.
@@ -263,11 +261,7 @@ function ProfilePage() {
   };
 
   return (
-    <div
-      className={`profilePage ${isLoggingOut ? "isLoggingOut" : ""} ${
-        isMwaAvailable() ? "nativeApp" : ""
-      }`}
-    >
+    <div className={`profilePage ${isLoggingOut ? "isLoggingOut" : ""}`}>
       <div className="details">
         <div className="wrapper">
           <div className="title">
@@ -315,14 +309,6 @@ function ProfilePage() {
             >
               <span className="tokenBalanceLabelRow">
                 <span className="tokenBalanceLabel">Token Balance</span>
-                <span className="tokenInfoWrapper">
-                  <InfoTooltip
-                    label="Why can't I buy tokens here"
-                    variant="dot"
-                  >
-                    Tokens can only be purchased on desktop.
-                  </InfoTooltip>
-                </span>
               </span>
               <span className="tokenBalanceValue">{tokenBalance}</span>
               <LinearProgress

@@ -278,13 +278,6 @@
             color: rgba(255, 255, 255, 0.85);
           }
 
-          // Hidden on desktop: the Buy Tokens button is visible there, so
-          // this "desktop only" note isn't needed. It only appears at the
-          // same breakpoint where .buyHbxButton below gets hidden.
-          .tokenInfoWrapper {
-            display: none;
-          }
-
           .tokenBalanceValue {
             position: relative;
             font-size: 24px;
@@ -300,16 +293,8 @@
         }
 
         @include md {
-          .buyHbxButton {
-            display: none;
-          }
-
           .tokenBalanceButton {
             max-width: 100%;
-
-            .tokenInfoWrapper {
-              display: inline-flex;
-            }
           }
         }
 
@@ -613,31 +598,6 @@
 
   &.isLoggingOut {
     animation: profile-exit 220ms ease-in both;
-  }
-
-  // The rules above hide Buy Tokens (and show a "desktop only" note)
-  // below the md breakpoint, written back when the only supported wallets
-  // were browser extensions that don't exist on mobile. The native Android
-  // build now has a working wallet via Mobile Wallet Adapter (see
-  // walletProviders.js / mwaBridge.js), so it should keep the buy flow at
-  // any width — this only needs to stay hidden for narrow mobile *web*
-  // browsers, which still have no injected wallet.
-  //
-  // Selector chain is fully qualified (rather than nested with &) so its
-  // specificity reliably beats the rules being overridden regardless of
-  // source order.
-  &.nativeApp {
-    .details .wrapper .info {
-      @include md {
-        .buyHbxButton {
-          display: flex;
-        }
-
-        .tokenBalanceButton .tokenInfoWrapper {
-          display: none;
-        }
-      }
-    }
   }
 }
 
