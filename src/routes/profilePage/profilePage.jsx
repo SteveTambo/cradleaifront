@@ -7,7 +7,11 @@ import { Suspense, useContext, useState } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import LinearProgress from "@mui/material/LinearProgress";
 import { useToastStore } from "../../lib/toastStore";
-import { getStoredWalletId, WALLET_PROVIDERS } from "../../walletProviders";
+import {
+  getStoredWalletId,
+  WALLET_PROVIDERS,
+  ensureConnected,
+} from "../../walletProviders";
 import paymentsRequest from "../../lib/paymentsRequest";
 import { Transaction } from "@solana/web3.js";
 
@@ -168,23 +172,30 @@ function ProfilePage() {
         return;
       }
 
-      const provider = WALLET_PROVIDERS[walletId]?.getProvider();
-      if (!provider) {
-        showToast("Please reconnect your wallet.", "error");
-        return;
-      }
-
-      // The address saved when the wallet was connected can become stale if
-      // the user changes accounts in Phantom/Solflare. Never construct a
-      // transaction for one account and ask another account to sign it.
-      if (
-        !provider.publicKey ||
-        provider.publicKey.toString() !== walletAddress
-      ) {
-        showToast(
-          "Your wallet account changed. Reconnect it and try again.",
-          "error",
-        );
+      // This is the one point in the app where the user is required to have
+      // a live, connected wallet — buying tokens. If the in-memory provider
+      // session doesn't already hold the matching public key (e.g. a fresh
+      // app launch on Android, where the native Mobile Wallet Adapter
+      // session isn't restored automatically), this is what surfaces the
+      // wallet's approval screen. The address saved when the wallet was
+      // connected can also go stale if the user changes accounts in
+      // Phantom/Solflare — never construct a transaction for one account
+      // and ask another to sign it.
+      let provider;
+      try {
+        provider = await ensureConnected(walletId, walletAddress);
+      } catch (error) {
+        if (error.message === "wallet_account_mismatch") {
+          showToast(
+            "Your wallet account changed. Reconnect it and try again.",
+            "error",
+          );
+        } else if (error.message === "wallet_not_installed") {
+          showToast("Please reconnect your wallet.", "error");
+        } else {
+          showToast("Could not connect your wallet. Please try again.", "error");
+        }
+        setIsBuyingRewards(false);
         return;
       }
 

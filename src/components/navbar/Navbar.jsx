@@ -12,6 +12,24 @@ import {
   WALLET_PROVIDERS,
 } from "../../walletProviders";
 
+// Balance lookups only ever need the PUBLIC key, which is plain, unsigned
+// on-chain data — reading it never requires the wallet app/extension to
+// approve anything. Keeping this separate from provider.connect() is what
+// lets the navbar show "reconnected" state on every page without ever
+// prompting the user.
+async function fetchHBXBalanceForAddress(address) {
+  const connection = new Connection(import.meta.env.VITE_SOLANA_RPC);
+  const accounts = await connection.getParsedTokenAccountsByOwner(
+    new PublicKey(address),
+    { mint: new PublicKey(import.meta.env.VITE_HBX_MINT_ADDRESS) },
+  );
+
+  if (accounts.value.length > 0) {
+    return accounts.value[0].account.data.parsed.info.tokenAmount.uiAmount;
+  }
+  return 0;
+}
+
 function Navbar() {
   const [open, setOpen] = useState(false);
   const [walletAddress, setWalletAddress] = useState(null);
@@ -86,23 +104,8 @@ function Navbar() {
 
   const getHBXBalance = async (publicKey) => {
     try {
-      const connection = new Connection(import.meta.env.VITE_SOLANA_RPC);
-
-      const accounts = await connection.getParsedTokenAccountsByOwner(
-        publicKey,
-        {
-          mint: new PublicKey(import.meta.env.VITE_HBX_MINT_ADDRESS),
-        },
-      );
-
-      if (accounts.value.length > 0) {
-        const balance =
-          accounts.value[0].account.data.parsed.info.tokenAmount.uiAmount;
-
-        setHbxBalance(balance);
-      } else {
-        setHbxBalance(0);
-      }
+      const balance = await fetchHBXBalanceForAddress(publicKey.toString());
+      setHbxBalance(balance);
     } catch (error) {
       console.log(error);
     }
@@ -118,29 +121,23 @@ function Navbar() {
 
   const closeMenu = () => setOpen(false);
 
-  // Auto-reconnect on mount if a wallet address was previously saved,
-  // using whichever provider the user connected with last time.
+  // Restore the wallet display from whatever was saved last time — never by
+  // calling provider.connect() here. Connecting is what shows the wallet's
+  // approval UI (for the native Mobile Wallet Adapter on Android, EVERY
+  // connect() call does this, there's no silent mode), and the navbar
+  // remounts on its own every time a route swaps between the public Layout
+  // and the authed RequireAuth layout. Calling connect() from here was what
+  // made Phantom pop up on nearly every navigation. A wallet should only be
+  // asked to approve something when the user taps "Connect Wallet" or when
+  // they actually buy tokens — never just to redraw the navbar.
   useEffect(() => {
     const savedAddress = localStorage.getItem("walletAddress");
-    const savedWalletId = getStoredWalletId();
-    const walletConfig = savedWalletId ? WALLET_PROVIDERS[savedWalletId] : null;
-    const provider = walletConfig?.getProvider();
+    if (!savedAddress) return;
 
-    if (savedAddress && provider) {
-      provider
-        .connect({ onlyIfTrusted: true })
-        .then((response) => {
-          const publicKey = response?.publicKey ?? provider.publicKey;
-          if (!publicKey) return;
-
-          const address = publicKey.toString();
-          setWalletAddress(address);
-          getHBXBalance(publicKey);
-        })
-        .catch(() => {
-          // Not trusted / not previously approved — ignore silently
-        });
-    }
+    setWalletAddress(savedAddress);
+    fetchHBXBalanceForAddress(savedAddress)
+      .then(setHbxBalance)
+      .catch((error) => console.log(error));
   }, []);
 
   const formatBalance = (balance) => {

@@ -85,3 +85,43 @@ export function getActiveProvider() {
   if (!id || !WALLET_PROVIDERS[id]) return null;
   return WALLET_PROVIDERS[id].getProvider();
 }
+
+// The ONLY place a wallet-connect prompt should ever be triggered on behalf
+// of the user rather than in direct response to them tapping "Connect
+// Wallet" — i.e. right before an action (buying tokens) that actually
+// requires a signature. Returns the live provider with a matching
+// publicKey, or throws if the user needs to pick a wallet from scratch.
+//
+// Note: provider.connect() is NOT silent for every provider. Browser
+// extensions (Phantom/Solflare) respect { onlyIfTrusted: true } and fail
+// quietly if not previously approved. The native Mobile Wallet Adapter
+// (mwa) has no silent mode at all — calling connect() always surfaces the
+// OS wallet picker/approval screen. That's fine here, because this helper
+// is only called at the moment a wallet is actually needed (buy flow), not
+// on every page load.
+export async function ensureConnected(walletId, expectedAddress) {
+  const walletConfig = WALLET_PROVIDERS[walletId];
+  const provider = walletConfig?.getProvider();
+  if (!provider) {
+    throw new Error("wallet_not_installed");
+  }
+
+  if (
+    provider.publicKey &&
+    provider.publicKey.toString() === expectedAddress
+  ) {
+    return provider;
+  }
+
+  const response = await provider.connect();
+  const publicKey = response?.publicKey ?? provider.publicKey;
+  if (!publicKey) {
+    throw new Error("wallet_connect_failed");
+  }
+
+  if (publicKey.toString() !== expectedAddress) {
+    throw new Error("wallet_account_mismatch");
+  }
+
+  return provider;
+}
