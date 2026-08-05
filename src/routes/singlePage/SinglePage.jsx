@@ -96,7 +96,7 @@ function SinglePage() {
 
       showToast(
         status === 402
-          ? message || "Insufficient token balance to message this owner."
+          ? (message ? `${message} (Tokens can also be bought on desktop web at cradlebeta.habixgroup.top)` : "Insufficient token balance. You can also buy tokens on desktop web at cradlebeta.habixgroup.top.")
           : "Unable to send message. Please try again.",
         status === 402 ? "info" : "error",
       );
