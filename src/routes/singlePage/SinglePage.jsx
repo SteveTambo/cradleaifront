@@ -8,6 +8,8 @@ import { AuthContext } from "../../context/AuthContext";
 import apiRequest from "../../lib/apiRequest";
 import { useToastStore } from "../../lib/toastStore";
 import VerifiedBadge from "../../components/verifiedBadge/VerifiedBadge";
+import RankBadge from "../../components/rankBadge/RankBadge";
+import MostSoughtBadge from "../../components/mostSoughtBadge/MostSoughtBadge";
 import { getCurrencyAbbr } from "../../lib/currency";
 import {
   UtilitiesIcon,
@@ -61,7 +63,10 @@ function SinglePage() {
     setIsSending(true);
 
     try {
-      const res = await apiRequest.post("/chats", { receiverId: post.userId });
+      const res = await apiRequest.post("/chats", {
+        receiverId: post.userId,
+        postId: post.id,
+      });
       const chatId = res.data.id;
 
       const text = {
@@ -135,6 +140,16 @@ function SinglePage() {
                   {post.title}
                   {isOwnerVerified && (
                     <VerifiedBadge className="inlineVerifiedBadge titleVerifiedBadge" />
+                  )}
+                  {post.rank && (
+                    <RankBadge
+                      rank={post.rank}
+                      city={post.city}
+                      cityListingCount={post.cityListingCount}
+                    />
+                  )}
+                  {post.isMostSought && (
+                    <MostSoughtBadge city={post.city} />
                   )}
                 </h1>
                 <div className="address">
