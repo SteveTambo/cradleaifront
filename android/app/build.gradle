@@ -8,10 +8,11 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
     kotlinOptions {
-        // Must match compileOptions.sourceCompatibility in
-        // capacitor.build.gradle (applied below) or the build fails with a
-        // JVM target mismatch.
         jvmTarget = "17"
     }
     namespace = "com.cradle.app"
@@ -72,6 +73,13 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+android {
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
 
 try {
     def servicesJSON = file('google-services.json')

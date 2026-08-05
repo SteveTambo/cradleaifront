@@ -177,6 +177,30 @@ class MwaPlugin : Plugin() {
             // backend itself broadcasts the transaction afterwards. Signing
             // here must only ADD this wallet's signature, never submit.
             val result = adapter.transact(activityResultSender) {
+                val token = adapter.authToken
+                if (!token.isNullOrEmpty()) {
+                    try {
+                        reauthorize(
+                            identityUri = Uri.parse("https://cradle.app"),
+                            iconUri = Uri.parse("favicon.ico"),
+                            identityName = "Cradle",
+                            authToken = token,
+                        )
+                    } catch (e: Exception) {
+                        authorize(
+                            identityUri = Uri.parse("https://cradle.app"),
+                            iconUri = Uri.parse("favicon.ico"),
+                            identityName = "Cradle",
+                        )
+                    }
+                } else {
+                    authorize(
+                        identityUri = Uri.parse("https://cradle.app"),
+                        iconUri = Uri.parse("favicon.ico"),
+                        identityName = "Cradle",
+                    )
+                }
+
                 signTransactions(arrayOf(txBytes))
             }
             when (result) {
