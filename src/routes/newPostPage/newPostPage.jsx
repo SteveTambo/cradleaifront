@@ -65,6 +65,28 @@ const LOCATION_SUBURBS = {
     Yaba: { latitude: 6.5084, longitude: 3.3842 },
     Surulere: { latitude: 6.5, longitude: 3.35 },
   },
+  "San Francisco": {
+    Mission: { latitude: 37.7599, longitude: -122.4148 },
+    "Pacific Heights": { latitude: 37.7925, longitude: -122.4382 },
+    "Nob Hill": { latitude: 37.793, longitude: -122.4161 },
+    SoMa: { latitude: 37.7785, longitude: -122.4056 },
+    Marina: { latitude: 37.803, longitude: -122.4377 },
+    Castro: { latitude: 37.7609, longitude: -122.435 },
+    "Haight-Ashbury": { latitude: 37.7692, longitude: -122.4481 },
+    "Noe Valley": { latitude: 37.7502, longitude: -122.4337 },
+    "Russian Hill": { latitude: 37.8021, longitude: -122.4187 },
+    "North Beach": { latitude: 37.806, longitude: -122.4103 },
+    Sunset: { latitude: 37.7524, longitude: -122.4876 },
+    Richmond: { latitude: 37.7806, longitude: -122.4644 },
+    "Bernal Heights": { latitude: 37.7398, longitude: -122.4155 },
+    "Potrero Hill": { latitude: 37.7605, longitude: -122.3985 },
+    "Hayes Valley": { latitude: 37.7759, longitude: -122.4245 },
+    "Financial District": { latitude: 37.7946, longitude: -122.4003 },
+    "Presidio Heights": { latitude: 37.7864, longitude: -122.4522 },
+    "Glen Park": { latitude: 37.7337, longitude: -122.4335 },
+    Excelsior: { latitude: 37.7244, longitude: -122.4327 },
+    Bayview: { latitude: 37.73, longitude: -122.3826 },
+  },
 };
 
 // ReactQuill reports an untouched/cleared editor as "<p><br></p>" rather
@@ -343,6 +365,7 @@ function NewPostPage() {
                 <option value="Nairobi">Nairobi</option>
                 <option value="Cape Town">Cape Town</option>
                 <option value="Lagos">Lagos</option>
+                <option value="San Francisco">San Francisco</option>
               </select>
             </div>
             <div className={`item description ${descError ? "invalid" : ""}`}>
