@@ -1,0 +1,23 @@
+.mostSoughtBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+  background: linear-gradient(135deg, #fef2f2 0%, #ffe4e6 100%);
+  color: #e11d48;
+  border: 1px solid #fecdd3;
+  margin-left: 6px;
+  box-shadow: 0 1px 3px rgba(225, 29, 72, 0.12);
+
+  .mostSoughtIcon {
+    width: 14px;
+    height: 14px;
+    color: #f43f5e;
+    flex-shrink: 0;
+  }
+}
