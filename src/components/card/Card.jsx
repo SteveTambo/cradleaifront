@@ -4,6 +4,8 @@ import { useState } from "react";
 import apiRequest from "../../lib/apiRequest";
 import { useToastStore } from "../../lib/toastStore";
 import { getCurrencyAbbr } from "../../lib/currency";
+import RankBadge from "../rankBadge/RankBadge";
+import MostSoughtBadge from "../mostSoughtBadge/MostSoughtBadge";
 
 const DEFAULT_IMAGE = "https://images.pexels.com/photos/1918291/pexels-photo-1918291.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2";
 
@@ -89,6 +91,12 @@ function Card({
       <div className="textContainer">
         <h2 className="title">
           <Link to={`/${item.id}`}>{item.title}</Link>
+          {item.rank && (
+            <RankBadge rank={item.rank} city={item.city} />
+          )}
+          {item.isMostSought && (
+            <MostSoughtBadge city={item.city} />
+          )}
         </h2>
         <p className="address">
           <img src="/pin.png" alt="" />
