@@ -88,7 +88,7 @@ function CoinIcon() {
 
 function ProfilePage() {
   const data = useLoaderData();
-  const { isMobileWeb } = usePlatform();
+  const { isMobile, isMobileWeb, isPWA } = usePlatform();
 
   const { updateUser, currentUser } = useContext(AuthContext);
   const showToast = useToastStore((state) => state.showToast);
@@ -343,6 +343,25 @@ function ProfilePage() {
                 }}
               />
             </div>
+            {(isMobile || isMobileWeb || isPWA) && (
+              <div className="mobileTokenNotice">
+                <div className="noticeHeader">
+                  <span className="noticeIcon">💡</span>
+                  <span className="noticeTitle">Desktop Token Purchase</span>
+                </div>
+                <p>
+                  Tokens can also be bought on desktop web at{" "}
+                  <a
+                    href="https://cradlebeta.habixgroup.top"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    cradlebeta.habixgroup.top
+                  </a>{" "}
+                  in case of mobile wallet issues.
+                </p>
+              </div>
+            )}
           </div>
           <div className="title">
             <h1>My Listings</h1>
@@ -409,6 +428,11 @@ function ProfilePage() {
               </button>
             </div>
             <p>Use USDC to buy tokens for chat access. 1 USDC = 10 Tokens.</p>
+            {(isMobile || isMobileWeb || isPWA) && (
+              <p className="mobileModalNotice">
+                💡 <strong>Desktop Notice:</strong> Tokens can also be purchased on desktop web at <strong>cradlebeta.habixgroup.top</strong> if your mobile wallet experiences connection issues.
+              </p>
+            )}
             <label>
               USDC amount
               <div className="amountField">
