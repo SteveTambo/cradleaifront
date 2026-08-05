@@ -15,6 +15,7 @@
 
 import { registerPlugin, Capacitor } from "@capacitor/core";
 import { PublicKey, Transaction } from "@solana/web3.js";
+import { Buffer } from "buffer";
 
 const Mwa = registerPlugin("Mwa");
 
@@ -74,7 +75,7 @@ const mwaProvider = {
       requireAllSignatures: false,
       verifySignatures: false,
     });
-    const base64Tx = btoa(String.fromCharCode(...serialized));
+    const base64Tx = Buffer.from(serialized).toString("base64");
 
     const result = await Mwa.signTransaction({
       transaction: base64Tx,
@@ -83,11 +84,8 @@ const mwaProvider = {
 
     if (result.authToken) storeAuthToken(result.authToken);
 
-    const signedBytes = Uint8Array.from(
-      atob(result.signedTransaction),
-      (c) => c.charCodeAt(0),
-    );
-    return Transaction.from(Buffer.from(signedBytes));
+    const signedBytes = Buffer.from(result.signedTransaction, "base64");
+    return Transaction.from(signedBytes);
   },
 };
 
