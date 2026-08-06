@@ -5,10 +5,31 @@ const CITY_CURRENCY = {
   Nairobi: "KES",
   "Cape Town": "ZAR",
   Lagos: "NGN",
+  "San Francisco": "USD",
+  "San Diego": "USD",
+  "New York": "USD",
+  "Los Angeles": "USD",
 };
+
+const normalizeCity = (city) => String(city ?? "").trim().toLowerCase();
 
 // Falls back to an empty string for unmapped/unknown cities so callers can
 // just do `${item.price} ${getCurrencyAbbr(item.city)}`.trim()` safely.
-export const getCurrencyAbbr = (city) => CITY_CURRENCY[city] || "";
+export const getCurrencyAbbr = (city) => {
+  if (!city) return "";
+
+  const normalizedCity = normalizeCity(city);
+  const directMatch = Object.entries(CITY_CURRENCY).find(
+    ([key]) => normalizeCity(key) === normalizedCity
+  );
+
+  if (directMatch) return directMatch[1];
+
+  const partialMatch = Object.entries(CITY_CURRENCY).find(([key]) =>
+    normalizedCity.includes(normalizeCity(key))
+  );
+
+  return partialMatch ? partialMatch[1] : "";
+};
 
 export default CITY_CURRENCY;
