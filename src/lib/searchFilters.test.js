@@ -35,3 +35,32 @@ test("applies type and price filters alongside location", () => {
   assert.equal(matchesPostFilters(post, { city: "cape town", type: "furnished" }), false);
   assert.equal(matchesPostFilters(post, { city: "cape town", minPrice: 2000 }), false);
 });
+
+// Regression test: the assistant's "Open Filtered Listings Page" link (see
+// buildListUrl in the backend's lib/botReplies.js) includes a `suburb`
+// param whenever it detects a neighborhood, e.g. /list?city=Nairobi&suburb=Kilimani.
+// Without suburb support here, that link silently widened to the whole
+// city instead of the neighborhood the bot said it was showing.
+test("matches suburb filters against the post's free-text address", () => {
+  const post = {
+    city: "Nairobi",
+    suburb: "Argwings Kodhek Road, Kilimani",
+    type: "furnished",
+    price: 145000,
+    bedroom: 2,
+  };
+
+  assert.equal(matchesPostFilters(post, { city: "nairobi", suburb: "kilimani" }), true);
+  assert.equal(
+    matchesPostFilters(post, { city: "nairobi", suburb: "westlands" }),
+    false,
+  );
+});
+
+test("suburb filter is case-insensitive and ignored when empty", () => {
+  const post = { city: "Cape Town", suburb: "Main Road, Sea Point" };
+
+  assert.equal(matchesPostFilters(post, { suburb: "SEA POINT" }), true);
+  assert.equal(matchesPostFilters(post, { suburb: "" }), true);
+  assert.equal(matchesPostFilters(post, {}), true);
+});

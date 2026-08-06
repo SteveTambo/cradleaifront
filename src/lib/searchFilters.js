@@ -9,11 +9,22 @@ export const matchesPostFilters = (post, filters = {}) => {
   const cityQuery = normalizeCity(filters.city);
   const cityValue = normalizeCity(post.city);
 
-  if (cityQuery) {
+  if (filters.city) {
     const cityMatches =
       cityValue.includes(cityQuery) || cityQuery.includes(cityValue);
 
     if (!cityMatches) return false;
+  }
+
+  // Suburb is a substring match against the free-text `suburb` (address)
+  // field on a post (e.g. "Main Road, Sea Point"), the same way the bot's
+  // own search does it server-side — an exact-equals check would never
+  // match, since the canonical suburb name ("Sea Point") is only ever part
+  // of that address string, not the whole thing.
+  if (filters.suburb) {
+    const suburbQuery = normalizeText(filters.suburb);
+    const suburbValue = normalizeText(post.suburb);
+    if (suburbQuery && !suburbValue.includes(suburbQuery)) return false;
   }
 
   if (filters.type) {
