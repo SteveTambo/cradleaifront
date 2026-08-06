@@ -10,10 +10,12 @@ export const matchesPostFilters = (post, filters = {}) => {
   const cityValue = normalizeCity(post.city);
 
   if (filters.city) {
-    const cityMatches =
-      cityValue.includes(cityQuery) || cityQuery.includes(cityValue);
-
-    if (!cityMatches) return false;
+    // Only match when the post's city contains the search query (e.g.
+    // "cape town" query matches "capetown" post). We intentionally do NOT
+    // also check the reverse (query.includes(cityValue)) — that let short
+    // or partial queries (a single stray letter, a truncated string) match
+    // almost any city, since most city names contain common letters.
+    if (!cityValue.includes(cityQuery)) return false;
   }
 
   // Suburb is a substring match against the free-text `suburb` (address)
