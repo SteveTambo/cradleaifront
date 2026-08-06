@@ -35,7 +35,9 @@ function Filter() {
         Search results for <b>{searchParams.get("city") || "all locations"}</b>
       </h1>
       {typeLabel && (
-        <p className="filterSubtitle">Showing {typeLabel.toLowerCase()} listings</p>
+        <p className="filterSubtitle">
+          Showing {typeLabel.toLowerCase()} listings
+        </p>
       )}
       <div className="top">
         <div className="item">
