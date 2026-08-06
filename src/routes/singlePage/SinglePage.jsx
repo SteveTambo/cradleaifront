@@ -157,7 +157,8 @@ function SinglePage() {
                   <span>{post.suburb}</span>
                 </div>
                 <div className="price">
-                  $ {post.price} {getCurrencyAbbr(post.city)}
+                  <span aria-hidden="true" style={{ color: "#8b8f96", marginRight: "0.35rem" }}>💳</span>
+                  {post.price} {getCurrencyAbbr(post.city)}
                 </div>
                 {currentUser?.role === "ADMIN" && (
                   <button
