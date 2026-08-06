@@ -17,6 +17,7 @@ function ListPage() {
   const filters = useMemo(
     () => ({
       city: searchParams.get("city") || "",
+      suburb: searchParams.get("suburb") || "",
       type: searchParams.get("type") || "",
       property: searchParams.get("property") || "",
       minPrice: searchParams.get("minPrice") || "",
