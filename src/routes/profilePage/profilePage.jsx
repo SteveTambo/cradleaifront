@@ -3,7 +3,7 @@ import List from "../../components/list/List";
 import "./profilePage.scss";
 import apiRequest from "../../lib/apiRequest";
 import { Await, Link, useLoaderData, useNavigate } from "react-router-dom";
-import { Suspense, useContext, useState } from "react";
+import { Suspense, useContext, useEffect, useState } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import LinearProgress from "@mui/material/LinearProgress";
 import { useToastStore } from "../../lib/toastStore";
@@ -19,6 +19,12 @@ import { Transaction } from "@solana/web3.js";
 // Cap used purely to render the token balance as a progress bar. It does not
 // represent an account limit — values above it simply render as a full bar.
 const TOKEN_BALANCE_MAX = 1000;
+
+// Fallback only — used if /hbx/rate can't be reached (offline, backend
+// hiccup). The real rate always comes from the backend below, so this
+// number never has to be kept in sync with REWARDS_PER_USDC by hand; see
+// that constant in hbxPurchase.controller.js for why that matters.
+const FALLBACK_REWARDS_PER_USDC = 10;
 
 function LogoutIcon() {
   return (
@@ -100,12 +106,37 @@ function ProfilePage() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [txSignature, setTxSignature] = useState(null);
   const [usdcAmount, setUsdcAmount] = useState(25);
+  const [rewardsPerUsdc, setRewardsPerUsdc] = useState(
+    FALLBACK_REWARDS_PER_USDC,
+  );
   const [deletedPostIds, setDeletedPostIds] = useState([]);
   const [unsavedPostIds, setUnsavedPostIds] = useState([]);
 
   const handlePostDeleted = (postId) => {
     setDeletedPostIds((prev) => [...prev, postId]);
   };
+
+  // Pulls the current reward rate from the backend so the "you'll receive
+  // X" estimate below always matches what confirmHbxPurchase will actually
+  // credit — see REWARDS_PER_USDC in hbxPurchase.controller.js. Falls back
+  // to FALLBACK_REWARDS_PER_USDC (silently — this is a display estimate,
+  // not the purchase itself) if the request fails.
+  useEffect(() => {
+    let cancelled = false;
+    apiRequest
+      .get("/hbx/rate")
+      .then((res) => {
+        if (!cancelled && typeof res.data?.rewardsPerUsdc === "number") {
+          setRewardsPerUsdc(res.data.rewardsPerUsdc);
+        }
+      })
+      .catch(() => {
+        // Keep the fallback value — nothing to show the user here.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handlePostUnsaved = (postId) => {
     setUnsavedPostIds((prev) => [...prev, postId]);
@@ -448,7 +479,7 @@ function ProfilePage() {
             </label>
             {usdcAmount > 0 && (
               <p className="tokenPreview">
-                You'll receive <strong>{Number(usdcAmount) * 10}</strong>{" "}
+                You'll receive <strong>{Number(usdcAmount) * rewardsPerUsdc}</strong>{" "}
                 tokens
               </p>
             )}
