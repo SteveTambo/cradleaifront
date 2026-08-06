@@ -2,15 +2,29 @@ import "./listPage.scss";
 import Filter from "../../components/filter/Filter";
 import List from "../../components/list/List";
 import Map from "../../components/map/Map";
-import { Await, useLoaderData } from "react-router-dom";
-import { Suspense, useContext } from "react";
+import { Await, useLoaderData, useSearchParams } from "react-router-dom";
+import { Suspense, useContext, useMemo } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import LinearProgress from "@mui/material/LinearProgress";
+import { matchesPostFilters } from "../../lib/searchFilters";
 
 function ListPage() {
   const data = useLoaderData();
+  const [searchParams] = useSearchParams();
 
   const { updateUser, currentUser } = useContext(AuthContext);
+
+  const filters = useMemo(
+    () => ({
+      city: searchParams.get("city") || "",
+      type: searchParams.get("type") || "",
+      property: searchParams.get("property") || "",
+      minPrice: searchParams.get("minPrice") || "",
+      maxPrice: searchParams.get("maxPrice") || "",
+      bedroom: searchParams.get("bedroom") || "",
+    }),
+    [searchParams],
+  );
 
   return (
     <div className="listPage">
@@ -22,7 +36,13 @@ function ListPage() {
               resolve={data.postResponse}
               errorElement={<p>Error loading posts!</p>}
             >
-              {(postResponse) => <List posts={postResponse.data} perPage={6} />}
+              {(postResponse) => {
+                const filteredPosts = (postResponse.data || []).filter((post) =>
+                  matchesPostFilters(post, filters),
+                );
+
+                return <List posts={filteredPosts} perPage={6} />;
+              }}
             </Await>
           </Suspense>
         </div>
@@ -33,7 +53,13 @@ function ListPage() {
             resolve={data.postResponse}
             errorElement={<p>Error loading posts!</p>}
           >
-            {(postResponse) => <Map items={postResponse.data} />}
+            {(postResponse) => {
+              const filteredPosts = (postResponse.data || []).filter((post) =>
+                matchesPostFilters(post, filters),
+              );
+
+              return <Map items={filteredPosts} />;
+            }}
           </Await>
         </Suspense>
       </div>
