@@ -2,6 +2,9 @@ import { useState } from "react";
 import "./searchBar.scss";
 import { Link } from "react-router-dom";
 
+const normalizeSearchValue = (value) =>
+  String(value ?? "").trim().replace(/\s+/g, " ");
+
 const types = [
   { value: "furnished", label: "Furnished" },
   { value: "unfurnished", label: "Unfurnished" },
@@ -25,7 +28,7 @@ function SearchBar() {
 
   const searchUrl = `/list?type=${encodeURIComponent(
     query.type,
-  )}&city=${encodeURIComponent(query.city)}&minPrice=${encodeURIComponent(
+  )}&city=${encodeURIComponent(normalizeSearchValue(query.city))}&minPrice=${encodeURIComponent(
     query.minPrice,
   )}&maxPrice=${encodeURIComponent(query.maxPrice)}`;
 
