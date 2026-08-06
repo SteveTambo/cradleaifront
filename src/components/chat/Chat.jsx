@@ -348,9 +348,14 @@ function Chat({ chats }) {
                 )}
               </span>
             </div>
-            <span className="close" onClick={handleCloseChat}>
-              X
-            </span>
+            <button
+              type="button"
+              className="close"
+              onClick={handleCloseChat}
+              aria-label="Close chat"
+            >
+              <img src="/closeicon.png" alt="" />
+            </button>
           </div>
           <div className="center">
             {chat.messages.map((message) => (
