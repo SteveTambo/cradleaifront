@@ -103,7 +103,7 @@ function Card({
           <span>{item.suburb}</span>
         </p>
         <p className="price">
-          $ {item.price} {getCurrencyAbbr(item.city)}
+          <span aria-hidden="true">💰</span> {item.price} {getCurrencyAbbr(item.city)}
         </p>
         <div className="bottom">
           <div className="features">
