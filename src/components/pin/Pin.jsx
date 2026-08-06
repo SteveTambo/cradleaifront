@@ -13,7 +13,7 @@ function Pin({ item }) {
             <Link to={`/${item.id}`}>{item.title}</Link>
             <span>{item.bedroom} bedroom</span>
             <b>
-              <span aria-hidden="true">💰</span> {item.price} {getCurrencyAbbr(item.city)}
+              <span aria-hidden="true" style={{ color: "#9ca3af" }}>💵</span> {item.price} {getCurrencyAbbr(item.city)}
             </b>
           </div>
         </div>
