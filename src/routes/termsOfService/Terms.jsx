@@ -104,6 +104,25 @@ function Terms() {
             circumstances. Platform tokens have no guaranteed cash value outside
             of their use within Cradle and may change or be discontinued.
           </p>
+          <h3>How payments are verified</h3>
+          <p>
+            Every USDC purchase is independently checked against the Solana
+            blockchain itself before tokens are credited — Cradle doesn't
+            just trust what your wallet or browser reports. Each on-chain
+            transaction can only ever be used once, and payments are
+            screened against sanctions/watch-list data before being
+            accepted.
+          </p>
+          <p>
+            This is based on an internal engineering security review carried
+            out by Habix Group, not an independent third-party audit.
+            Because Cradle is in beta, we intentionally keep exposure
+            limited (for example, purchase and wallet caps) while an outside
+            audit is planned as usage grows. If you believe you've found a
+            security issue, please report it via{" "}
+            <Link to="/contactus">Contact Us</Link> rather than testing it
+            against live accounts.
+          </p>
         </section>
 
         <section>
