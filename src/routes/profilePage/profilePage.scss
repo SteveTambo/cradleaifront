@@ -447,28 +447,103 @@
       color: #111827;
     }
 
-    .amountField {
-      position: relative;
+    // Stepper-style amount picker: +/- buttons move the token count in
+    // whole-USDC increments, and the resulting price is shown as a
+    // read-only label instead of a second input — nothing to mistype.
+    .tokenStepper {
       display: flex;
       align-items: center;
+      gap: 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 14px;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.9);
 
-      input {
-        width: 100%;
-        // Room for the "USDC" suffix badge so digits never run under it
-        padding: 10px 68px 10px 12px;
+      .stepperBtn {
+        all: unset;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+        background: #6c5ce7;
+        color: #fff;
+        transition:
+          transform 0.15s ease,
+          opacity 0.15s ease;
+
+        &:hover:not(:disabled) {
+          transform: scale(1.06);
+        }
+
+        &:active:not(:disabled) {
+          transform: scale(0.94);
+        }
+
+        &:disabled {
+          opacity: 0.4;
+          cursor: not-allowed;
+        }
+
+        &.stepperBtnPlus {
+          background: #ede9fe;
+          color: #6c5ce7;
+        }
       }
 
-      .amountSuffix {
-        position: absolute;
-        right: 10px;
-        font-size: 12px;
+      .stepperInput {
+        width: 64px;
+        flex: none;
+        text-align: center;
+        padding: 8px 4px;
+        // Hide native number spinners — the round +/- buttons replace them.
+        -moz-appearance: textfield;
+        appearance: textfield;
+
+        &::-webkit-outer-spin-button,
+        &::-webkit-inner-spin-button {
+          -webkit-appearance: none;
+          margin: 0;
+        }
+      }
+
+      .stepperPrice {
+        margin-left: auto;
+        font-size: 17px;
         font-weight: 700;
-        letter-spacing: 0.02em;
-        color: #6b7280;
-        background: #f3f4f6;
-        border-radius: 999px;
-        padding: 4px 10px;
-        pointer-events: none;
+        color: #6c5ce7;
+        white-space: nowrap;
+      }
+
+      // On narrow screens, keep the +/- buttons at a comfortable tap size
+      // and let the price wrap to its own row rather than squeezing next
+      // to the stepper.
+      @include sm {
+        flex-wrap: wrap;
+        row-gap: 8px;
+
+        .stepperBtn {
+          width: 36px;
+          height: 36px;
+          font-size: 20px;
+        }
+
+        .stepperInput {
+          width: 56px;
+          font-size: 16px;
+        }
+
+        .stepperPrice {
+          flex-basis: 100%;
+          margin-left: 0;
+          text-align: right;
+        }
       }
     }
 
@@ -485,17 +560,6 @@
         outline: none;
         border-color: #6c5ce7;
         box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.18);
-      }
-    }
-
-    .tokenPreview {
-      position: relative;
-      margin: -4px 0 0;
-      font-size: 13px;
-      color: #6c5ce7;
-
-      strong {
-        font-weight: 700;
       }
     }
 
