@@ -143,9 +143,15 @@ function ProfilePage() {
   const [showBuyModal, setShowBuyModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [txSignature, setTxSignature] = useState(null);
-  const [usdcAmount, setUsdcAmount] = useState(25);
   const [rewardsPerUsdc, setRewardsPerUsdc] = useState(
     FALLBACK_REWARDS_PER_USDC,
+  );
+  // Primary input is now the token amount itself (stepped by the current
+  // rewardsPerUsdc rate, so every step moves the USDC price by a clean
+  // whole number). The USDC price is derived from this, not the other way
+  // around — see tokenAmount/usdcAmount below.
+  const [tokenAmount, setTokenAmount] = useState(
+    25 * FALLBACK_REWARDS_PER_USDC,
   );
   const [deletedPostIds, setDeletedPostIds] = useState([]);
   const [unsavedPostIds, setUnsavedPostIds] = useState([]);
@@ -178,6 +184,30 @@ function ProfilePage() {
 
   const handlePostUnsaved = (postId) => {
     setUnsavedPostIds((prev) => [...prev, postId]);
+  };
+
+  // One "step" is worth exactly 1 USDC at the current rate, so the price
+  // label always shows a clean number as the user taps +/-.
+  const tokenStep = rewardsPerUsdc > 0 ? rewardsPerUsdc : FALLBACK_REWARDS_PER_USDC;
+  const numericTokenAmount = Number(tokenAmount) || 0;
+  const usdcAmount =
+    numericTokenAmount > 0 ? numericTokenAmount / tokenStep : 0;
+  const usdcDisplay = (Math.round(usdcAmount * 100) / 100).toString();
+
+  const handleIncrementTokens = () => {
+    setTokenAmount((prev) => (Number(prev) || 0) + tokenStep);
+  };
+
+  const handleDecrementTokens = () => {
+    setTokenAmount((prev) => Math.max(tokenStep, (Number(prev) || 0) - tokenStep));
+  };
+
+  const handleTokenAmountBlur = () => {
+    setTokenAmount((prev) => {
+      const n = Number(prev);
+      if (!n || n < tokenStep) return tokenStep;
+      return Math.round(n);
+    });
   };
 
   const tokenBalance = currentUser.rewardPoints ?? 0;
@@ -213,8 +243,8 @@ function ProfilePage() {
       return;
     }
 
-    if (!usdcAmount || Number(usdcAmount) <= 0) {
-      showToast("Enter a valid USDC amount.", "error");
+    if (!numericTokenAmount || numericTokenAmount <= 0 || usdcAmount <= 0) {
+      showToast("Enter a valid token amount.", "error");
       return;
     }
 
@@ -223,7 +253,7 @@ function ProfilePage() {
       // 1. Create the payment intent server-side (needs the tenant API key,
       //    so Cradle's own backend does this). No rewards are credited yet.
       const intentRes = await apiRequest.post("/hbx/buy", {
-        usdcAmount: Number(usdcAmount),
+        usdcAmount,
         walletAddress,
       });
       const { intentId } = intentRes.data;
@@ -503,24 +533,39 @@ function ProfilePage() {
               </p>
             )}
             <label>
-              USDC amount
-              <div className="amountField">
+              Token amount
+              <div className="tokenStepper">
+                <button
+                  type="button"
+                  className="stepperBtn stepperBtnMinus"
+                  onClick={handleDecrementTokens}
+                  disabled={numericTokenAmount <= tokenStep}
+                  aria-label="Decrease token amount"
+                >
+                  −
+                </button>
                 <input
                   type="number"
-                  min="1"
-                  step="1"
-                  value={usdcAmount}
-                  onChange={(e) => setUsdcAmount(e.target.value)}
+                  className="stepperInput"
+                  min={tokenStep}
+                  step={tokenStep}
+                  inputMode="numeric"
+                  value={tokenAmount}
+                  onChange={(e) => setTokenAmount(e.target.value)}
+                  onBlur={handleTokenAmountBlur}
+                  aria-label="Token amount"
                 />
-                <span className="amountSuffix">USDC</span>
+                <button
+                  type="button"
+                  className="stepperBtn stepperBtnPlus"
+                  onClick={handleIncrementTokens}
+                  aria-label="Increase token amount"
+                >
+                  +
+                </button>
+                <span className="stepperPrice">${usdcDisplay} USDC</span>
               </div>
             </label>
-            {usdcAmount > 0 && (
-              <p className="tokenPreview">
-                You'll receive <strong>{Number(usdcAmount) * rewardsPerUsdc}</strong>{" "}
-                tokens
-              </p>
-            )}
             <button
               type="button"
               className="buyModalSubmit"
