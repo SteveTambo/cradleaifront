@@ -160,8 +160,8 @@ function NewPostPage() {
       bathroom: parseInt(inputs.bathroom),
       type: inputs.type,
       property: inputs.property,
-      latitude: inputs.latitude ? parseFloat(inputs.latitude) : null,
-      longitude: inputs.longitude ? parseFloat(inputs.longitude) : null,
+      latitude: inputs.latitude ? String(inputs.latitude) : null,
+      longitude: inputs.longitude ? String(inputs.longitude) : null,
       images: images,
     };
     const postDetail = {
