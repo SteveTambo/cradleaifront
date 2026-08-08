@@ -453,9 +453,20 @@
       border-radius: 10px;
       padding: 8px 14px;
       line-height: 1.4;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 
       strong {
         font-weight: 700;
+      }
+
+      // Swapped in live, as the customer types a value below the floor —
+      // same shape as the informational state so the notice doesn't jump
+      // around, just a clear color change so the correction reads as a
+      // direct response to what they just typed.
+      &.minPurchaseNotice--warning {
+        color: #991b1b;
+        background: #fee2e2;
+        border-color: #fecaca;
       }
     }
 
