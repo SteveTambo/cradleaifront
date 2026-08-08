@@ -2,13 +2,13 @@ import "./privacyPolicy.scss";
 import { Link } from "react-router-dom";
 
 // DRAFT — this is a starting point written to cover what Cradle actually
-// does with user data (see the audit notes in the repo), not a
-// lawyer-reviewed final text. It should be reviewed against Kenya's Data
-// Protection Act 2019, South Africa's POPIA, and Nigeria's NDPA 2023
-// before this is treated as your binding policy. Update "Last updated"
-// whenever the content changes.
+// does with user data, made as complete as possible for a beta launch
+// without a paid legal review. It should be reviewed against Kenya's Data
+// Protection Act 2019, South Africa's POPIA, and Nigeria's NDPA 2023 by a
+// lawyer once the budget allows. Update "Last updated" whenever the
+// content changes.
 
-const LAST_UPDATED = "29 July 2026";
+const LAST_UPDATED = "8 August 2026";
 
 function PrivacyPolicy() {
   return (
@@ -122,6 +122,13 @@ function PrivacyPolicy() {
             We may also disclose information if required by law, or to
             protect the rights, safety, and property of Cradle or our users.
           </p>
+          <p>
+            We only work with providers who agree to use your data solely to
+            provide their service to us, to keep it confidential and secure,
+            and to comply with applicable data protection law — we don't
+            allow them to use it for their own independent purposes, like
+            advertising.
+          </p>
         </section>
 
         <section>
@@ -187,10 +194,14 @@ function PrivacyPolicy() {
         <section>
           <h2>8. Children's Privacy</h2>
           <p>
-            Cradle is not directed at children, and we don't knowingly
-            collect personal data from children under the age required by
-            applicable law to consent to data processing without a
-            parent/guardian.
+            Cradle is only for people 18 and older (see Section 1 of our{" "}
+            <Link to="/terms">Terms of Service</Link>), and we don't
+            knowingly collect personal data from anyone younger without a
+            parent or guardian's consent. If we learn that we've collected
+            data from someone under the required age without that consent,
+            we'll delete it. If you believe a minor has an account or has
+            shared data with us, please tell us via{" "}
+            <Link to="/contactus">Contact Us</Link>.
           </p>
         </section>
 
@@ -213,9 +224,15 @@ function PrivacyPolicy() {
 
         <p className="legalDisclaimer">
           This policy is provided as a general description of our data
-          practices and isn't legal advice. If you have specific compliance
-          obligations, please consult a qualified lawyer in your
-          jurisdiction.
+          practices and isn't legal advice. Cradle is currently in beta; as
+          it grows we intend to have this policy reviewed by a lawyer
+          qualified in each jurisdiction we operate in.
+        </p>
+
+        <p>
+          See also our <Link to="/terms">Terms of Service</Link>,{" "}
+          <Link to="/eula">End User License Agreement</Link>, and{" "}
+          <Link to="/copyright">Copyright Notice</Link>.
         </p>
 
         <Link to="/" className="link">

@@ -11,6 +11,8 @@ import NewPostPage from "./routes/newPostPage/newPostPage";
 import Contact from "./routes/contactUs/Contact.jsx";
 import PrivacyPolicy from "./routes/privacyPolicy/PrivacyPolicy.jsx";
 import Terms from "./routes/termsOfService/Terms.jsx";
+import Eula from "./routes/eula/Eula.jsx";
+import CopyrightNotice from "./routes/copyrightNotice/CopyrightNotice.jsx";
 import Toast from "./components/toast/Toast.jsx";
 import ChatwootWidget from "./components/chatwootWidget/ChatwootWidget.jsx";
 
@@ -43,6 +45,14 @@ function App() {
         {
           path: "/terms",
           element: <Terms />,
+        },
+        {
+          path: "/eula",
+          element: <Eula />,
+        },
+        {
+          path: "/copyright",
+          element: <CopyrightNotice />,
         },
 
         {
