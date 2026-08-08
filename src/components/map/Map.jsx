@@ -24,13 +24,22 @@ const DEFAULT_CENTER = [1.2921, 36.8219];
 const DEFAULT_ZOOM = 7;
 const SINGLE_ITEM_ZOOM = 13;
 
+const SEARCH_LOCATION_ZOOM = 11;
+
 // MapContainer's `center`/`zoom` props are only honored on the very first
 // render -- react-leaflet does not keep the view in sync with them after
 // that. Without this, searching a new area updates the pins but leaves the
 // map staring at wherever it happened to be before. This lives inside
 // MapContainer purely so it can reach the underlying map instance via
-// useMap() and drive it imperatively whenever the result set changes.
-function ChangeMapView({ items }) {
+// useMap() and drive it imperatively whenever the result set (or the
+// searched-for location) changes.
+//
+// `searchLocation` is the geocoded center of whatever the user searched
+// for (e.g. "Cape Town" -> Cape Town's coordinates). It matters most when
+// there are zero matching pins: without it the map had nothing to go on
+// and silently fell back to the default Nairobi view, so searching e.g.
+// Lagos or San Francisco looked like it did nothing.
+function ChangeMapView({ items, searchLocation }) {
   const map = useMap();
 
   useEffect(() => {
@@ -42,11 +51,6 @@ function ChangeMapView({ items }) {
         !Number.isNaN(item.longitude),
     );
 
-    if (validItems.length === 0) {
-      map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 0.75 });
-      return;
-    }
-
     if (validItems.length === 1) {
       map.flyTo(
         [validItems[0].latitude, validItems[0].longitude],
@@ -56,27 +60,54 @@ function ChangeMapView({ items }) {
       return;
     }
 
-    // Multiple results: fit (and pan to) a bounding box that contains every
-    // pin, instead of just re-centering on the first/last one.
-    const bounds = L.latLngBounds(
-      validItems.map((item) => [item.latitude, item.longitude]),
-    );
-    map.flyToBounds(bounds, { padding: [50, 50], duration: 0.75 });
+    if (validItems.length > 1) {
+      // Multiple results: fit (and pan to) a bounding box that contains
+      // every pin, instead of just re-centering on the first/last one.
+      const bounds = L.latLngBounds(
+        validItems.map((item) => [item.latitude, item.longitude]),
+      );
+      map.flyToBounds(bounds, { padding: [50, 50], duration: 0.75 });
+      return;
+    }
+
+    // No pins to show (e.g. a searched city/area with no current
+    // listings) -- still move the map to the place that was searched
+    // for, rather than stranding it on the default view.
+    if (searchLocation) {
+      map.flyTo(
+        [searchLocation.latitude, searchLocation.longitude],
+        SEARCH_LOCATION_ZOOM,
+        { duration: 0.75 },
+      );
+      return;
+    }
+
+    map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 0.75 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, map]);
+  }, [items, searchLocation, map]);
 
   return null;
 }
 
-function Map({ items }) {
+function Map({ items, searchLocation }) {
+  const initialCenter =
+    items.length === 1
+      ? [items[0].latitude, items[0].longitude]
+      : searchLocation
+        ? [searchLocation.latitude, searchLocation.longitude]
+        : DEFAULT_CENTER;
+
+  const initialZoom =
+    items.length === 1
+      ? SINGLE_ITEM_ZOOM
+      : searchLocation
+        ? SEARCH_LOCATION_ZOOM
+        : DEFAULT_ZOOM;
+
   return (
     <MapContainer
-      center={
-        items.length === 1
-          ? [items[0].latitude, items[0].longitude]
-          : DEFAULT_CENTER
-      }
-      zoom={items.length === 1 ? SINGLE_ITEM_ZOOM : DEFAULT_ZOOM}
+      center={initialCenter}
+      zoom={initialZoom}
       scrollWheelZoom={false}
       className="map"
     >
@@ -84,7 +115,7 @@ function Map({ items }) {
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      <ChangeMapView items={items} />
+      <ChangeMapView items={items} searchLocation={searchLocation} />
       {items.map((item) => (
         <Pin item={item} key={item.id} />
       ))}
