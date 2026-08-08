@@ -92,6 +92,44 @@ function CoinIcon() {
   );
 }
 
+// Loading placeholders shown while the profile page's post/chat lists are
+// still fetching (see the Suspense fallbacks below). Mirrors the shimmer
+// treatment used for the post-edit skeleton on NewPostPage, just shaped to
+// match a row of listing Cards / chat rows instead of a form.
+function PostListSkeleton({ count = 2 }) {
+  return (
+    <div className="listSkeleton">
+      {Array.from({ length: count }).map((_, i) => (
+        <div className="skeletonCard" key={i}>
+          <div className="skeletonThumb" />
+          <div className="skeletonCardBody">
+            <div className="skeletonLine short" />
+            <div className="skeletonLine tiny" />
+            <div className="skeletonLine price" />
+            <div className="skeletonLine wide" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ChatListSkeleton({ count = 3 }) {
+  return (
+    <div className="chatSkeleton">
+      {Array.from({ length: count }).map((_, i) => (
+        <div className="skeletonChatRow" key={i}>
+          <div className="skeletonAvatar" />
+          <div className="skeletonChatBody">
+            <div className="skeletonLine short" />
+            <div className="skeletonLine wide" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ProfilePage() {
   const data = useLoaderData();
   const { isMobile, isMobileWeb, isPWA } = usePlatform();
@@ -400,7 +438,7 @@ function ProfilePage() {
               <button>Create New Post</button>
             </Link>
           </div>
-          <Suspense fallback={<LinearProgress />}>
+          <Suspense fallback={<PostListSkeleton count={4} />}>
             <Await
               resolve={data.postResponse}
               errorElement={<p>Error loading posts!</p>}
@@ -420,7 +458,7 @@ function ProfilePage() {
           <div className="title">
             <h1>Saved Listings</h1>
           </div>
-          <Suspense fallback={<LinearProgress />}>
+          <Suspense fallback={<PostListSkeleton count={4} />}>
             <Await
               resolve={data.postResponse}
               errorElement={<p>Error loading posts!</p>}
@@ -539,7 +577,7 @@ function ProfilePage() {
 
       <div className="chatContainer">
         <div className="wrapper">
-          <Suspense fallback={<LinearProgress />}>
+          <Suspense fallback={<ChatListSkeleton count={4} />}>
             <Await
               resolve={data.chatResponse}
               errorElement={<p>Error loading chats!</p>}
