@@ -22,17 +22,34 @@ L.Icon.Default.mergeOptions({
 
 const DEFAULT_CENTER = [1.2921, 36.8219];
 const DEFAULT_ZOOM = 7;
-const SINGLE_ITEM_ZOOM = 13;
+const SINGLE_ITEM_ZOOM = 15;
 
 const SEARCH_LOCATION_ZOOM = 11;
 
+// Post coordinates aren't reliably numbers -- they can come back from the
+// API as numeric strings (e.g. "-1.2921"), so a strict `typeof === "number"`
+// check silently drops perfectly valid listings. Coerce first, then check
+// the result is an actual finite number.
+const toCoord = (value) => {
+  const num = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(num) ? num : null;
+};
+
+const getCoords = (item) => {
+  const latitude = toCoord(item?.latitude);
+  const longitude = toCoord(item?.longitude);
+  return latitude !== null && longitude !== null
+    ? { latitude, longitude }
+    : null;
+};
+
 // MapContainer's `center`/`zoom` props are only honored on the very first
 // render -- react-leaflet does not keep the view in sync with them after
-// that. Without this, searching a new area updates the pins but leaves the
-// map staring at wherever it happened to be before. This lives inside
-// MapContainer purely so it can reach the underlying map instance via
-// useMap() and drive it imperatively whenever the result set (or the
-// searched-for location) changes.
+// that. Without this, searching a new area (or opening a listing) updates
+// the pins but leaves the map staring at wherever it happened to be
+// before. This lives inside MapContainer purely so it can reach the
+// underlying map instance via useMap() and drive it imperatively whenever
+// the result set (or the searched-for location) changes.
 //
 // `searchLocation` is the geocoded center of whatever the user searched
 // for (e.g. "Cape Town" -> Cape Town's coordinates). It matters most when
@@ -43,20 +60,13 @@ function ChangeMapView({ items, searchLocation }) {
   const map = useMap();
 
   useEffect(() => {
-    const validItems = items.filter(
-      (item) =>
-        typeof item.latitude === "number" &&
-        typeof item.longitude === "number" &&
-        !Number.isNaN(item.latitude) &&
-        !Number.isNaN(item.longitude),
-    );
+    const validItems = items
+      .map((item) => ({ item, coords: getCoords(item) }))
+      .filter(({ coords }) => coords !== null);
 
     if (validItems.length === 1) {
-      map.flyTo(
-        [validItems[0].latitude, validItems[0].longitude],
-        SINGLE_ITEM_ZOOM,
-        { duration: 0.75 },
-      );
+      const { latitude, longitude } = validItems[0].coords;
+      map.flyTo([latitude, longitude], SINGLE_ITEM_ZOOM, { duration: 0.75 });
       return;
     }
 
@@ -64,7 +74,7 @@ function ChangeMapView({ items, searchLocation }) {
       // Multiple results: fit (and pan to) a bounding box that contains
       // every pin, instead of just re-centering on the first/last one.
       const bounds = L.latLngBounds(
-        validItems.map((item) => [item.latitude, item.longitude]),
+        validItems.map(({ coords }) => [coords.latitude, coords.longitude]),
       );
       map.flyToBounds(bounds, { padding: [50, 50], duration: 0.75 });
       return;
@@ -90,19 +100,19 @@ function ChangeMapView({ items, searchLocation }) {
 }
 
 function Map({ items, searchLocation }) {
-  const initialCenter =
-    items.length === 1
-      ? [items[0].latitude, items[0].longitude]
-      : searchLocation
-        ? [searchLocation.latitude, searchLocation.longitude]
-        : DEFAULT_CENTER;
+  const singleItemCoords = items.length === 1 ? getCoords(items[0]) : null;
 
-  const initialZoom =
-    items.length === 1
-      ? SINGLE_ITEM_ZOOM
-      : searchLocation
-        ? SEARCH_LOCATION_ZOOM
-        : DEFAULT_ZOOM;
+  const initialCenter = singleItemCoords
+    ? [singleItemCoords.latitude, singleItemCoords.longitude]
+    : searchLocation
+      ? [searchLocation.latitude, searchLocation.longitude]
+      : DEFAULT_CENTER;
+
+  const initialZoom = singleItemCoords
+    ? SINGLE_ITEM_ZOOM
+    : searchLocation
+      ? SEARCH_LOCATION_ZOOM
+      : DEFAULT_ZOOM;
 
   return (
     <MapContainer
