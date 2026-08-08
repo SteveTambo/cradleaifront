@@ -7,6 +7,7 @@ import { Suspense, useContext, useMemo } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import LinearProgress from "@mui/material/LinearProgress";
 import { matchesPostFilters } from "../../lib/searchFilters";
+import { getCityCenter } from "../../lib/locations";
 
 function ListPage() {
   const data = useLoaderData();
@@ -25,6 +26,14 @@ function ListPage() {
       bedroom: searchParams.get("bedroom") || "",
     }),
     [searchParams],
+  );
+
+  // Geocode whatever city text was searched for (e.g. "Cape Town") so the
+  // map can move there even when no current listings match it yet -- see
+  // Map's `searchLocation` prop.
+  const searchLocation = useMemo(
+    () => getCityCenter(filters.city),
+    [filters.city],
   );
 
   return (
@@ -59,7 +68,9 @@ function ListPage() {
                 matchesPostFilters(post, filters),
               );
 
-              return <Map items={filteredPosts} />;
+              return (
+                <Map items={filteredPosts} searchLocation={searchLocation} />
+              );
             }}
           </Await>
         </Suspense>
