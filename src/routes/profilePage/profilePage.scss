@@ -438,6 +438,27 @@
       line-height: 1.4;
     }
 
+    // Always-visible (not a hover/tap tooltip) so the minimum purchase
+    // amount is never a surprise at submit time — distinct color from
+    // .mobileModalNotice's amber "warning" tone since this is routine
+    // informational copy, not a caveat about a degraded experience.
+    .minPurchaseNotice {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #3730a3;
+      background: #eef2ff;
+      border: 1px solid #e0e7ff;
+      border-radius: 10px;
+      padding: 8px 14px;
+      line-height: 1.4;
+
+      strong {
+        font-weight: 700;
+      }
+    }
+
     label {
       position: relative;
       display: flex;
