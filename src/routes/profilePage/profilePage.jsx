@@ -8,6 +8,7 @@ import { AuthContext } from "../../context/AuthContext";
 import LinearProgress from "@mui/material/LinearProgress";
 import { useToastStore } from "../../lib/toastStore";
 import { usePlatform } from "../../lib/usePlatform";
+import InfoTooltip from "../../components/infoTooltip/InfoTooltip";
 import {
   getStoredWalletId,
   WALLET_PROVIDERS,
@@ -25,6 +26,20 @@ const TOKEN_BALANCE_MAX = 1000;
 // number never has to be kept in sync with REWARDS_PER_USDC by hand; see
 // that constant in hbxPurchase.controller.js for why that matters.
 const FALLBACK_REWARDS_PER_USDC = 10;
+
+// The storefront-side minimum purchase, in tokens — independent of the
+// current rate. Today rewardsPerUsdc happens to also be 10, so the two
+// numbers match, but they mean different things: rewardsPerUsdc is a
+// price (tokens per USDC), MIN_TOKEN_PURCHASE is a policy (smallest order
+// we'll accept). Keeping this as its own constant means the minimum stays
+// at 10 tokens even if the rate is ever tuned to something else — without
+// this, a rate change would silently change the minimum too, since the
+// stepper's floor used to just be "one step" (see effectiveMinTokens
+// below, which is whichever of the two is larger). The backend's own
+// /hbx/buy validation is the actual source of truth on what it will
+// accept; this is purely to set correct customer expectations up front
+// and avoid a round trip to discover the amount is too small.
+const MIN_TOKEN_PURCHASE = 10;
 
 function LogoutIcon() {
   return (
@@ -189,23 +204,42 @@ function ProfilePage() {
   // One "step" is worth exactly 1 USDC at the current rate, so the price
   // label always shows a clean number as the user taps +/-.
   const tokenStep = rewardsPerUsdc > 0 ? rewardsPerUsdc : FALLBACK_REWARDS_PER_USDC;
+  // The floor a customer can actually reach via the stepper/input. Usually
+  // equal to MIN_TOKEN_PURCHASE (10), but if the rate ever meant one step
+  // was worth *more* than 10 tokens, the floor rises to match — you can
+  // never buy a partial step anyway, so the real minimum is whichever of
+  // the two is larger.
+  const effectiveMinTokens = Math.max(tokenStep, MIN_TOKEN_PURCHASE);
   const numericTokenAmount = Number(tokenAmount) || 0;
   const usdcAmount =
     numericTokenAmount > 0 ? numericTokenAmount / tokenStep : 0;
   const usdcDisplay = (Math.round(usdcAmount * 100) / 100).toString();
+  const minPurchaseUsdcDisplay = (
+    Math.round((effectiveMinTokens / tokenStep) * 100) / 100
+  ).toString();
 
   const handleIncrementTokens = () => {
-    setTokenAmount((prev) => (Number(prev) || 0) + tokenStep);
+    setTokenAmount((prev) => Math.max(effectiveMinTokens, Number(prev) || 0) + tokenStep);
   };
 
   const handleDecrementTokens = () => {
-    setTokenAmount((prev) => Math.max(tokenStep, (Number(prev) || 0) - tokenStep));
+    setTokenAmount((prev) =>
+      Math.max(effectiveMinTokens, (Number(prev) || 0) - tokenStep),
+    );
   };
 
+  // Silently snapping a below-minimum value back up (the old behavior)
+  // reads as the input "not accepting" what was typed, with no
+  // explanation why. Surface it as a toast instead, so a customer who
+  // types e.g. "5" understands why the field jumped to 10 rather than
+  // assuming it's broken.
   const handleTokenAmountBlur = () => {
     setTokenAmount((prev) => {
       const n = Number(prev);
-      if (!n || n < tokenStep) return tokenStep;
+      if (!n || n < effectiveMinTokens) {
+        showToast(`Minimum purchase is ${effectiveMinTokens} tokens.`, "info");
+        return effectiveMinTokens;
+      }
       return Math.round(n);
     });
   };
@@ -245,6 +279,11 @@ function ProfilePage() {
 
     if (!numericTokenAmount || numericTokenAmount <= 0 || usdcAmount <= 0) {
       showToast("Enter a valid token amount.", "error");
+      return;
+    }
+
+    if (numericTokenAmount < effectiveMinTokens) {
+      showToast(`Minimum purchase is ${effectiveMinTokens} tokens.`, "error");
       return;
     }
 
@@ -423,6 +462,17 @@ function ProfilePage() {
             >
               <span className="tokenBalanceLabelRow">
                 <span className="tokenBalanceLabel">Token Balance</span>
+                <InfoTooltip
+                  label="About buying tokens"
+                  variant="dot"
+                >
+                  <strong>Buying tokens</strong>
+                  <ul>
+                    <li>1 USDC = {rewardsPerUsdc} tokens</li>
+                    <li>Minimum purchase: {effectiveMinTokens} tokens</li>
+                    <li>Paid on-chain with USDC from a connected wallet</li>
+                  </ul>
+                </InfoTooltip>
               </span>
               <span className="tokenBalanceValue">{tokenBalance}</span>
               <LinearProgress
@@ -527,6 +577,10 @@ function ProfilePage() {
               </button>
             </div>
             <p>Use USDC to buy tokens for chat access. 1 USDC = 10 Tokens.</p>
+            <p className="minPurchaseNotice" id="minPurchaseHint">
+              <span aria-hidden="true">ℹ️</span> Minimum purchase:{" "}
+              <strong>{effectiveMinTokens} tokens</strong> (${minPurchaseUsdcDisplay} USDC)
+            </p>
             {(isMobile || isMobileWeb || isPWA) && (
               <p className="mobileModalNotice">
                 💡 <strong>Desktop Notice:</strong> Tokens can also be purchased on desktop web at <strong>cradlebeta.habixgroup.top</strong> if your mobile wallet experiences connection issues.
@@ -539,7 +593,7 @@ function ProfilePage() {
                   type="button"
                   className="stepperBtn stepperBtnMinus"
                   onClick={handleDecrementTokens}
-                  disabled={numericTokenAmount <= tokenStep}
+                  disabled={numericTokenAmount <= effectiveMinTokens}
                   aria-label="Decrease token amount"
                 >
                   −
@@ -547,13 +601,14 @@ function ProfilePage() {
                 <input
                   type="number"
                   className="stepperInput"
-                  min={tokenStep}
+                  min={effectiveMinTokens}
                   step={tokenStep}
                   inputMode="numeric"
                   value={tokenAmount}
                   onChange={(e) => setTokenAmount(e.target.value)}
                   onBlur={handleTokenAmountBlur}
                   aria-label="Token amount"
+                  aria-describedby="minPurchaseHint"
                 />
                 <button
                   type="button"
@@ -570,9 +625,18 @@ function ProfilePage() {
               type="button"
               className="buyModalSubmit"
               onClick={handleBuyRewards}
-              disabled={isBuyingRewards}
+              disabled={isBuyingRewards || numericTokenAmount < effectiveMinTokens}
+              title={
+                numericTokenAmount < effectiveMinTokens
+                  ? `Minimum purchase is ${effectiveMinTokens} tokens.`
+                  : undefined
+              }
             >
-              {isBuyingRewards ? "Processing..." : "Buy Tokens"}
+              {isBuyingRewards
+                ? "Processing..."
+                : numericTokenAmount < effectiveMinTokens
+                  ? `Minimum ${effectiveMinTokens} tokens`
+                  : "Buy Tokens"}
             </button>
           </div>
         </div>
