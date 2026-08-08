@@ -217,6 +217,12 @@ function ProfilePage() {
   const minPurchaseUsdcDisplay = (
     Math.round((effectiveMinTokens / tokenStep) * 100) / 100
   ).toString();
+  // Live, as-you-type check — true the moment a customer has typed
+  // *something* below the floor, before they've even blurred the field.
+  // Excludes 0/empty so clearing the input to retype a new value doesn't
+  // flash the warning for a field that's simply mid-edit.
+  const isBelowMinimum =
+    numericTokenAmount > 0 && numericTokenAmount < effectiveMinTokens;
 
   const handleIncrementTokens = () => {
     setTokenAmount((prev) => Math.max(effectiveMinTokens, Number(prev) || 0) + tokenStep);
@@ -577,9 +583,19 @@ function ProfilePage() {
               </button>
             </div>
             <p>Use USDC to buy tokens for chat access. 1 USDC = 10 Tokens.</p>
-            <p className="minPurchaseNotice" id="minPurchaseHint">
-              <span aria-hidden="true">ℹ️</span> Minimum purchase:{" "}
-              <strong>{effectiveMinTokens} tokens</strong> (${minPurchaseUsdcDisplay} USDC)
+            <p
+              className={`minPurchaseNotice${isBelowMinimum ? " minPurchaseNotice--warning" : ""}`}
+              id="minPurchaseHint"
+              role={isBelowMinimum ? "alert" : undefined}
+            >
+              <span aria-hidden="true">{isBelowMinimum ? "⚠️" : "ℹ️"}</span>{" "}
+              {isBelowMinimum ? (
+                <>Minimum purchase is <strong>{effectiveMinTokens} tokens</strong>.</>
+              ) : (
+                <>
+                  Minimum purchase: <strong>{effectiveMinTokens} tokens</strong> (${minPurchaseUsdcDisplay} USDC)
+                </>
+              )}
             </p>
             {(isMobile || isMobileWeb || isPWA) && (
               <p className="mobileModalNotice">
