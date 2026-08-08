@@ -156,7 +156,7 @@ function Chatbox({ chatId, receiver }) {
 
       showToast(
         status === 402
-          ? message || "Insufficient reward balance to message this owner."
+          ? message || "Insufficient token balance to message this owner."
           : "Unable to send message. Please try again.",
         status === 402 ? "info" : "error",
       );
