@@ -662,3 +662,109 @@
     transform: rotate(360deg);
   }
 }
+
+// Loading placeholders for the "My Listings" / "Saved Listings" / chat
+// panels while their data is still loading (see PostListSkeleton /
+// ChatListSkeleton in profilePage.jsx). Same shimmer treatment as the
+// edit-post skeleton on NewPostPage, reshaped to match a row of Cards and a
+// column of chat rows instead of a form.
+.listSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 50px;
+}
+
+.skeletonCard {
+  display: flex;
+  gap: 20px;
+}
+
+.skeletonThumb {
+  flex: 2;
+  height: 200px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #eef0f3 25%, #f6f7f9 37%, #eef0f3 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease infinite;
+
+  @include md {
+    display: none;
+  }
+}
+
+.skeletonCardBody {
+  flex: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+
+.skeletonLine {
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eef0f3 25%, #f6f7f9 37%, #eef0f3 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease infinite;
+
+  &.short {
+    width: 55%;
+  }
+
+  &.tiny {
+    width: 35%;
+    height: 12px;
+  }
+
+  &.wide {
+    width: 85%;
+  }
+
+  &.price {
+    width: 25%;
+    height: 22px;
+    border-radius: 5px;
+  }
+}
+
+.chatSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 10px;
+}
+
+.skeletonChatRow {
+  background-color: white;
+  padding: 20px;
+  border-radius: 15px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.skeletonAvatar {
+  width: 50px;
+  height: 50px;
+  min-width: 50px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, #eef0f3 25%, #f6f7f9 37%, #eef0f3 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease infinite;
+}
+
+.skeletonChatBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
