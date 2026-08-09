@@ -287,6 +287,7 @@ function NewPostPage() {
                 <option value="Cape Town">Cape Town</option>
                 <option value="Lagos">Lagos</option>
                 <option value="San Francisco">San Francisco</option>
+                <option value="Dubai">Dubai</option>
               </select>
             </div>
             <div className={`item description ${descError ? "invalid" : ""}`}>
