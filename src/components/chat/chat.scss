@@ -462,7 +462,9 @@
         height: 100%;
         border: none;
         padding: 20px;
-        font-size: 14px;
+        // 16px is the iOS Safari threshold — anything smaller makes the
+        // page auto-zoom in when the textarea is focused.
+        font-size: 16px;
         color: #1f2933;
         transition: background-color 180ms ease;
 
