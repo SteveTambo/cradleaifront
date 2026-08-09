@@ -443,17 +443,23 @@
       }
     }
     .bottom {
-      height: 60px;
+      // height is 60px of *usable* row plus whatever the safe-area inset
+      // adds on top. With the global box-sizing: border-box reset, a plain
+      // `padding-bottom: env(...)` on a fixed-height element eats into that
+      // height instead of extending it — harmless in a normal mobile
+      // browser tab (inset is 0 there) but on an installed/standalone PWA
+      // on a device with a home indicator, the inset is non-zero and the
+      // row (and the 100%-height textarea/button inside it) got squashed
+      // down to almost nothing. calc() keeps the 60px row intact and adds
+      // the inset as genuine extra space below it instead.
+      height: calc(60px + env(safe-area-inset-bottom, 0px));
       display: flex;
       align-items: center;
       justify-content: space-between;
-      // Keeps the input bar clear of the home indicator when the app runs
-      // installed/standalone on iOS (safe-area-inset-bottom is 0 in a
-      // normal browser tab, so this is a no-op there).
-      padding-bottom: env(safe-area-inset-bottom, 0);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
 
       @include sm {
-        height: 52px;
+        height: calc(52px + env(safe-area-inset-bottom, 0px));
       }
 
       textarea {
