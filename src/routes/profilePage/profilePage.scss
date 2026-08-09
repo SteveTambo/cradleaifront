@@ -87,8 +87,7 @@
             );
             border: 1px solid rgba(0, 0, 0, 0.06);
             color: #3a3a3a;
-            box-shadow:
-              0 2px 6px rgba(0, 0, 0, 0.12),
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12),
               inset 0 1px 1px rgba(255, 255, 255, 0.8);
             transition: all 0.25s ease;
 
@@ -105,8 +104,7 @@
               scale: 1.08;
               background: linear-gradient(145deg, #ff8787, #ff5c5c);
               color: white;
-              box-shadow:
-                0 4px 10px rgba(255, 92, 92, 0.35),
+              box-shadow: 0 4px 10px rgba(255, 92, 92, 0.35),
                 inset 0 1px 1px rgba(255, 255, 255, 0.5);
             }
 
@@ -162,8 +160,7 @@
           border-radius: 14px;
           padding: 12px 24px;
           border: 1px solid rgba(255, 255, 255, 0.35);
-          box-shadow:
-            0 8px 18px rgba(108, 92, 231, 0.3),
+          box-shadow: 0 8px 18px rgba(108, 92, 231, 0.3),
             inset 0 1px 1px rgba(255, 255, 255, 0.5),
             inset 0 -6px 10px rgba(0, 0, 0, 0.15);
           cursor: pointer;
@@ -195,8 +192,7 @@
 
           &:hover {
             scale: 1.05;
-            box-shadow:
-              0 10px 22px rgba(108, 92, 231, 0.4),
+            box-shadow: 0 10px 22px rgba(108, 92, 231, 0.4),
               inset 0 1px 1px rgba(255, 255, 255, 0.55),
               inset 0 -6px 10px rgba(0, 0, 0, 0.15);
           }
@@ -223,8 +219,7 @@
             rgba(153, 227, 251, 0.95) 0%,
             rgba(108, 92, 231, 0.9) 100%
           );
-          box-shadow:
-            0 10px 24px rgba(108, 92, 231, 0.25),
+          box-shadow: 0 10px 24px rgba(108, 92, 231, 0.25),
             inset 0 1px 1px rgba(255, 255, 255, 0.65),
             inset 0 -8px 14px rgba(0, 0, 0, 0.12);
           transition: transform 0.3s ease, box-shadow 0.3s ease;
@@ -392,8 +387,7 @@
     flex-direction: column;
     gap: 16px;
     overflow: hidden;
-    box-shadow:
-      0 24px 48px rgba(31, 20, 90, 0.28),
+    box-shadow: 0 24px 48px rgba(31, 20, 90, 0.28),
       inset 0 1px 1px rgba(255, 255, 255, 0.9);
     animation: buyModalPopIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 
@@ -453,7 +447,8 @@
       border-radius: 10px;
       padding: 8px 14px;
       line-height: 1.4;
-      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease,
+        color 0.15s ease;
 
       strong {
         font-weight: 700;
@@ -506,9 +501,7 @@
         cursor: pointer;
         background: #6c5ce7;
         color: #fff;
-        transition:
-          transform 0.15s ease,
-          opacity 0.15s ease;
+        transition: transform 0.15s ease, opacity 0.15s ease;
 
         &:hover:not(:disabled) {
           transform: scale(1.06);
@@ -584,9 +577,7 @@
       border-radius: 10px;
       font-size: 16px;
       background: rgba(255, 255, 255, 0.9);
-      transition:
-        border-color 0.2s ease,
-        box-shadow 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
       &:focus {
         outline: none;
@@ -605,12 +596,9 @@
       padding: 12px 16px;
       border-radius: 14px;
       border: 1px solid rgba(255, 255, 255, 0.5);
-      box-shadow:
-        0 8px 16px rgba(254, 206, 81, 0.35),
+      box-shadow: 0 8px 16px rgba(254, 206, 81, 0.35),
         inset 0 1px 1px rgba(255, 255, 255, 0.7);
-      transition:
-        transform 0.2s ease,
-        box-shadow 0.2s ease;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
 
       &::before {
         content: "";
@@ -652,8 +640,7 @@
       border-radius: 50%;
       background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
       color: #fff;
-      box-shadow:
-        0 8px 16px rgba(16, 185, 129, 0.35),
+      box-shadow: 0 8px 16px rgba(16, 185, 129, 0.35),
         inset 0 1px 1px rgba(255, 255, 255, 0.7);
 
       svg {
@@ -713,9 +700,7 @@
       font-size: 18px;
       line-height: 1;
       cursor: pointer;
-      transition:
-        background 0.15s ease,
-        transform 0.15s ease;
+      transition: background 0.15s ease, transform 0.15s ease;
 
       &:hover {
         background: rgba(17, 24, 39, 0.12);
