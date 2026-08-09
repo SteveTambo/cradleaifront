@@ -508,6 +508,26 @@
       }
     }
   }
+
+  // On mobile, .messages (the contact/conversation list) and .chatBox (the
+  // open conversation) were both flex: 1, splitting the container 50/50
+  // whenever a chat was open. That's fine on a tall desktop viewport, but
+  // on a short mobile screen it left the open conversation — header +
+  // message thread + input — squeezed into half the already-limited
+  // height, which is what made it look squished/short. Give the open
+  // conversation the space instead: cap the list to a small scrollable
+  // strip and let the conversation take the rest.
+  @include sm {
+    .messages {
+      flex: 0 1 auto;
+      max-height: 160px;
+    }
+
+    .chatBox {
+      flex: 1;
+      min-height: 0;
+    }
+  }
 }
 
 @keyframes message-enter {
