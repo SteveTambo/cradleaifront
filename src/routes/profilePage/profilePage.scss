@@ -732,14 +732,7 @@
 
     @include md {
       flex: none;
-      // height: max-content collapsed this to near-nothing on mobile —
-      // .chat (chat.scss) relies on height: 100% cascading down to its
-      // flex children (the scrollable message list fills remaining space
-      // via flex: 1), so once this ancestor's height became content-based
-      // instead of a real length, the whole chat UI squished down to its
-      // minimum content size instead of a usable height. A viewport-
-      // relative height gives that chain something concrete to fill.
-      height: 80vh;
+      height: max-content;
     }
 
     .wrapper {
