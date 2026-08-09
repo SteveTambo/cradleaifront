@@ -15,11 +15,32 @@ import {
   ensureConnected,
 } from "../../walletProviders";
 import paymentsRequest from "../../lib/paymentsRequest";
-import { Transaction } from "@solana/web3.js";
+import { Connection, PublicKey, Transaction } from "@solana/web3.js";
 
 // Cap used purely to render the token balance as a progress bar. It does not
 // represent an account limit — values above it simply render as a full bar.
 const TOKEN_BALANCE_MAX = 1000;
+
+// Read-only balance check, same pattern as fetchHBXBalanceForAddress in
+// Navbar.jsx — only needs the public key, never prompts the wallet. Used to
+// catch an empty/underfunded USDC wallet up front, before we spend a round
+// trip creating a payment intent and popping the wallet's approval screen
+// for a purchase that ivanaserver would reject anyway (it does the same
+// check server-side in buildPaymentTransaction — this is purely a faster,
+// friendlier version of that same rejection). A wallet that's never held
+// USDC has no associated token account at all, which getParsedTokenAccounts
+// ByOwner simply reports as no results, not an error.
+async function fetchUsdcBalanceForAddress(address) {
+  const connection = new Connection(import.meta.env.VITE_SOLANA_RPC);
+  const accounts = await connection.getParsedTokenAccountsByOwner(
+    new PublicKey(address),
+    { mint: new PublicKey(import.meta.env.VITE_USDC_MINT_ADDRESS) },
+  );
+  if (accounts.value.length > 0) {
+    return accounts.value[0].account.data.parsed.info.tokenAmount.uiAmount;
+  }
+  return 0;
+}
 
 // Fallback only — used if /hbx/rate can't be reached (offline, backend
 // hiccup). The real rate always comes from the backend below, so this
@@ -294,6 +315,37 @@ function ProfilePage() {
     }
 
     setIsBuyingRewards(true);
+
+    // 0. Check the wallet actually has enough USDC before we do anything
+    //    else — creating an intent, running the AML check, and popping the
+    //    wallet's approval screen are all wasted if this fails, and
+    //    ivanaserver's own build-payment-transaction rejection (a plain
+    //    400) is a much slower, less friendly way for the buyer to find
+    //    out. If the RPC lookup itself fails (network hiccup, etc.) we
+    //    don't block the purchase on it — just fall through and let the
+    //    normal flow (and its own error handling) take over.
+    try {
+      const usdcBalance = await fetchUsdcBalanceForAddress(walletAddress);
+      if (usdcBalance <= 0) {
+        showToast(
+          "Insufficient USDC balance. This wallet has 0 USDC — add funds and try again.",
+          "error",
+        );
+        setIsBuyingRewards(false);
+        return;
+      }
+      if (usdcBalance < usdcAmount) {
+        showToast(
+          `Insufficient USDC balance. This purchase needs ~${usdcAmount.toFixed(2)} USDC, but this wallet only has ${usdcBalance.toFixed(2)}.`,
+          "error",
+        );
+        setIsBuyingRewards(false);
+        return;
+      }
+    } catch (balanceErr) {
+      console.log("USDC balance pre-check failed, continuing:", balanceErr);
+    }
+
     try {
       // 1. Create the payment intent server-side (needs the tenant API key,
       //    so Cradle's own backend does this). No rewards are credited yet.
@@ -407,7 +459,13 @@ function ProfilePage() {
     } catch (err) {
       console.log(err);
       showToast(
-        err?.response?.data?.message ||
+        // Strapi (ivanaserver) puts rejection messages under
+        // response.data.error.message, not response.data.message directly —
+        // e.g. the exact "no USDC token account" / insufficient-balance
+        // wording from buildPaymentTransaction lives here. Falling back to
+        // response.data.message too in case that ever changes upstream.
+        err?.response?.data?.error?.message ||
+          err?.response?.data?.message ||
           err?.message ||
           "Unable to complete token purchase.",
         "error",
