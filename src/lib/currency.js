@@ -9,6 +9,7 @@ const CITY_CURRENCY = {
   "San Diego": "USD",
   "New York": "USD",
   "Los Angeles": "USD",
+  Dubai: "AED",
 };
 
 const normalizeCity = (city) => String(city ?? "").trim().toLowerCase();

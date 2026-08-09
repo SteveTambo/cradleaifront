@@ -80,6 +80,24 @@ export const LOCATION_SUBURBS = {
     Excelsior: { latitude: 37.7244, longitude: -122.4327 },
     Bayview: { latitude: 37.73, longitude: -122.3826 },
   },
+  Dubai: {
+    "Dubai Marina": { latitude: 25.0805, longitude: 55.1403 },
+    "Downtown Dubai": { latitude: 25.1972, longitude: 55.2744 },
+    "Business Bay": { latitude: 25.1857, longitude: 55.2708 },
+    "Palm Jumeirah": { latitude: 25.1124, longitude: 55.139 },
+    JBR: { latitude: 25.0783, longitude: 55.1339 },
+    Jumeirah: { latitude: 25.2048, longitude: 55.2412 },
+    "Al Barsha": { latitude: 25.1121, longitude: 55.2003 },
+    Deira: { latitude: 25.2697, longitude: 55.3095 },
+    "Bur Dubai": { latitude: 25.2582, longitude: 55.3047 },
+    "Dubai Silicon Oasis": { latitude: 25.1264, longitude: 55.3773 },
+    "Arabian Ranches": { latitude: 25.0559, longitude: 55.2604 },
+    Mirdif: { latitude: 25.2167, longitude: 55.4167 },
+    "Dubai Hills Estate": { latitude: 25.1073, longitude: 55.2551 },
+    JLT: { latitude: 25.0693, longitude: 55.1414 },
+    "Al Quoz": { latitude: 25.1424, longitude: 55.2318 },
+    "Umm Suqeim": { latitude: 25.15, longitude: 55.2333 },
+  },
 };
 
 // A handful of cities appear elsewhere in the app (see CITY_CURRENCY in
