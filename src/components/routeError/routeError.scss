@@ -1,0 +1,100 @@
+@import "../../responsive.scss";
+
+.routeError {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 24px;
+  gap: 6px;
+
+  @include sm {
+    min-height: 50vh;
+    padding: 32px 20px;
+  }
+
+  &__icon {
+    width: 44px;
+    height: 44px;
+    color: #ef4444;
+    margin-bottom: 10px;
+
+    @include sm {
+      width: 36px;
+      height: 36px;
+    }
+  }
+
+  h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #222;
+
+    @include sm {
+      font-size: 17px;
+    }
+  }
+
+  p {
+    font-size: 14.5px;
+    color: #888;
+    max-width: 360px;
+    line-height: 1.55;
+    margin-bottom: 18px;
+
+    @include sm {
+      font-size: 13.5px;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: 12px;
+
+    @include sm {
+      flex-direction: column;
+      width: 100%;
+      max-width: 280px;
+    }
+
+    button,
+    a {
+      padding: 13px 26px;
+      border-radius: 14px;
+      font-weight: 600;
+      font-size: 14px;
+      font-family: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      min-height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
+    }
+
+    button {
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background-color: #fff;
+      color: #333;
+
+      &:hover {
+        background-color: #f5f5f5;
+      }
+    }
+
+    a {
+      border: none;
+      background-color: rgb(153, 227, 251);
+      color: #fff;
+
+      &:hover {
+        opacity: 0.9;
+      }
+    }
+  }
+}

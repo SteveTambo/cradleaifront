@@ -15,6 +15,7 @@ import Eula from "./routes/eula/Eula.jsx";
 import CopyrightNotice from "./routes/copyrightNotice/CopyrightNotice.jsx";
 import Toast from "./components/toast/Toast.jsx";
 import ChatwootWidget from "./components/chatwootWidget/ChatwootWidget.jsx";
+import RouteError from "./components/routeError/RouteError.jsx";
 
 import {
   listPageLoader,
@@ -29,6 +30,7 @@ function App() {
     {
       path: "/",
       element: <Layout />,
+      errorElement: <RouteError />,
       children: [
         {
           path: "/",
@@ -59,6 +61,7 @@ function App() {
           path: "/:id",
           element: <SinglePage />,
           loader: singlePageLoader,
+          errorElement: <RouteError />,
         },
 
         {
@@ -69,21 +72,32 @@ function App() {
           path: "/register",
           element: <Register />,
         },
+        {
+          // Catch-all for any URL that matches nothing above — without
+          // this, react-router has no leaf to match against and falls
+          // back to its own unstyled "No routes matched" screen instead
+          // of ours.
+          path: "*",
+          element: <RouteError notFound />,
+        },
       ],
     },
     {
       path: "/",
       element: <RequireAuth />,
+      errorElement: <RouteError />,
       children: [
         {
           path: "/list",
           element: <ListPage />,
           loader: listPageLoader,
+          errorElement: <RouteError />,
         },
         {
           path: "/profile",
           element: <ProfilePage />,
           loader: profilePageLoader,
+          errorElement: <RouteError />,
         },
         {
           path: "/profile/update",

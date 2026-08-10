@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import apiRequest from "../../lib/apiRequest";
 import { useToastStore } from "../../lib/toastStore";
+import FormAlert from "../../components/formAlert/FormAlert";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CHECK_DEBOUNCE_MS = 500;
@@ -294,7 +295,7 @@ function Register() {
           >
             {isLoading ? "Creating account..." : "Register"}
           </button>
-          {error && <span>{error}</span>}
+          <FormAlert>{error}</FormAlert>
           <Link to="/login" className="link">
             {"Don't"} you have an account?
           </Link>
