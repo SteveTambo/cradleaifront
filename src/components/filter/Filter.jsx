@@ -117,8 +117,14 @@ function Filter() {
             defaultValue={query.bedroom}
           />
         </div>
-        <button type="button" onClick={handleFilter}>
+        <button
+          type="button"
+          className="searchButton"
+          onClick={handleFilter}
+          aria-label="Search listings"
+        >
           <img src="/search.png" alt="" />
+          <span className="searchButtonLabel">Search</span>
         </button>
       </div>
     </div>
