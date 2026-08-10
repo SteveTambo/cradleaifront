@@ -8,6 +8,7 @@ import { AuthContext } from "../../context/AuthContext";
 import LinearProgress from "@mui/material/LinearProgress";
 import { matchesPostFilters } from "../../lib/searchFilters";
 import { getCityCenter } from "../../lib/locations";
+import ErrorState from "../../components/errorState/ErrorState";
 
 function ListPage() {
   const data = useLoaderData();
@@ -44,7 +45,12 @@ function ListPage() {
           <Suspense fallback={<LinearProgress />}>
             <Await
               resolve={data.postResponse}
-              errorElement={<p>Error loading posts!</p>}
+              errorElement={
+                <ErrorState
+                  title="Listings didn't load"
+                  message="We couldn't reach the server to fetch these listings. Check your connection and try again."
+                />
+              }
             >
               {(postResponse) => {
                 const filteredPosts = (postResponse.data || []).filter((post) =>
@@ -61,7 +67,12 @@ function ListPage() {
         <Suspense fallback={<LinearProgress />}>
           <Await
             resolve={data.postResponse}
-            errorElement={<p>Error loading posts!</p>}
+            errorElement={
+              <ErrorState
+                title="Map data didn't load"
+                message="We couldn't reach the server to fetch these listings."
+              />
+            }
           >
             {(postResponse) => {
               const filteredPosts = (postResponse.data || []).filter((post) =>

@@ -1,8 +1,24 @@
 @import "../../responsive.scss";
 
-.register2 {
+.login {
   height: 100%;
   display: flex;
+
+  // On mobile, the shared .content wrapper (layout.scss) switches to
+  // height: auto so long pages can scroll naturally in document flow —
+  // but that means this element's own height: 100% resolves to "auto"
+  // too, collapsing to the form's natural size and pinning it under the
+  // navbar instead of centering it. Anchoring directly to the viewport
+  // (minus the 100px navbar from navbar.scss, and the safe-area insets
+  // .layout itself adds as padding on mobile) gives formContainer's
+  // align-items/justify-content: center something real — and exactly
+  // viewport-sized, so the box isn't taller than the screen and dragging
+  // the centered content down past the fold — to center within.
+  @include sm {
+    height: calc(
+      100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+  }
 
   .formContainer {
     flex: 3;
@@ -14,29 +30,36 @@
     form {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 16px;
+      width: 100%;
+      max-width: 420px;
 
       @include sm {
-        gap: 10px;
-        width: 100%;
+        gap: 12px;
         padding: 0 24px;
       }
 
       h1 {
-        padding: 48px;
+        padding: 0 0 24px;
 
         @include sm {
-          padding: 16px 0 20px;
+          padding: 0 0 16px;
           font-size: 22px;
           text-align: center;
         }
       }
 
+      .fieldGroup {
+        display: flex;
+        flex-direction: column;
+      }
+
       input {
-        padding: 22px;
+        padding: 18px 22px;
         border: 1px solid gray;
         border-radius: 35px;
         font-size: 15px;
+        transition: border-color 0.15s ease;
 
         // iOS Safari auto-zooms the page on focus if a form field's
         // font-size is under 16px. The global 767px-and-below rule in
@@ -47,13 +70,21 @@
         @include sm {
           font-size: 16px;
           padding: 13px 16px;
-          border-radius: 22px;
+          border-radius: 18px;
+        }
+
+        &:focus {
+          outline: none;
+          border-color: rgb(80, 180, 220);
+        }
+
+        &[aria-invalid="true"] {
+          border-color: rgba(220, 60, 60, 0.6);
         }
 
         // Neutralizes the browser's own autofill tint (Chrome's default
-        // pale blue/lavender fill) so a recognized email doesn't look like
-        // a validation state we never designed — the yellow/blue autofill
-        // background is a browser affordance, not part of this app's UI.
+        // pale blue/lavender fill) so a recognized username doesn't look
+        // like a validation state we never designed.
         &:-webkit-autofill,
         &:-webkit-autofill:hover,
         &:-webkit-autofill:focus {
@@ -62,89 +93,9 @@
         }
       }
 
-      button {
-        padding: 20px;
-        border-radius: 15px;
-        border: none;
-        background-color: rgb(153, 227, 251);
-        color: white;
-        font-weight: bold;
-        cursor: pointer;
-
-        @include sm {
-          padding: 13px;
-          border-radius: 12px;
-        }
-
-        &:disabled {
-          background-color: #bed9d8;
-          cursor: not-allowed;
-        }
-
-        &:hover {
-          scale: 1.01;
-        }
-      }
-
-      span {
-        color: rgba(255, 0, 0, 0.591);
-      }
-
-      a {
-        font-size: 14px;
-        color: gray;
-        border-bottom: 1px solid gray;
-        width: max-content;
-      }
-
-      .fieldGroup {
-        display: flex;
-        flex-direction: column;
-        gap: 0;
-
-        input {
-          transition: border-color 0.15s ease;
-
-          &.taken,
-          &.invalid {
-            border-color: rgba(220, 60, 60, 0.8);
-          }
-
-          &.available {
-            border-color: rgb(70, 180, 110);
-          }
-        }
-      }
-
-      .fieldStatus {
-        min-height: 18px;
-        padding: 5px 22px 0;
-        line-height: 1.2;
-
-        @include sm {
-          padding: 4px 16px 0;
-        }
-
-        .fieldHint {
-          font-size: 12px;
-          color: gray;
-
-          &.success {
-            color: rgb(70, 180, 110);
-          }
-        }
-
-        .fieldError {
-          font-size: 12px;
-          color: rgba(220, 60, 60, 0.9);
-          font-weight: 500;
-        }
-      }
-
-      // Icon toggle sits inside the input itself, right-aligned, the way
-      // most sign-up forms handle "show password" — a separate button
-      // below the field made it look like an unrelated second action
-      // rather than part of the same control.
+      // Icon toggle sits inside the input itself, right-aligned, matching
+      // the register page's password field so the two auth forms feel like
+      // one consistent flow rather than two different UIs.
       .passwordField {
         position: relative;
         display: flex;
@@ -160,11 +111,11 @@
 
         .togglePassword {
           position: absolute;
-          right: 4px;
+          right: 6px;
           top: 50%;
           transform: translateY(-50%);
-          width: 38px;
-          height: 38px;
+          width: 40px;
+          height: 40px;
           padding: 0;
           border-radius: 50%;
           background-color: transparent;
@@ -176,8 +127,8 @@
           justify-content: center;
 
           @include sm {
-            width: 32px;
-            height: 32px;
+            width: 34px;
+            height: 34px;
           }
 
           svg {
@@ -191,37 +142,61 @@
           }
 
           &:hover {
-            scale: 1;
             background-color: rgba(0, 0, 0, 0.05);
             color: #333;
           }
         }
       }
 
-      .consentCheckbox {
-        display: flex;
-        align-items: flex-start;
-        gap: 8px;
+      button {
+        padding: 20px;
+        border-radius: 15px;
+        border: none;
+        background-color: rgb(153, 227, 251);
+        color: white;
+        font-weight: bold;
+        font-size: 15px;
         cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        // 48px+ tap target on every viewport, not just mobile.
+        min-height: 48px;
+        transition:
+          background-color 0.2s ease,
+          scale 0.15s ease;
 
-        input[type="checkbox"] {
-          margin-top: 3px;
-          width: auto;
-          padding: 0;
-          border: none;
-          flex-shrink: 0;
+        @include sm {
+          padding: 14px;
+          border-radius: 12px;
         }
 
-        span {
-          color: #333;
-          font-size: 13px;
-          line-height: 1.5;
-
-          a {
-            display: inline;
-            border-bottom: 1px solid gray;
-          }
+        &:disabled {
+          background-color: #bed9d8;
+          cursor: not-allowed;
         }
+
+        &:hover:not(:disabled) {
+          scale: 1.01;
+        }
+
+        .spinner {
+          width: 16px;
+          height: 16px;
+          border: 2px solid rgba(255, 255, 255, 0.5);
+          border-top-color: #fff;
+          border-radius: 50%;
+          animation: login-spin 0.7s linear infinite;
+        }
+      }
+
+      a {
+        font-size: 14px;
+        color: gray;
+        border-bottom: 1px solid gray;
+        width: max-content;
+        align-self: center;
       }
     }
   }
@@ -238,12 +213,12 @@
     }
 
     img {
-      width: 35%;
+      width: 115%;
       position: absolute;
       right: 0;
 
       @include lg {
-        width: 35%;
+        width: 105%;
       }
     }
   }
@@ -256,5 +231,11 @@
 @keyframes form-submit {
   50% {
     transform: scale(0.99);
+  }
+}
+
+@keyframes login-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
