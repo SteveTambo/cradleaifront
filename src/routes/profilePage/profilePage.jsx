@@ -16,6 +16,7 @@ import {
 } from "../../walletProviders";
 import paymentsRequest from "../../lib/paymentsRequest";
 import { Transaction } from "@solana/web3.js";
+import ErrorState from "../../components/errorState/ErrorState";
 
 // Cap used purely to render the token balance as a progress bar. It does not
 // represent an account limit — values above it simply render as a full bar.
@@ -527,7 +528,12 @@ function ProfilePage() {
           <Suspense fallback={<PostListSkeleton count={4} />}>
             <Await
               resolve={data.postResponse}
-              errorElement={<p>Error loading posts!</p>}
+              errorElement={
+                <ErrorState
+                  title="Listings didn't load"
+                  message="We couldn't fetch your listings. Check your connection and try again."
+                />
+              }
             >
               {(postResponse) => (
                 <List
@@ -547,7 +553,12 @@ function ProfilePage() {
           <Suspense fallback={<PostListSkeleton count={4} />}>
             <Await
               resolve={data.postResponse}
-              errorElement={<p>Error loading posts!</p>}
+              errorElement={
+                <ErrorState
+                  title="Saved listings didn't load"
+                  message="We couldn't fetch your saved listings. Check your connection and try again."
+                />
+              }
             >
               {(postResponse) => (
                 <List
@@ -705,7 +716,12 @@ function ProfilePage() {
           <Suspense fallback={<ChatListSkeleton count={4} />}>
             <Await
               resolve={data.chatResponse}
-              errorElement={<p>Error loading chats!</p>}
+              errorElement={
+                <ErrorState
+                  title="Messages didn't load"
+                  message="We couldn't fetch your conversations. Check your connection and try again."
+                />
+              }
             >
               {(chatResponse) => <Chat chats={chatResponse.data} />}
             </Await>
