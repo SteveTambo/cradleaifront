@@ -41,6 +41,12 @@
       }
     }
 
+    .messagesList {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
     .message {
       background-color: white;
       padding: 20px;
