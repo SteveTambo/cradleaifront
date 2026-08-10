@@ -20,6 +20,7 @@
 
   .details {
     flex: 3;
+    min-width: 0;
     height: 100%;
     overflow-y: auto;
 
@@ -157,6 +158,7 @@
 
   .features {
     flex: 2;
+    min-width: 0;
     border-radius: 18px;
     background-color: #fcf5f3;
     height: 100%;
@@ -325,6 +327,7 @@
 
   .chatContainer {
     flex: 2;
+    min-width: 0;
     background-color: #fcf5f3;
     height: 100%;
 
