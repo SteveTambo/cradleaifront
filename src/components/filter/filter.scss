@@ -30,6 +30,11 @@
       font-size: 10px;
       font-weight: bold;
       color: #999;
+
+      @include sm {
+        font-size: 11px;
+        letter-spacing: 0.02em;
+      }
     }
 
     input,
@@ -44,6 +49,11 @@
       // iOS Safari/Android from auto-zooming on focus, but this selector
       // (.filter .item input/select) is more specific and silently wins,
       // reintroducing the zoom — same issue fixed on newPostPage.
+      //
+      // At that same 16px the fixed 100px box above got cramped (only ~80px
+      // left after padding), which is what actually read as "too large" —
+      // not the font itself. .bottom below gives fields real width on
+      // mobile instead, so this stays 16px without looking oversized.
       @include sm {
         font-size: 16px;
       }
@@ -61,6 +71,25 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 20px;
+
+    // Fixed 100px fields packed into a wrapping flex row is what made the
+    // required 16px mobile font feel oversized. A two-column grid gives
+    // each field real breathing room instead, so the text sits comfortably
+    // rather than looking cramped.
+    @include sm {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px 12px;
+
+      .item {
+        width: 100%;
+
+        input,
+        select {
+          width: 100%;
+        }
+      }
+    }
 
     .searchButton {
       display: flex;
@@ -100,16 +129,30 @@
       }
 
       // On mobile the icon-only button gets lost among the wrapped filter
-      // fields and its 50px box falls short of a comfortable tap target.
-      // Widen it to its own full-width row with a visible label so it reads
-      // as the clear, easy-to-tap call to action for submitting the search.
+      // fields, so it gets a visible label and sits centered on its own
+      // row. Sized to its content and centered (rather than stretched
+      // full-width) it reads as a clear, deliberate action instead of a
+      // giant bar. touch-action: manipulation stops the browser treating a
+      // quick tap as the start of a double-tap-to-zoom gesture, which is
+      // what was causing the page to auto-zoom on tap — pinch-zoom
+      // elsewhere on the page is untouched.
       @include sm {
-        width: 100%;
-        min-height: 48px;
-        border-radius: 24px;
+        width: auto;
+        min-height: 40px;
+        padding: 8px 20px;
+        border-radius: 20px;
+        grid-column: 1 / -1;
+        justify-self: center;
+        touch-action: manipulation;
+
+        img {
+          width: 20px;
+          height: 20px;
+        }
 
         .searchButtonLabel {
           display: inline;
+          font-size: 14px;
         }
       }
     }
