@@ -13,7 +13,7 @@ import Pagination from "../pagination/Pagination";
 
 // How many conversation threads are shown per page in the messages list —
 // keeps a long inbox from turning into one giant scroll of rows.
-const CHATS_PER_PAGE = 4;
+const CHATS_PER_PAGE = 2;
 
 // Renders one "chunk" of text — either a plain sentence, or a single
 // listing entry (text + optional "View Property Details" button).
