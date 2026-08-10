@@ -21,7 +21,13 @@ function Filter() {
   };
 
   const handleFilter = () => {
-    setSearchParams(query);
+    // Trim only on submit, not on every keystroke — otherwise a trailing
+    // space would get stripped the instant it's typed, making it
+    // impossible to type a multi-word city like "Cape Town". Trimming here
+    // stops a stray trailing space (very easy to leave after typing a
+    // city) from reaching the URL/backend query, where it was causing an
+    // otherwise-valid city search to match nothing.
+    setSearchParams({ ...query, city: query.city.trim() });
   };
 
   const typeLabel = {
