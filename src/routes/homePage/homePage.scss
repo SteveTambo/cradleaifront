@@ -6,6 +6,7 @@
 
   .textContainer {
     flex: 3;
+    min-width: 0;
     position: relative;
     display: flex;
 
@@ -107,6 +108,7 @@
 
   .imgContainer {
     flex: 2;
+    min-width: 0;
     background-color: white;
     position: relative;
     display: flex;

@@ -6,8 +6,13 @@
   max-width: 1300px;
   margin-right: auto;
   margin-left: auto;
-  padding-left: 20px;
-  padding-right: 20px;
+  // max() so this never shrinks below the intended padding on regular
+  // phones (where the safe-area inset is 0), but grows to clear the
+  // notch/rounded corner/punch-hole on devices that have one — most
+  // visible in landscape, where the notch or camera cutout sits on the
+  // left/right edge instead of the top.
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
   background-color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -28,8 +33,8 @@
     height: auto;
     min-height: 100vh;
     min-height: 100dvh;
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
     // Extend the white background under the notch/status bar and the
     // home-indicator area instead of leaving them to the WebView's
     // default grey canvas.
