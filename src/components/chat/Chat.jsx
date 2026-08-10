@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import "./chat.scss";
 import { AuthContext } from "../../context/AuthContext";
@@ -9,6 +9,11 @@ import { useNotificationStore } from "../../lib/notificationStore";
 import { useToastStore } from "../../lib/toastStore";
 import InfoTooltip from "../infoTooltip/InfoTooltip";
 import VerifiedBadge from "../verifiedBadge/VerifiedBadge";
+import Pagination from "../pagination/Pagination";
+
+// How many conversation threads are shown per page in the messages list —
+// keeps a long inbox from turning into one giant scroll of rows.
+const CHATS_PER_PAGE = 4;
 
 // Renders one "chunk" of text — either a plain sentence, or a single
 // listing entry (text + optional "View Property Details" button).
@@ -97,11 +102,42 @@ function Chat({ chats }) {
   const { currentUser } = useContext(AuthContext);
   const { socket } = useContext(SocketContext);
   const [seenChats, setSeenChats] = useState({});
+  const [currentPage, setCurrentPage] = useState(1);
 
   const messageEndRef = useRef();
+  const chatListRef = useRef(null);
 
   const decrease = useNotificationStore((state) => state.decrease);
   const showToast = useToastStore((state) => state.showToast);
+
+  // Stable-reference filtered list — `chats` itself only changes when a
+  // fresh page load hands us a new array, so this only recomputes when the
+  // deletion set or the source list actually changes (not on every render).
+  const visibleChats = useMemo(
+    () => chats?.filter((c) => !deletedChatIds.includes(c.id)) ?? [],
+    [chats, deletedChatIds],
+  );
+  const totalChatPages = Math.max(
+    1,
+    Math.ceil(visibleChats.length / CHATS_PER_PAGE),
+  );
+  const chatStartIndex = (currentPage - 1) * CHATS_PER_PAGE;
+  const pagedChats = visibleChats.slice(
+    chatStartIndex,
+    chatStartIndex + CHATS_PER_PAGE,
+  );
+
+  // Snap back to page 1 if the list shrinks out from under the current
+  // page (e.g. deleting the last chat on page 2), keyed on count rather
+  // than array identity so it doesn't fight the page the user is on.
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [visibleChats.length]);
+
+  const handleChatPageChange = (page) => {
+    setCurrentPage(page);
+    chatListRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -299,9 +335,8 @@ function Chat({ chats }) {
           </span>
           <p>Ask about pricing, availability, viewings...</p>
         </div>
-        {chats
-          ?.filter((c) => !deletedChatIds.includes(c.id))
-          .map((c) => (
+        <div className="messagesList" ref={chatListRef}>
+          {pagedChats.map((c) => (
             <div
               className={`message ${deletingChatId === c.id ? "isDeleting" : ""}`}
               key={c.id}
@@ -335,6 +370,12 @@ function Chat({ chats }) {
               </button>
             </div>
           ))}
+        </div>
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalChatPages}
+          onPageChange={handleChatPageChange}
+        />
       </div>
       {chat && (
         <div className="chatBox">
