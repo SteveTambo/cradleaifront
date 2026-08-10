@@ -3,7 +3,7 @@ import List from "../../components/list/List";
 import "./profilePage.scss";
 import apiRequest from "../../lib/apiRequest";
 import { Await, Link, useLoaderData, useNavigate } from "react-router-dom";
-import { Suspense, useContext, useEffect, useState } from "react";
+import { Suspense, useContext, useEffect, useMemo, useState } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import LinearProgress from "@mui/material/LinearProgress";
 import { useToastStore } from "../../lib/toastStore";
@@ -540,7 +540,7 @@ function ProfilePage() {
                   posts={postResponse.data.userPosts.filter(
                     (p) => !deletedPostIds.includes(p.id),
                   )}
-                  perPage={4}
+                  perPage={2}
                   showDeleteButton
                   onDeleted={handlePostDeleted}
                 />
@@ -565,7 +565,7 @@ function ProfilePage() {
                   posts={postResponse.data.savedPosts.filter(
                     (p) => !unsavedPostIds.includes(p.id),
                   )}
-                  perPage={4}
+                  perPage={2}
                   showUnsaveButton
                   onUnsaved={handlePostUnsaved}
                 />
