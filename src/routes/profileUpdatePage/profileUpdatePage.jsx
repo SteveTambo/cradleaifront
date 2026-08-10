@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import "./profileUpdatePage.scss";
 import { AuthContext } from "../../context/AuthContext";
 import apiRequest from "../../lib/apiRequest";
@@ -11,9 +11,59 @@ function ProfileUpdatePage() {
   const [error, setError] = useState("");
   const [avatar, setAvatar] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
   const showToast = useToastStore((state) => state.showToast);
 
   const navigate = useNavigate();
+
+  // Lock background scroll while the confirmation modal is open, and let
+  // Escape close it — matters most on mobile where the modal is a full
+  // bottom sheet and a scrollable body behind it feels broken.
+  useEffect(() => {
+    if (!showDeleteModal) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape" && !isDeleting) closeDeleteModal();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showDeleteModal, isDeleting]);
+
+  const closeDeleteModal = () => {
+    if (isDeleting) return;
+    setShowDeleteModal(false);
+    setDeleteConfirmText("");
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deleteConfirmText.trim().toUpperCase() !== "DELETE" || isDeleting) {
+      return;
+    }
+    setIsDeleting(true);
+
+    try {
+      await apiRequest.delete(`/users/${currentUser.id}`);
+      updateUser(null);
+      showToast("Your account has been deleted.");
+      navigate("/");
+    } catch (err) {
+      console.log(err);
+      const message =
+        err.response?.data?.message || "Unable to delete account.";
+      showToast(message, "error");
+      setIsDeleting(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -104,7 +154,81 @@ function ProfileUpdatePage() {
             <span className="avatarHint">JPG or PNG, up to 2MB</span>
           </div>
         </div>
+
+        <div className="dangerZone">
+          <div className="dangerText">
+            <h2>Delete Account</h2>
+            <p>
+              Permanently remove your account and all of its data. This can't
+              be undone.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="deleteAccountButton"
+            onClick={() => setShowDeleteModal(true)}
+          >
+            Delete Profile
+          </button>
+        </div>
       </div>
+
+      {showDeleteModal && (
+        <div
+          className="deleteModalOverlay"
+          onClick={closeDeleteModal}
+          role="presentation"
+        >
+          <div
+            className="deleteModal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="deleteModalTitle"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="deleteModalTitle">Delete your account?</h2>
+            <p>
+              This permanently deletes your profile, listings, and messages.
+              This action cannot be undone.
+            </p>
+
+            <label htmlFor="deleteConfirmInput">
+              Type <strong>DELETE</strong> to confirm
+            </label>
+            <input
+              id="deleteConfirmInput"
+              type="text"
+              autoComplete="off"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder="DELETE"
+              disabled={isDeleting}
+            />
+
+            <div className="modalActions">
+              <button
+                type="button"
+                className="cancelButton"
+                onClick={closeDeleteModal}
+                disabled={isDeleting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="confirmDeleteButton"
+                onClick={handleDeleteAccount}
+                disabled={
+                  isDeleting ||
+                  deleteConfirmText.trim().toUpperCase() !== "DELETE"
+                }
+              >
+                {isDeleting ? "Deleting..." : "Delete Account"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

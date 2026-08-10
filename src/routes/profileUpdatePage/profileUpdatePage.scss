@@ -184,5 +184,208 @@
         }
       }
     }
+
+    .dangerZone {
+      margin-top: 40px;
+      padding-top: 28px;
+      border-top: 1px solid rgba(0, 0, 0, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+
+      @include sm {
+        margin-top: 28px;
+        padding-top: 20px;
+        flex-direction: column;
+        align-items: stretch;
+        text-align: left;
+      }
+
+      .dangerText {
+        h2 {
+          font-size: 15px;
+          font-weight: 700;
+          color: #ef4444;
+          margin-bottom: 4px;
+        }
+
+        p {
+          font-size: 13px;
+          color: #888;
+          line-height: 1.5;
+        }
+      }
+
+      .deleteAccountButton {
+        flex-shrink: 0;
+        padding: 12px 22px;
+        border-radius: 14px;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        background-color: #fff;
+        color: #ef4444;
+        font-weight: 600;
+        font-size: 14px;
+        font-family: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          background-color 0.2s ease,
+          color 0.2s ease;
+
+        &:hover {
+          background-color: #ef4444;
+          color: #fff;
+        }
+
+        @include sm {
+          width: 100%;
+          padding: 15px;
+          // 44px+ tap target for mobile
+          min-height: 48px;
+        }
+      }
+    }
+  }
+}
+
+.deleteModalOverlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(17, 17, 17, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+
+  @include sm {
+    align-items: flex-end;
+    padding: 0;
+  }
+}
+
+.deleteModal {
+  width: 100%;
+  max-width: 420px;
+  background-color: #fff;
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  @include sm {
+    max-width: none;
+    border-radius: 20px 20px 0 0;
+    padding: 24px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+    animation: slideUp 0.22s ease-out;
+  }
+
+  h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #111;
+  }
+
+  p {
+    font-size: 13.5px;
+    color: #777;
+    line-height: 1.55;
+  }
+
+  label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #555;
+    margin-top: 8px;
+
+    strong {
+      color: #ef4444;
+    }
+  }
+
+  input {
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid #e2e2e2;
+    font-size: 15px;
+    font-family: inherit;
+
+    @include sm {
+      // prevent iOS Safari auto-zoom on focus
+      font-size: 16px;
+    }
+
+    &:focus {
+      outline: none;
+      border-color: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+    }
+
+    &:disabled {
+      background-color: #f5f5f5;
+    }
+  }
+
+  .modalActions {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+
+    @include sm {
+      flex-direction: column-reverse;
+    }
+
+    button {
+      flex: 1;
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 600;
+      font-size: 14px;
+      font-family: inherit;
+      cursor: pointer;
+      transition:
+        opacity 0.2s ease,
+        background-color 0.2s ease;
+
+      @include sm {
+        min-height: 48px;
+      }
+    }
+
+    .cancelButton {
+      background-color: #f2f2f2;
+      color: #333;
+
+      &:hover:not(:disabled) {
+        background-color: #e6e6e6;
+      }
+    }
+
+    .confirmDeleteButton {
+      background-color: #ef4444;
+      color: #fff;
+
+      &:hover:not(:disabled) {
+        opacity: 0.9;
+      }
+
+      &:disabled {
+        background-color: #f3b6b6;
+        cursor: not-allowed;
+      }
+    }
+  }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
   }
 }
