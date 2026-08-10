@@ -16,12 +16,16 @@ function List({
 
   const totalPages = Math.max(1, Math.ceil(posts.length / perPage));
 
-  // Whenever the underlying post set changes (new filter results, a fresh
-  // profile load, etc.) snap back to page 1 rather than stranding the user
-  // on a page that may no longer exist.
+  // Whenever the underlying post count changes (new filter results, a fresh
+  // profile load, a post added/removed, etc.) snap back to page 1 rather
+  // than stranding the user on a page that may no longer exist. Keyed on
+  // length rather than the array itself — callers may pass a brand-new
+  // array reference (e.g. built with .filter()) on every render even when
+  // the actual items haven't changed, and we don't want that to bounce the
+  // user back to page 1 while they're browsing.
   useEffect(() => {
     setCurrentPage(1);
-  }, [posts]);
+  }, [posts.length]);
 
   const startIndex = (currentPage - 1) * perPage;
   const visiblePosts = posts.slice(startIndex, startIndex + perPage);
