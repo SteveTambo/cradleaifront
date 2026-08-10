@@ -129,20 +129,17 @@
       }
 
       // On mobile the icon-only button gets lost among the wrapped filter
-      // fields, so it gets a visible label and sits centered on its own
-      // row. Sized to its content and centered (rather than stretched
-      // full-width) it reads as a clear, deliberate action instead of a
-      // giant bar. touch-action: manipulation stops the browser treating a
-      // quick tap as the start of a double-tap-to-zoom gesture, which is
-      // what was causing the page to auto-zoom on tap — pinch-zoom
-      // elsewhere on the page is untouched.
+      // fields, so it gets a visible label. Left as a normal grid cell (no
+      // spanning/centering overrides) it falls into the last slot next to
+      // Bedroom, completing an even 3-row, 2-column grid. touch-action:
+      // manipulation stops the browser treating a quick tap as the start
+      // of a double-tap-to-zoom gesture, which was causing the page to
+      // auto-zoom on tap — pinch-zoom elsewhere on the page is untouched.
       @include sm {
-        width: auto;
-        min-height: 40px;
-        padding: 8px 20px;
-        border-radius: 20px;
-        grid-column: 1 / -1;
-        justify-self: center;
+        width: 100%;
+        min-height: 44px;
+        padding: 10px;
+        border-radius: 22px;
         touch-action: manipulation;
 
         img {
