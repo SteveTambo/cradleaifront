@@ -9,6 +9,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext";
 import LinearProgress from "@mui/material/LinearProgress";
 import { LOCATION_SUBURBS } from "../../lib/locations";
+import { toTokenWording } from "../../lib/textHelpers";
 
 // ReactQuill reports an untouched/cleared editor as "<p><br></p>" rather
 // than an empty string, so a plain truthiness check on `value` doesn't
@@ -196,16 +197,16 @@ function NewPostPage() {
     } catch (err) {
       console.log(err);
       const status = err?.response?.status;
-      const message = err?.response?.data?.message;
+      const message = toTokenWording(err?.response?.data?.message);
 
       setError(
         status === 402
-          ? message || "Insufficient reward balance to create a post."
+          ? message || "Insufficient token balance to create a post."
           : message || `Failed to ${isEditMode ? "update" : "create"} post.`,
       );
       showToast(
         status === 402
-          ? message || "Insufficient reward balance to create a post."
+          ? message || "Insufficient token balance to create a post."
           : `Failed to ${isEditMode ? "update" : "create"} post.`,
         status === 402 ? "info" : "error",
       );

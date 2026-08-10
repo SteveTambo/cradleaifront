@@ -23,6 +23,8 @@ import {
   RestaurantIcon,
 } from "../../components/featureIcons/FeatureIcons";
 
+import { toTokenWording } from "../../lib/textHelpers";
+
 function SinglePage() {
   const post = useLoaderData();
 
@@ -92,7 +94,7 @@ function SinglePage() {
     } catch (err) {
       console.log(err);
       const status = err?.response?.status;
-      const message = err?.response?.data?.message;
+      const message = toTokenWording(err?.response?.data?.message);
 
       showToast(
         status === 402
