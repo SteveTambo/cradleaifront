@@ -146,17 +146,13 @@ class MwaPlugin : Plugin() {
         val token = call.getString("authToken")
         if (!token.isNullOrEmpty()) adapter.authToken = token
 
-        CoroutineScope(Dispatchers.Main).launch {
-            try {
-                adapter.disconnect(activityResultSender)
-            } catch (e: Exception) {
-                // The wallet app may already consider the session gone (e.g.
-                // it was uninstalled, or the token already expired) — either
-                // way, local state should still clear, so don't surface this
-                // as an error to the JS caller.
-            }
-            call.resolve()
-        }
+        // MobileWalletAdapter 2.0.0-alpha5 does not expose a disconnect()
+        // API. MWA sessions are effectively ended client-side by discarding
+        // the auth token; the next connect() will authorize again if needed.
+        // Keep the Capacitor disconnect method so the JS bridge can clear its
+        // local wallet state without trying to call a non-existent MWA API.
+        walletAdapter = null
+        call.resolve()
     }
 
     @PluginMethod
