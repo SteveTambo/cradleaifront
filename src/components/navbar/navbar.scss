@@ -1,7 +1,7 @@
 @import "../../responsive.scss";
 
 nav {
-  height: 100px;
+  height: 72px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -39,7 +39,7 @@ nav {
 
       .betaBadge {
         position: absolute;
-        top: -6px;
+        top: -8px;
         right: -30px;
         background-color: #ff8c00;
         color: white;
@@ -97,8 +97,8 @@ nav {
 
     > a,
     > .profile {
-      padding: 12px 24px;
-      margin: 20px;
+      padding: 10px 22px;
+      margin: 12px;
 
       @include sm {
         display: none;
@@ -112,7 +112,7 @@ nav {
       background-color: #6c3ce9;
       color: #fff;
       border: none;
-      padding: 12px 22px;
+      padding: 10px 20px;
       border-radius: 999px;
       cursor: pointer;
       font-weight: bold;
@@ -130,7 +130,7 @@ nav {
     }
 
     .profile {
-      padding: 12px 24px;
+      padding: 10px 22px;
       background-color: rgb(153, 227, 251);
       cursor: pointer;
       border: none;
