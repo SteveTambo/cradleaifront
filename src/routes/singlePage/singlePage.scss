@@ -341,4 +341,184 @@
       height: 100%;
     }
   }
+
+  .menuContainer {
+    position: relative;
+    display: inline-flex;
+    align-self: flex-start;
+    
+    .menuTrigger {
+      background: none;
+      border: none;
+      font-size: 26px;
+      cursor: pointer;
+      color: #666;
+      padding: 0 10px;
+      line-height: 1;
+      border-radius: 50%;
+      transition: background-color 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      
+      &:hover {
+        background-color: rgba(0, 0, 0, 0.05);
+      }
+    }
+    
+    .menuDropdown {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      margin-top: 6px;
+      background-color: white;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12);
+      z-index: 100;
+      min-width: 140px;
+      overflow: hidden;
+      animation: dropdown-fade-in 0.15s ease-out;
+      
+      button {
+        width: 100%;
+        padding: 12px 16px;
+        text-align: left;
+        background: none;
+        border: none;
+        font-size: 13px;
+        font-weight: 600;
+        color: #ef4444;
+        cursor: pointer;
+        font-family: inherit;
+        transition: background-color 0.15s ease;
+        
+        &:hover {
+          background-color: #fef2f2;
+        }
+      }
+    }
+  }
+}
+
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  .modalContent {
+    background-color: white;
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+    width: 90%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    animation: modal-enter 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    h3 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin: 0;
+    }
+
+    p {
+      font-size: 14px;
+      color: #666;
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    textarea {
+      width: 100%;
+      height: 90px;
+      border: 1px solid #dcdcdc;
+      border-radius: 8px;
+      padding: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      resize: none;
+      box-sizing: border-box;
+
+      &:focus {
+        outline: none;
+        border-color: #fece51;
+      }
+    }
+
+    .modalButtons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 8px;
+
+      button {
+        padding: 10px 18px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 13px;
+        cursor: pointer;
+        border: none;
+        transition: all 0.15s ease;
+
+        &.cancelBtn {
+          background-color: #f3f4f6;
+          color: #4b5563;
+
+          &:hover {
+            background-color: #e5e7eb;
+          }
+        }
+
+        &.submitBtn {
+          background-color: #ef4444;
+          color: white;
+
+          &:hover:not(:disabled) {
+            background-color: #dc2626;
+          }
+
+          &:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+          }
+        }
+      }
+    }
+  }
+}
+
+@keyframes dropdown-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modal-enter {
+  from {
+    transform: scale(0.9) translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
 }

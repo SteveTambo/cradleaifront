@@ -104,6 +104,71 @@ function Chat({ chats }) {
   const [seenChats, setSeenChats] = useState({});
   const [currentPage, setCurrentPage] = useState(1);
 
+  const [showMenu, setShowMenu] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [showBlockModal, setShowBlockModal] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!showMenu) return;
+    const closeMenu = () => setShowMenu(false);
+    document.addEventListener("click", closeMenu);
+    return () => document.removeEventListener("click", closeMenu);
+  }, [showMenu]);
+
+  const handleReportUserClick = () => {
+    setShowMenu(false);
+    setShowReportModal(true);
+  };
+
+  const handleBlockUserClick = () => {
+    setShowMenu(false);
+    setShowBlockModal(true);
+  };
+
+  const handleReportSubmit = async (e) => {
+    e.preventDefault();
+    if (!reportReason.trim()) {
+      showToast("Please enter a reason for the report.", "error");
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      await apiRequest.post("/reports", {
+        targetType: "USER",
+        targetId: chat.receiver.id,
+        reason: reportReason,
+      });
+      showToast("Report submitted successfully!");
+      setShowReportModal(false);
+      setReportReason("");
+    } catch (err) {
+      console.log(err);
+      showToast(err.response?.data?.message || "Failed to submit report.", "error");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleBlockSubmit = async () => {
+    setIsSubmitting(true);
+    try {
+      await apiRequest.post("/blocks", {
+        blockedId: chat.receiver.id,
+      });
+      showToast("User blocked successfully!");
+      setDeletedChatIds((prev) => [...prev, chat.id]);
+      setChat(null);
+      setShowBlockModal(false);
+    } catch (err) {
+      console.log(err);
+      showToast(err.response?.data?.message || "Failed to block user.", "error");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const messageEndRef = useRef();
   const chatListRef = useRef(null);
 
@@ -389,14 +454,36 @@ function Chat({ chats }) {
                 )}
               </span>
             </div>
-            <button
-              type="button"
-              className="close"
-              onClick={handleCloseChat}
-              aria-label="Close chat"
-            >
-              <img src="/closeicon.png" alt="" />
-            </button>
+            <div className="chatHeaderControls" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              {!chat.receiver.isBot && (
+                <div className="menuContainer">
+                  <button
+                    className="menuTrigger"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowMenu((prev) => !prev);
+                    }}
+                    aria-label="Options"
+                  >
+                    ⋮
+                  </button>
+                  {showMenu && (
+                    <div className="menuDropdown">
+                      <button onClick={handleReportUserClick}>Report User</button>
+                      <button onClick={handleBlockUserClick}>Block User</button>
+                    </div>
+                  )}
+                </div>
+              )}
+              <button
+                type="button"
+                className="close"
+                onClick={handleCloseChat}
+                aria-label="Close chat"
+              >
+                <img src="/closeicon.png" alt="" />
+              </button>
+            </div>
           </div>
           <div className="center">
             {chat.messages.map((message) => (
@@ -439,6 +526,68 @@ function Chat({ chats }) {
               {isSending ? <span className="spinner" /> : "Send"}
             </button>
           </form>
+        </div>
+      )}
+
+      {showReportModal && (
+        <div className="modalOverlay" onClick={() => setShowReportModal(false)}>
+          <div className="modalContent" onClick={(e) => e.stopPropagation()}>
+            <h3>Report User</h3>
+            <p>Please provide a reason for reporting {chat?.receiver?.username}:</p>
+            <form onSubmit={handleReportSubmit}>
+              <textarea
+                value={reportReason}
+                onChange={(e) => setReportReason(e.target.value)}
+                placeholder="Reason for reporting..."
+                disabled={isSubmitting}
+                required
+              />
+              <div className="modalButtons">
+                <button
+                  type="button"
+                  className="cancelBtn"
+                  onClick={() => setShowReportModal(false)}
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="submitBtn"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? "Submitting..." : "Submit Report"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {showBlockModal && (
+        <div className="modalOverlay" onClick={() => setShowBlockModal(false)}>
+          <div className="modalContent" onClick={(e) => e.stopPropagation()}>
+            <h3>Block User</h3>
+            <p>Are you sure you want to block {chat?.receiver?.username}? You will no longer be able to receive messages from them, and they won't see your listings or messages.</p>
+            <div className="modalButtons">
+              <button
+                type="button"
+                className="cancelBtn"
+                onClick={() => setShowBlockModal(false)}
+                disabled={isSubmitting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="submitBtn"
+                onClick={handleBlockSubmit}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "Blocking..." : "Block User"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
