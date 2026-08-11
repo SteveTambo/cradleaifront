@@ -35,9 +35,11 @@
     />
     <!-- TODO: replace with your real production URL -->
     <meta property="og:url" content="https://cradlebeta.habixgroup.top" />
-    <!-- banner.png is 2000x1500 (4:3) — for the cleanest crop on social
-         previews, a 1200x630 version is ideal, but this will still render -->
-    <meta property="og:image" content="https://your-domain.com/banner.png" />
+    <!-- Square logo card, matching the big-image style link previews use
+         (WhatsApp/iMessage/Slack all prefer a large image here; 1080x1080
+         renders cleanly since most clients will center-crop non-1.91:1
+         images rather than distort them) -->
+    <meta property="og:image" content="https://cradlebeta.habixgroup.top/cradlelogo.png.png" />
     <meta property="og:locale" content="en_US" />
 
     <!-- Twitter / X card -->
@@ -50,7 +52,7 @@
       name="twitter:description"
       content="Rent properties across Africa with Cradle. Powered by AI, we help you find your next home, connect with owners, and make the process seamless."
     />
-    <meta name="twitter:image" content="https://your-domain.com/banner.png" />
+    <meta name="twitter:image" content="https://cradlebeta.habixgroup.top/cradlelogo.png.png" />
 
     <!-- Stops iOS/Android auto-linking things that look like phone numbers
          or addresses in your listing text -->
@@ -95,8 +97,8 @@
     />
 
     <!-- Extra Open Graph fields (image dimensions/alt improve how link previews render) -->
-    <meta property="og:image:width" content="2000" />
-    <meta property="og:image:height" content="1500" />
+    <meta property="og:image:width" content="1080" />
+    <meta property="og:image:height" content="1080" />
     <meta
       property="og:image:alt"
       content="Cradle Africa - AI-powered, token-gated rental discovery platform"
