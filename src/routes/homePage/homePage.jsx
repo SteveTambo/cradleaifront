@@ -4,25 +4,32 @@ import "./homePage.scss";
 import { AuthContext } from "../../context/AuthContext";
 import apiRequest from "../../lib/apiRequest";
 
+const DEFAULT_STATS = {
+  suburbs: "16",
+  listings: "80",
+  users: "100",
+};
+
 function HomePage() {
   const { currentUser } = useContext(AuthContext);
 
-  console.log(currentUser);
-
-  // Live counts for the stat boxes below the search bar. Null until the
-  // request resolves so we can fall back to the previous static numbers
-  // instead of flashing "0" while loading or if the request fails.
-  const [stats, setStats] = useState({
-    suburbs: null,
-    listings: null,
-    users: null,
-  });
+  const [stats, setStats] = useState(DEFAULT_STATS);
 
   useEffect(() => {
     apiRequest
       .get("/posts/stats/summary")
-      .then((res) => setStats(res.data))
-      .catch((err) => console.log(err));
+      .then((res) => {
+        if (res?.data) {
+          setStats({
+            suburbs: res.data.suburbs ?? DEFAULT_STATS.suburbs,
+            listings: res.data.listings ?? DEFAULT_STATS.listings,
+            users: res.data.users ?? DEFAULT_STATS.users,
+          });
+        }
+      })
+      .catch(() => {
+        // Keep the static fallback numbers when the backend is unavailable.
+      });
   }, []);
 
   return (
