@@ -20,19 +20,33 @@ import { Buffer } from "buffer";
 const Mwa = registerPlugin("Mwa");
 
 const AUTH_TOKEN_KEY = "mwaAuthToken";
+const AUTH_CLUSTER_KEY = "mwaAuthCluster";
+// Must match the rpcCluster the native MwaPlugin.kt passes to authorize().
+// reauthorize() has no cluster parameter of its own — it silently reuses
+// whatever cluster the token was originally authorized under. So any token
+// stored before this constant existed (or under a different value) has to
+// be treated as stale and discarded, or reauthorize() would keep resurrecting
+// an old testnet/devnet session even though the code now requests mainnet.
+const EXPECTED_CLUSTER = "mainnet-beta";
 
 function getStoredAuthToken() {
+  if (localStorage.getItem(AUTH_CLUSTER_KEY) !== EXPECTED_CLUSTER) {
+    clearAuthToken();
+    return undefined;
+  }
   return localStorage.getItem(AUTH_TOKEN_KEY) || undefined;
 }
 
 function storeAuthToken(token) {
   if (token) {
     localStorage.setItem(AUTH_TOKEN_KEY, token);
+    localStorage.setItem(AUTH_CLUSTER_KEY, EXPECTED_CLUSTER);
   }
 }
 
 function clearAuthToken() {
   localStorage.removeItem(AUTH_TOKEN_KEY);
+  localStorage.removeItem(AUTH_CLUSTER_KEY);
 }
 
 // True only on an actual Android device/emulator running the Capacitor
