@@ -118,6 +118,17 @@ function Map({ items, searchLocation }) {
     <MapContainer
       center={initialCenter}
       zoom={initialZoom}
+      // Leaflet's world tiles only cover a fixed height at a given zoom
+      // (unlike width, which can repeat infinitely). flyToBounds picks
+      // whatever zoom is needed to fit pins spread across continents,
+      // which on a wide-but-short container can go low enough that the
+      // world's tile height no longer reaches the container's edges --
+      // showing blank space above/below. That gap scales with container
+      // size, so it's barely visible normally but turns into an obvious
+      // solid-color band in fullscreen. Floor the zoom so the world tiles
+      // always cover comfortably more than any real viewport height, at
+      // the cost of occasionally cropping the very widest bounds.
+      minZoom={3}
       scrollWheelZoom={false}
       className="map"
     >
