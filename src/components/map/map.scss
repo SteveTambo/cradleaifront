@@ -2,4 +2,14 @@
   width: 100%;
   height: 100%;
   border-radius: 20px;
+
+  // Leaflet's own default background (#ddd) shows through above/below the
+  // tiles whenever the map is zoomed out far enough that the world's
+  // vertical extent is shorter than the container -- e.g. flyToBounds
+  // zooming out to fit pins spread across continents. Matching it to the
+  // OSM tile ocean color keeps that empty space visually seamless instead
+  // of showing as grey patches at the top/bottom.
+  .leaflet-container {
+    background-color: #aad3df;
+  }
 }
