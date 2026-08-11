@@ -1,7 +1,8 @@
 @import "../../responsive.scss";
 
 nav {
-  height: 72px;
+  height: 88px;
+  padding: 10px 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -223,7 +224,7 @@ nav {
     right: 0;
     height: 100vh;
     width: min(280px, 82vw);
-    padding: 100px 24px 32px;
+    padding: 88px 24px 32px;
     background-color: #ffffff;
     box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
     flex-direction: column;
