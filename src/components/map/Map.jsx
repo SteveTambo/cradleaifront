@@ -35,13 +35,57 @@ const toCoord = (value) => {
   return Number.isFinite(num) ? num : null;
 };
 
-const getCoords = (item) => {
+export const getCoords = (item) => {
   const latitude = toCoord(item?.latitude);
   const longitude = toCoord(item?.longitude);
   return latitude !== null && longitude !== null
     ? { latitude, longitude }
     : null;
 };
+
+// Pure decision logic for where ChangeMapView should point the map, pulled
+// out from the useEffect below so the geocoding-fallback behavior (what
+// happens when a searched city/area has zero current listings) can be unit
+// tested without mounting Leaflet/react-leaflet. Mirrors the priority order
+// in that effect exactly: one matching pin > multiple matching pins >
+// the searched-for location (even with zero pins) > the app default.
+export function resolveMapView(items, searchLocation) {
+  const validItems = items
+    .map((item) => ({ item, coords: getCoords(item) }))
+    .filter(({ coords }) => coords !== null);
+
+  if (validItems.length === 1) {
+    const { latitude, longitude } = validItems[0].coords;
+    return {
+      type: "single",
+      center: [latitude, longitude],
+      zoom: SINGLE_ITEM_ZOOM,
+    };
+  }
+
+  if (validItems.length > 1) {
+    return {
+      type: "bounds",
+      bounds: validItems.map(({ coords }) => [
+        coords.latitude,
+        coords.longitude,
+      ]),
+    };
+  }
+
+  // No pins to show (e.g. a searched city/area with no current listings)
+  // -- still move the map to the place that was searched for, rather than
+  // stranding it on the default view.
+  if (searchLocation) {
+    return {
+      type: "searchLocation",
+      center: [searchLocation.latitude, searchLocation.longitude],
+      zoom: SEARCH_LOCATION_ZOOM,
+    };
+  }
+
+  return { type: "default", center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM };
+}
 
 // MapContainer's `center`/`zoom` props are only honored on the very first
 // render -- react-leaflet does not keep the view in sync with them after
@@ -60,39 +104,17 @@ function ChangeMapView({ items, searchLocation }) {
   const map = useMap();
 
   useEffect(() => {
-    const validItems = items
-      .map((item) => ({ item, coords: getCoords(item) }))
-      .filter(({ coords }) => coords !== null);
+    const view = resolveMapView(items, searchLocation);
 
-    if (validItems.length === 1) {
-      const { latitude, longitude } = validItems[0].coords;
-      map.flyTo([latitude, longitude], SINGLE_ITEM_ZOOM, { duration: 0.75 });
-      return;
-    }
-
-    if (validItems.length > 1) {
+    if (view.type === "bounds") {
       // Multiple results: fit (and pan to) a bounding box that contains
       // every pin, instead of just re-centering on the first/last one.
-      const bounds = L.latLngBounds(
-        validItems.map(({ coords }) => [coords.latitude, coords.longitude]),
-      );
+      const bounds = L.latLngBounds(view.bounds);
       map.flyToBounds(bounds, { padding: [50, 50], duration: 0.75 });
       return;
     }
 
-    // No pins to show (e.g. a searched city/area with no current
-    // listings) -- still move the map to the place that was searched
-    // for, rather than stranding it on the default view.
-    if (searchLocation) {
-      map.flyTo(
-        [searchLocation.latitude, searchLocation.longitude],
-        SEARCH_LOCATION_ZOOM,
-        { duration: 0.75 },
-      );
-      return;
-    }
-
-    map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 0.75 });
+    map.flyTo(view.center, view.zoom, { duration: 0.75 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, searchLocation, map]);
 
