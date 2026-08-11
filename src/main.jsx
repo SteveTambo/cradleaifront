@@ -5,6 +5,7 @@ import App from "./App.jsx";
 import "./index.scss";
 import { AuthContextProvider } from "./context/AuthContext.jsx";
 import { SocketContextProvider } from "./context/SocketContext.jsx";
+import ErrorBoundary from "./components/errorBoundary/ErrorBoundary.jsx";
 
 // Solana's browser packages still reference the Node Buffer global in a few
 // transaction-serialization paths. Vite does not provide Node globals, so
@@ -24,11 +25,18 @@ try {
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <AuthContextProvider>
-      <SocketContextProvider>
-        <App />
-      </SocketContextProvider>
-    </AuthContextProvider>
+    {/* Wraps everything, including the context providers below — the
+        router's own errorElement (RouteError) only catches crashes
+        inside a route's element, not in AuthContextProvider,
+        SocketContextProvider, or the Toast/ChatwootWidget siblings
+        rendered alongside the router in App.jsx. */}
+    <ErrorBoundary>
+      <AuthContextProvider>
+        <SocketContextProvider>
+          <App />
+        </SocketContextProvider>
+      </AuthContextProvider>
+    </ErrorBoundary>
   </React.StrictMode>
 );
 
