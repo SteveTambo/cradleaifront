@@ -55,6 +55,7 @@
 
       .info {
         margin-top: 50px;
+        position: relative;
         .top {
           display: flex;
           justify-content: space-between;
@@ -74,6 +75,7 @@
               gap: 8px;
               font-weight: 400;
               font-size: 20px;
+              padding-right: 40px;
 
               .titleVerifiedBadge {
                 width: 16px;
@@ -343,9 +345,10 @@
   }
 
   .menuContainer {
-    position: relative;
-    display: inline-flex;
-    align-self: flex-start;
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 10;
     
     .menuTrigger {
       background: none;
