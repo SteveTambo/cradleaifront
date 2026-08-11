@@ -9,14 +9,9 @@ import LinearProgress from "@mui/material/LinearProgress";
 import { useToastStore } from "../../lib/toastStore";
 import { usePlatform } from "../../lib/usePlatform";
 import InfoTooltip from "../../components/infoTooltip/InfoTooltip";
-import {
-  getStoredWalletId,
-  WALLET_PROVIDERS,
-  ensureConnected,
-} from "../../walletProviders";
-import paymentsRequest from "../../lib/paymentsRequest";
-import { Transaction } from "@solana/web3.js";
+import { getStoredWalletId, WALLET_PROVIDERS } from "../../walletProviders";
 import ErrorState from "../../components/errorState/ErrorState";
+import { buyHbxTokens, HBX_PURCHASE_STATUS } from "../../lib/hbxPurchase";
 
 // Cap used purely to render the token balance as a progress bar. It does not
 // represent an account limit — values above it simply render as a full bar.
@@ -296,21 +291,13 @@ function ProfilePage() {
 
     setIsBuyingRewards(true);
     try {
-      // 1. Create the payment intent server-side (needs the tenant API key,
-      //    so Cradle's own backend does this). No rewards are credited yet.
-      const intentRes = await apiRequest.post("/hbx/buy", {
-        usdcAmount,
-        walletAddress,
-      });
-      const { intentId } = intentRes.data;
+      // The payment-intent / AML-check / wallet-reconnect / build / sign /
+      // submit / confirm sequence lives in hbxPurchase.js so it can be unit
+      // tested independently of this component — see that file for the
+      // step-by-step breakdown.
+      const result = await buyHbxTokens({ usdcAmount, walletAddress, walletId });
 
-      // 2. Pre-flight AML check (UX nicety — build/submit re-screen
-      //    regardless, so this just avoids asking the user to sign a
-      //    transaction that would be rejected anyway).
-      const eligibility = await paymentsRequest.get(
-        `/webthree/check-aml-eligibility?intentId=${intentId}&wallet=${walletAddress}`,
-      );
-      if (!eligibility.data?.eligible) {
+      if (result.status === HBX_PURCHASE_STATUS.INELIGIBLE) {
         showToast(
           "This wallet is not eligible to complete this purchase.",
           "error",
@@ -319,25 +306,13 @@ function ProfilePage() {
         return;
       }
 
-      // This is the one point in the app where the user is required to have
-      // a live, connected wallet — buying tokens. If the in-memory provider
-      // session doesn't already hold the matching public key (e.g. a fresh
-      // app launch on Android, where the native Mobile Wallet Adapter
-      // session isn't restored automatically), this is what surfaces the
-      // wallet's approval screen. The address saved when the wallet was
-      // connected can also go stale if the user changes accounts in
-      // Phantom/Solflare — never construct a transaction for one account
-      // and ask another to sign it.
-      let provider;
-      try {
-        provider = await ensureConnected(walletId, walletAddress);
-      } catch (error) {
-        if (error.message === "wallet_account_mismatch") {
+      if (result.status === HBX_PURCHASE_STATUS.WALLET_ERROR) {
+        if (result.reason === "wallet_account_mismatch") {
           showToast(
             "Your wallet account changed. Reconnect it and try again.",
             "error",
           );
-        } else if (error.message === "wallet_not_installed") {
+        } else if (result.reason === "wallet_not_installed") {
           showToast("Please reconnect your wallet.", "error");
         } else {
           showToast("Could not connect your wallet. Please try again.", "error");
@@ -346,61 +321,11 @@ function ProfilePage() {
         return;
       }
 
-      // 3. Ask ivanaserver to build the transaction. It computes and splits
-      //    the treasury/VAT/platform-fee legs itself, and its fee payer
-      //    wallet covers the network fee, so the buyer only needs the USDC
-      //    itself, no SOL.
-      const buildRes = await paymentsRequest.post(
-        "/webthree/build-payment-transaction",
-        { intentId, walletAddress, paymentMethod: "USDC" },
-      );
-      const { orderId, transaction: serializedTransaction } = buildRes.data;
-
-      // 4. Deserialize and have the buyer's wallet add its signature. The
-      //    fee payer already signed server-side — this must only ADD a
-      //    signature, never signAndSend, or the message changes and both
-      //    the fee payer's signature and ivanaserver's expected-message
-      //    check invalidate.
-      const transaction = Transaction.from(
-        Buffer.from(serializedTransaction, "base64"),
-      );
-      const signedTransaction = await provider.signTransaction(transaction);
-      const signedTransactionBase64 = Buffer.from(
-        signedTransaction.serialize({
-          requireAllSignatures: false,
-          verifySignatures: false,
-        }),
-      ).toString("base64");
-
-      // 5. Submit the fully-signed transaction. ivanaserver broadcasts it,
-      //    confirms on-chain, and marks the intent "completed" itself.
-      const submitRes = await paymentsRequest.post(
-        "/webthree/submit-payment-transaction",
-        { orderId, signedTransaction: signedTransactionBase64 },
-      );
-      if (!submitRes.data?.success) {
-        throw new Error(
-          submitRes.data?.message || "Payment could not be submitted.",
-        );
-      }
-
-      // ivanaserver broadcasts the transaction in this step, so the
-      // on-chain signature is only known once submit resolves.
-      setTxSignature(submitRes.data?.signature ?? null);
-
-      // 6. Only now does Cradle's backend credit reward points — and it
-      //    independently re-checks the intent's status with ivanaserver
-      //    rather than trusting this client's word that step 5 succeeded.
-      //    Nothing is bought or transferred on-chain beyond the USDC
-      //    payment itself; there is no $HBX involved at any point.
-      const confirmRes = await apiRequest.post("/hbx/buy/confirm", {
-        intentId,
-        walletAddress,
-      });
+      setTxSignature(result.signature);
 
       updateUser({
         ...currentUser,
-        rewardPoints: confirmRes.data.rewardBalance,
+        rewardPoints: result.rewardBalance,
       });
 
       setShowBuyModal(false);
