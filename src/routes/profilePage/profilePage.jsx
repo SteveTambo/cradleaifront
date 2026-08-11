@@ -297,15 +297,6 @@ function ProfilePage() {
       // step-by-step breakdown.
       const result = await buyHbxTokens({ usdcAmount, walletAddress, walletId });
 
-      if (result.status === HBX_PURCHASE_STATUS.INELIGIBLE) {
-        showToast(
-          "This wallet is not eligible to complete this purchase.",
-          "error",
-        );
-        setIsBuyingRewards(false);
-        return;
-      }
-
       if (result.status === HBX_PURCHASE_STATUS.WALLET_ERROR) {
         if (result.reason === "wallet_account_mismatch") {
           showToast(
@@ -331,13 +322,33 @@ function ProfilePage() {
       setShowBuyModal(false);
       setShowSuccessModal(true);
     } catch (err) {
-      console.log(err);
-      showToast(
+      console.error("Token purchase failed:", err);
+
+      const rawMessage =
         err?.response?.data?.message ||
-          err?.message ||
-          "Unable to complete token purchase.",
-        "error",
-      );
+        err?.response?.data?.error?.message ||
+        err?.response?.data?.error ||
+        err?.message ||
+        "";
+
+      const message = String(rawMessage);
+
+      if (/no (USDC|HBX|USDT) token account|no (USDC|HBX|USDT) account|token account/i.test(message)) {
+        showToast(
+          "Your wallet does not have a USDC account. Create a USDC token account and try again.",
+          "error",
+        );
+      } else if (/insufficient (USDC|HBX|USDT) balance|wallet holds|insufficient funds/i.test(message)) {
+        showToast(
+          message || "You do not have enough USDC to complete this payment.",
+          "error",
+        );
+      } else {
+        showToast(
+          message || "Unable to complete token purchase. Please try again.",
+          "error",
+        );
+      }
     } finally {
       setIsBuyingRewards(false);
     }
