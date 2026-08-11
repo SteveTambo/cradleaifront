@@ -3,7 +3,7 @@ import Slider from "../../components/slider/Slider";
 import Map from "../../components/map/Map";
 import { useNavigate, useLoaderData } from "react-router-dom";
 import DOMPurify from "dompurify";
-import { useContext, useState } from "react";
+import { useContext, useState, useEffect } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import apiRequest from "../../lib/apiRequest";
 import { useToastStore } from "../../lib/toastStore";
@@ -37,6 +37,48 @@ function SinglePage() {
 
   const { currentUser, updateUser } = useContext(AuthContext);
   const showToast = useToastStore((state) => state.showToast);
+
+  const [showMenu, setShowMenu] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
+
+  useEffect(() => {
+    if (!showMenu) return;
+    const closeMenu = () => setShowMenu(false);
+    document.addEventListener("click", closeMenu);
+    return () => document.removeEventListener("click", closeMenu);
+  }, [showMenu]);
+
+  const handleReportClick = () => {
+    setShowMenu(false);
+    setShowReportModal(true);
+  };
+
+  const handleReportSubmit = async (e) => {
+    e.preventDefault();
+    if (!reportReason.trim()) {
+      showToast("Please enter a reason for the report.", "error");
+      return;
+    }
+    setIsSubmittingReport(true);
+    try {
+      await apiRequest.post("/reports", {
+        targetType: "POST",
+        targetId: post.id,
+        reason: reportReason,
+      });
+      showToast("Report submitted successfully!");
+      setShowReportModal(false);
+      setReportReason("");
+      navigate("/");
+    } catch (err) {
+      console.log(err);
+      showToast(err.response?.data?.message || "Failed to submit report.", "error");
+    } finally {
+      setIsSubmittingReport(false);
+    }
+  };
 
   console.log(post);
   console.log(currentUser);
@@ -181,6 +223,25 @@ function SinglePage() {
                 <img src={post.user.avatar} alt="" />
                 <span>{post.user.username}</span>
               </div> */}
+              {currentUser && post.userId !== currentUser.id && (
+                <div className="menuContainer">
+                  <button
+                    className="menuTrigger"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowMenu((prev) => !prev);
+                    }}
+                    aria-label="Options"
+                  >
+                    ⋮
+                  </button>
+                  {showMenu && (
+                    <div className="menuDropdown">
+                      <button onClick={handleReportClick}>Report Listing</button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
             <div
               className="bottom"
@@ -292,6 +353,41 @@ function SinglePage() {
           )}
         </div>
       </div>
+
+      {showReportModal && (
+        <div className="modalOverlay" onClick={() => setShowReportModal(false)}>
+          <div className="modalContent" onClick={(e) => e.stopPropagation()}>
+            <h3>Report Listing</h3>
+            <p>Please help us understand what is wrong with this listing. Provide a clear reason:</p>
+            <form onSubmit={handleReportSubmit}>
+              <textarea
+                value={reportReason}
+                onChange={(e) => setReportReason(e.target.value)}
+                placeholder="Reason for reporting (e.g. spam, fake listing, inappropriate content)..."
+                disabled={isSubmittingReport}
+                required
+              />
+              <div className="modalButtons">
+                <button
+                  type="button"
+                  className="cancelBtn"
+                  onClick={() => setShowReportModal(false)}
+                  disabled={isSubmittingReport}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="submitBtn"
+                  disabled={isSubmittingReport}
+                >
+                  {isSubmittingReport ? "Submitting..." : "Submit Report"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

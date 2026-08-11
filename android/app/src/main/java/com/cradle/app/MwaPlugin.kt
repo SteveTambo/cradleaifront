@@ -95,7 +95,7 @@ class MwaPlugin : Plugin() {
         val existing = walletAdapter
         val adapter = existing ?: MobileWalletAdapter(
             connectionIdentity = ConnectionIdentity(
-                identityUri = Uri.parse("https://cradle.app"),
+                identityUri = Uri.parse("https://cradletechafrica.app"),
                 iconUri = Uri.parse("favicon.ico"),
                 identityName = "Cradle",
             ),
@@ -181,21 +181,21 @@ class MwaPlugin : Plugin() {
                 if (!token.isNullOrEmpty()) {
                     try {
                         reauthorize(
-                            identityUri = Uri.parse("https://cradle.app"),
+                            identityUri = Uri.parse("https://cradletechafrica.app"),
                             iconUri = Uri.parse("favicon.ico"),
                             identityName = "Cradle",
                             authToken = token,
                         )
                     } catch (e: Exception) {
                         authorize(
-                            identityUri = Uri.parse("https://cradle.app"),
+                            identityUri = Uri.parse("https://cradletechafrica.app"),
                             iconUri = Uri.parse("favicon.ico"),
                             identityName = "Cradle",
                         )
                     }
                 } else {
                     authorize(
-                        identityUri = Uri.parse("https://cradle.app"),
+                        identityUri = Uri.parse("https://cradletechafrica.app"),
                         iconUri = Uri.parse("favicon.ico"),
                         identityName = "Cradle",
                     )
