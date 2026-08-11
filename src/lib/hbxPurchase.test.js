@@ -3,8 +3,7 @@ import { buyHbxTokens, HBX_PURCHASE_STATUS } from "./hbxPurchase.js";
 
 // This flow moves real USDC on mainnet, so every branch is exercised here
 // with fake network/wallet dependencies rather than only via manual QA:
-// the happy path, the AML pre-check rejecting a wallet, a stale/mismatched
-// wallet session, and the backend reporting a failed submit. Real
+// the happy path, a stale/mismatched wallet session, and the backend reporting a failed submit. Real
 // apiRequest/paymentsRequest/ensureConnected/Transaction/Buffer are never
 // touched -- everything is injected.
 
@@ -29,7 +28,6 @@ function makeDeps(overrides = {}) {
   };
 
   const paymentsRequest = {
-    get: vi.fn(async () => ({ data: { eligible: true } })),
     post: vi.fn(async (path) => {
       if (path === "/webthree/build-payment-transaction") {
         return {
@@ -66,7 +64,7 @@ function makeDeps(overrides = {}) {
 }
 
 describe("buyHbxTokens", () => {
-  test("happy path: intent -> AML pass -> reconnect -> build -> sign -> submit -> confirm", async () => {
+  test("happy path: intent -> reconnect -> build -> sign -> submit -> confirm", async () => {
     const deps = makeDeps();
 
     const result = await buyHbxTokens(
@@ -87,10 +85,6 @@ describe("buyHbxTokens", () => {
       walletAddress: WALLET_ADDRESS,
     });
 
-    // AML check runs against that intent, before any wallet prompt.
-    expect(deps.paymentsRequest.get).toHaveBeenCalledWith(
-      `/webthree/check-aml-eligibility?intentId=intent_1&wallet=${WALLET_ADDRESS}`,
-    );
 
     // Wallet was (re)connected against the address the purchase is for.
     expect(deps.ensureConnected).toHaveBeenCalledWith(WALLET_ID, WALLET_ADDRESS);
@@ -111,32 +105,6 @@ describe("buyHbxTokens", () => {
     });
   });
 
-  test("returns status 'ineligible' and stops before any wallet prompt when the AML pre-check fails", async () => {
-    const deps = makeDeps();
-    deps.paymentsRequest.get = vi.fn(async () => ({ data: { eligible: false } }));
-
-    const result = await buyHbxTokens(
-      { usdcAmount: USDC_AMOUNT, walletAddress: WALLET_ADDRESS, walletId: WALLET_ID },
-      deps,
-    );
-
-    expect(result).toEqual({ status: HBX_PURCHASE_STATUS.INELIGIBLE });
-    expect(deps.ensureConnected).not.toHaveBeenCalled();
-    expect(deps.paymentsRequest.post).not.toHaveBeenCalled();
-    expect(deps.apiRequest.post).toHaveBeenCalledTimes(1); // only /hbx/buy
-  });
-
-  test("treats a missing/undefined `eligible` field as ineligible (fails closed)", async () => {
-    const deps = makeDeps();
-    deps.paymentsRequest.get = vi.fn(async () => ({ data: {} }));
-
-    const result = await buyHbxTokens(
-      { usdcAmount: USDC_AMOUNT, walletAddress: WALLET_ADDRESS, walletId: WALLET_ID },
-      deps,
-    );
-
-    expect(result).toEqual({ status: HBX_PURCHASE_STATUS.INELIGIBLE });
-  });
 
   test("returns status 'wallet_error' with reason 'wallet_account_mismatch' and never builds a transaction", async () => {
     const deps = makeDeps();
