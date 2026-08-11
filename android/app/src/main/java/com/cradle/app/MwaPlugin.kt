@@ -10,6 +10,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.solana.mobilewalletadapter.clientlib.ActivityResultSender
 import com.solana.mobilewalletadapter.clientlib.ConnectionIdentity
 import com.solana.mobilewalletadapter.clientlib.MobileWalletAdapter
+import com.solana.mobilewalletadapter.clientlib.RpcCluster
 import com.solana.mobilewalletadapter.clientlib.TransactionResult
 // successPayload is a top-level Kotlin extension property (see the
 // library's DataModels.kt), not a member of TransactionResult — it has to
@@ -112,7 +113,18 @@ class MwaPlugin : Plugin() {
         val adapter = adapter(call.getString("authToken"))
 
         CoroutineScope(Dispatchers.Main).launch {
-            val result = adapter.connect(activityResultSender)
+            // Using transact { authorize(...) } directly (rather than the
+            // adapter.connect() convenience wrapper) so the target cluster is
+            // explicit here rather than left to whatever that wrapper defaults
+            // to.
+            val result = adapter.transact(activityResultSender) {
+                authorize(
+                    identityUri = Uri.parse("https://cradletechafrica.app"),
+                    iconUri = Uri.parse("favicon.ico"),
+                    identityName = "Cradle",
+                    rpcCluster = RpcCluster.MainnetBeta,
+                )
+            }
             when (result) {
                 is TransactionResult.Success -> {
                     val account = result.authResult.accounts.firstOrNull()
@@ -174,6 +186,14 @@ class MwaPlugin : Plugin() {
             // here must only ADD this wallet's signature, never submit.
             val result = adapter.transact(activityResultSender) {
                 val token = adapter.authToken
+                // rpcCluster must be passed explicitly on every authorize
+                // call (reauthorize doesn't take one — it reuses whatever
+                // cluster the original authToken was issued for). Left unset
+                // on authorize, the client library defaults to a non-mainnet
+                // cluster, which caused wallet apps to authorize against
+                // testnet/devnet regardless of the RPC endpoint the JS side
+                // reads from (VITE_SOLANA_RPC / Helius) — those are
+                // unrelated settings.
                 if (!token.isNullOrEmpty()) {
                     try {
                         reauthorize(
@@ -187,6 +207,7 @@ class MwaPlugin : Plugin() {
                             identityUri = Uri.parse("https://cradletechafrica.app"),
                             iconUri = Uri.parse("favicon.ico"),
                             identityName = "Cradle",
+                            rpcCluster = RpcCluster.MainnetBeta,
                         )
                     }
                 } else {
@@ -194,6 +215,7 @@ class MwaPlugin : Plugin() {
                         identityUri = Uri.parse("https://cradletechafrica.app"),
                         iconUri = Uri.parse("favicon.ico"),
                         identityName = "Cradle",
+                        rpcCluster = RpcCluster.MainnetBeta,
                     )
                 }
 
