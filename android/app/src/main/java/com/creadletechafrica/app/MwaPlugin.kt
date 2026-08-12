@@ -152,7 +152,7 @@ class MwaPlugin : Plugin() {
                 // happening when this pointed at cradletechafrica.app --
                 // a domain nothing in this project actually serves.
                 identityUri = Uri.parse("https://cradlebeta.habixgroup.top"),
-                iconUri = Uri.parse("favicon.ico"),
+                iconUri = Uri.parse("https://cradlebeta.habixgroup.top/favicon.ico"),
                 identityName = "Cradle",
             ),
         ).also {
