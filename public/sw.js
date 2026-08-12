@@ -9,9 +9,6 @@
 const CACHE_VERSION = "v1";
 const CACHE_NAME = `cradle-cache-${CACHE_VERSION}`;
 
-// Stable (non-hashed) files that exist today under /public — safe to
-// precache by exact path. The SPA shell itself ("/") is included so a
-// fully offline first paint is possible after one successful visit.
 const APP_SHELL = [
   "/",
   "/manifest.json",
@@ -62,7 +59,10 @@ self.addEventListener("fetch", (event) => {
   // Listings, prices, auth state, reward balances — none of this should
   // ever be served from a stale cache. Explicitly bypass the API/auth
   // surface regardless of what caching strategy the rest of this file uses.
-  if (isSameOrigin && (url.pathname.startsWith("/api") || url.pathname.startsWith("/auth"))) {
+  if (
+    isSameOrigin &&
+    (url.pathname.startsWith("/api") || url.pathname.startsWith("/auth"))
+  ) {
     return;
   }
 
@@ -78,9 +78,10 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
           return response;
         })
-        .catch(
-          () =>
-            caches.match(request).then(
+        .catch(() =>
+          caches
+            .match(request)
+            .then(
               (cached) =>
                 cached || caches.match("/") || caches.match("/offline.html"),
             ),
