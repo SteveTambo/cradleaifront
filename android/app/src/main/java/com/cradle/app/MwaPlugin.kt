@@ -1,4 +1,4 @@
-package com.cradle.app
+package com.creadletechafrica.app
 
 import android.net.Uri
 import android.util.Base64

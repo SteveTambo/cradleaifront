@@ -21,7 +21,7 @@ Your Cradle PWA is **fully configured for Solana Android dapp store deployment**
 
 ### Code & Configuration ✅
 
-- [x] **App ID:** `com.cradle.app` (configured in build.gradle)
+- [x] **App ID:** `com.creadletechafrica.app` (configured in build.gradle)
 - [x] **App Name:** Cradle (in capacitor.config.ts)
 - [x] **Android MWA Plugin:** ✅ Properly implemented (MwaPlugin.kt)
 - [x] **Wallet Detection:** ✅ Mobile Wallet provider configured
@@ -206,7 +206,7 @@ Current: **versionCode=1, versionName="1.0"**
 For dapp store:
 ```gradle
 defaultConfig {
-    applicationId "com.cradle.app"
+    applicationId "com.creadletechafrica.app"
     minSdkVersion 26  // Android 8.0+
     targetSdkVersion 34  // Android 14
     versionCode 2  // Increment each build

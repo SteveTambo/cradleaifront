@@ -64,7 +64,7 @@ function makeDeps(overrides = {}) {
 }
 
 describe("buyHbxTokens", () => {
-  test("happy path: intent -> reconnect -> build -> sign -> submit -> confirm", async () => {
+  test("happy path: reconnect -> intent -> build -> sign -> submit -> confirm", async () => {
     const deps = makeDeps();
 
     const result = await buyHbxTokens(
@@ -78,17 +78,18 @@ describe("buyHbxTokens", () => {
       rewardBalance: 125,
     });
 
-    // Payment intent created with the right amount/address before anything
-    // else happens.
+    // The wallet must be reconnected before starting any remote payment
+    // request. This is important when Android resumes from Phantom.
+    expect(deps.ensureConnected).toHaveBeenCalledWith(WALLET_ID, WALLET_ADDRESS);
+
+    // Payment intent is then created with the right amount/address.
     expect(deps.apiRequest.post).toHaveBeenNthCalledWith(1, "/hbx/buy", {
       usdcAmount: USDC_AMOUNT,
       walletAddress: WALLET_ADDRESS,
     });
-
-
-    // Wallet was (re)connected against the address the purchase is for.
-    expect(deps.ensureConnected).toHaveBeenCalledWith(WALLET_ID, WALLET_ADDRESS);
-
+    expect(deps.ensureConnected.mock.invocationCallOrder[0]).toBeLessThan(
+      deps.apiRequest.post.mock.invocationCallOrder[0],
+    );
     // The wallet signs -- never signAndSend -- and only afterwards is the
     // signed tx submitted for broadcast.
     expect(deps.signTransaction).toHaveBeenCalledOnce();
@@ -121,6 +122,7 @@ describe("buyHbxTokens", () => {
       status: HBX_PURCHASE_STATUS.WALLET_ERROR,
       reason: "wallet_account_mismatch",
     });
+    expect(deps.apiRequest.post).not.toHaveBeenCalled();
     expect(deps.paymentsRequest.post).not.toHaveBeenCalled();
   });
 
@@ -137,6 +139,7 @@ describe("buyHbxTokens", () => {
 
     expect(result.status).toBe(HBX_PURCHASE_STATUS.WALLET_ERROR);
     expect(result.reason).toBe("wallet_not_installed");
+    expect(deps.apiRequest.post).not.toHaveBeenCalled();
   });
 
   test("throws when the backend reports the submit as unsuccessful, and never calls confirm", async () => {
