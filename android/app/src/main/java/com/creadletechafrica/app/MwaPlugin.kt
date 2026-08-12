@@ -1,5 +1,7 @@
 package com.creadletechafrica.app
 
+import android.content.Context
+import android.content.SharedPreferences
 import android.net.Uri
 import android.util.Base64
 import com.getcapacitor.JSObject
@@ -21,6 +23,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 private const val BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+private const val PREF_AUTH_TOKEN = "auth_token"
+private const val PREF_CLUSTER = "auth_token_cluster"
+private const val CLUSTER_MAINNET = "mainnet-beta"
 
 // Solana public keys need to cross to JS as base58 (the standard Solana
 // address format). Implemented locally rather than pulled in as a
@@ -68,10 +73,27 @@ private fun base58Encode(input: ByteArray): String {
  *
  * One MobileWalletAdapter instance is kept per plugin lifetime so a
  * successful mainnet authToken can be reused for signing within a
- * single app session. The JS side may persist a token for reconnects, but
- * connect() deliberately ignores it and establishes a fresh mainnet
- * authorization so an old testnet/devnet token can never select the wrong
- * cluster.
+ * single app session. That in-memory instance doesn't survive the process
+ * being killed, though — which Android does readily to a backgrounded app
+ * while the user is over in the wallet app approving something — so every
+ * fresh process previously had to run a full authorize() and show the
+ * wallet's approval screen again, even for a wallet the user had already
+ * approved minutes earlier. That's what made "Buy Tokens" ask to connect
+ * again despite the navbar still showing a connected address (the navbar's
+ * "connected" state is just localStorage — see Navbar.jsx — it doesn't
+ * know whether a live MWA session actually exists in this process).
+ *
+ * To fix that, a successful authToken is now also persisted in
+ * SharedPreferences (native-side only, never exposed to JS), tagged with
+ * the cluster it was issued for. On the next connect(), that token is
+ * tried via MWA's lightweight reauthorize path (skips the approval screen)
+ * before ever falling back to a full authorize. This is the pattern
+ * Solana Mobile's own docs recommend. It's deliberately NOT the same thing
+ * the old comment here warned against: that was about blindly trusting a
+ * JS-persisted token that could be for the wrong cluster (devnet/testnet).
+ * This one is scoped to a single constant (Mainnet), stored only natively,
+ * and always has a full-authorize fallback if the wallet rejects it (e.g.
+ * the user disconnected from the wallet app's side, or reinstalled it).
  */
 @CapacitorPlugin(name = "Mwa")
 class MwaPlugin : Plugin() {
@@ -88,11 +110,35 @@ class MwaPlugin : Plugin() {
     // avoids that crash.
     private lateinit var activityResultSender: ActivityResultSender
 
+    private val prefs: SharedPreferences
+        get() = activity.getSharedPreferences("cradle_mwa", Context.MODE_PRIVATE)
+
+    private fun loadPersistedAuthToken(): String? {
+        if (prefs.getString(PREF_CLUSTER, null) != CLUSTER_MAINNET) return null
+        return prefs.getString(PREF_AUTH_TOKEN, null)
+    }
+
+    private fun persistAuthToken(authToken: String?) {
+        if (authToken == null) {
+            prefs.edit().remove(PREF_AUTH_TOKEN).remove(PREF_CLUSTER).apply()
+        } else {
+            prefs.edit()
+                .putString(PREF_AUTH_TOKEN, authToken)
+                .putString(PREF_CLUSTER, CLUSTER_MAINNET)
+                .apply()
+        }
+    }
+
     override fun load() {
         super.load()
         activityResultSender = ActivityResultSender(activity)
     }
 
+    // Reuses the plugin-lifetime adapter instance if one already exists in
+    // this process. A brand-new instance is seeded with whatever mainnet
+    // authToken was last persisted (see connect()) so that signTransaction()
+    // also benefits from silent reauthorization if it's ever the first MWA
+    // call of a fresh process -- not just connect().
     private fun adapter(): MobileWalletAdapter {
         val existing = walletAdapter
         val adapter = existing ?: MobileWalletAdapter(
@@ -116,6 +162,7 @@ class MwaPlugin : Plugin() {
             // already received a Devnet request. Set the library's actual
             // network selector before every transaction is started.
             it.blockchain = Solana.Mainnet
+            it.authToken = loadPersistedAuthToken()
             walletAdapter = it
         }
         return adapter
@@ -123,50 +170,71 @@ class MwaPlugin : Plugin() {
 
     @PluginMethod
     fun connect(call: PluginCall) {
-        // Do not restore JavaScript-persisted tokens. They are network-bound
-        // and an old Devnet/Testnet token can never become a Mainnet token.
         val adapter = adapter()
-        adapter.authToken = null
+        // connect(sender) is the MWA API intended for a connection-only flow.
+        // It returns the library-owned TransactionResult; do not construct a
+        // TransactionResult.Failure ourselves.
+        val persistedToken = adapter.authToken
 
         CoroutineScope(Dispatchers.Main).launch {
-            // transact() authorizes using adapter.blockchain. It is explicitly
-            // Solana.Mainnet in adapter(), before this authorization begins.
-            //
-            // transact() is only guaranteed to return TransactionResult.NoWalletFound
-            // for the "clean" no-wallet-installed case. In practice (especially on
-            // emulators with no wallet app registered for the solana-wallet:// scheme)
-            // it can instead throw before producing any TransactionResult. Left
-            // unguarded, an exception here escapes this Dispatchers.Main coroutine
-            // uncaught and crashes the app rather than surfacing as a JS rejection.
             val result = try {
-                adapter.transact(activityResultSender) {}
+                adapter.connect(activityResultSender)
             } catch (e: Exception) {
                 call.reject(
-                    e.message ?: "No Solana wallet app (Phantom, Solflare, etc.) was found on this device.",
+                    e.message
+                        ?: "No Solana wallet app (Phantom, Solflare, etc.) was found on this device.",
                     "MWA_EXCEPTION",
                 )
                 return@launch
             }
-            when (result) {
-                is TransactionResult.Success -> {
-                    val account = result.authResult.accounts.firstOrNull()
-                    if (account == null) {
-                        call.reject("Wallet returned no account")
-                        return@launch
-                    }
-                    val ret = JSObject()
-                    ret.put("publicKey", base58Encode(account.publicKey))
-                    ret.put("authToken", result.authResult.authToken)
-                    call.resolve(ret)
+
+            if (result is TransactionResult.Failure && persistedToken != null) {
+                // A persisted auth token may have been revoked by the wallet.
+                // Clear it and retry with a fresh connection. The Failure is
+                // produced by MWA itself and is only pattern-matched here.
+                persistAuthToken(null)
+                adapter.authToken = null
+
+                val retryResult = try {
+                    adapter.connect(activityResultSender)
+                } catch (e: Exception) {
+                    call.reject(
+                        e.message
+                            ?: "No Solana wallet app (Phantom, Solflare, etc.) was found on this device.",
+                        "MWA_EXCEPTION",
+                    )
+                    return@launch
                 }
-                is TransactionResult.NoWalletFound -> call.reject(
-                    "No Solana wallet app (Phantom, Solflare, etc.) was found on this device.",
-                    "NO_WALLET_FOUND",
-                )
-                is TransactionResult.Failure -> call.reject(
-                    result.e.message ?: "Wallet connection failed",
-                )
+
+                resolveConnectResult(call, retryResult)
+                return@launch
             }
+
+            resolveConnectResult(call, result)
+        }
+    }
+
+    private fun resolveConnectResult(call: PluginCall, result: TransactionResult<Unit>) {
+        when (result) {
+            is TransactionResult.Success -> {
+                val account = result.authResult.accounts.firstOrNull()
+                if (account == null) {
+                    call.reject("Wallet returned no account")
+                    return
+                }
+                persistAuthToken(result.authResult.authToken)
+                val ret = JSObject()
+                ret.put("publicKey", base58Encode(account.publicKey))
+                ret.put("authToken", result.authResult.authToken)
+                call.resolve(ret)
+            }
+            is TransactionResult.NoWalletFound -> call.reject(
+                "No Solana wallet app (Phantom, Solflare, etc.) was found on this device.",
+                "NO_WALLET_FOUND",
+            )
+            is TransactionResult.Failure -> call.reject(
+                result.e.message ?: "Wallet connection failed",
+            )
         }
     }
 
@@ -181,7 +249,11 @@ class MwaPlugin : Plugin() {
         // the next connect() will authorize again if needed.
         // Keep the Capacitor disconnect method so the JS bridge can clear its
         // local wallet state without trying to call a non-existent MWA API.
+        // Also clear the persisted token (see connect()) -- otherwise a
+        // user who explicitly disconnects would find the very next
+        // connect() silently reauthorizing the wallet they just disconnected.
         walletAdapter = null
+        persistAuthToken(null)
         call.resolve()
     }
 
@@ -223,6 +295,11 @@ class MwaPlugin : Plugin() {
                         call.reject("Wallet returned no signed transaction")
                         return@launch
                     }
+                    // The wallet may rotate the authToken as part of the
+                    // reauthorize this transact() call performed; keep the
+                    // persisted copy in sync so the next cold-start connect()
+                    // reauthorizes with a token the wallet still recognizes.
+                    persistAuthToken(adapter.authToken)
                     val ret = JSObject()
                     ret.put("signedTransaction", Base64.encodeToString(signed, Base64.NO_WRAP))
                     ret.put("authToken", adapter.authToken)

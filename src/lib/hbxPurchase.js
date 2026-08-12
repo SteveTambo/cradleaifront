@@ -41,7 +41,15 @@ export const HBX_PURCHASE_STATUS = {
 // responds with `error.details.code === "BLOCKHASH_EXPIRED"` (a 400)
 // rather than the generic broadcast-failure 500, so it can be told apart
 // from a real on-chain rejection and retried automatically here.
-const MAX_BLOCKHASH_RETRIES = 1;
+//
+// Two retries (three attempts total) rather than one: on Android, the
+// first attempt after a fresh app process also pays for MWA
+// (re)authorization on top of the sign approval (see mwaBridge.js /
+// MwaPlugin.kt), which can by itself eat a meaningful chunk of the ~60-90s
+// window. One retry wasn't always enough margin for that case; by the
+// second attempt the wallet session is already warm, so it isn't paying
+// that cost again.
+const MAX_BLOCKHASH_RETRIES = 2;
 
 function isBlockhashExpiredError(error) {
   return error?.response?.data?.error?.details?.code === "BLOCKHASH_EXPIRED";
@@ -63,7 +71,7 @@ function isBlockhashExpiredError(error) {
  * >}
  */
 export async function buyHbxTokens(
-  { usdcAmount, walletAddress, walletId },
+  { usdcAmount, walletAddress, walletId, onRetry = () => {} },
   deps = defaultDeps,
 ) {
   const { apiRequest, paymentsRequest, ensureConnected, Transaction, Buffer } =
@@ -142,6 +150,12 @@ export async function buyHbxTokens(
       break;
     } catch (error) {
       if (isBlockhashExpiredError(error) && attempt < MAX_BLOCKHASH_RETRIES) {
+        // The buyer already left the app once to approve, and is about to
+        // be sent back to the wallet app a second time for the same
+        // purchase -- without this, that looks indistinguishable from a
+        // bug (see profilePage.jsx, which turns this into a toast before
+        // the wallet reopens).
+        onRetry({ attempt: attempt + 1 });
         continue;
       }
       throw error;
