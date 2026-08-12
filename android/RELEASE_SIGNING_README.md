@@ -62,7 +62,7 @@ npx dapp-store \
   --whats-new "Initial release"
 ```
 
-`--keypair` needs a Solana CLI keypair (`solana-keygen new -o publisher-keypair.json` if you don't have one) funded with a small amount of SOL — it signs the on-chain release transaction. The portal reads the package name (`com.cradle.app`) from the APK and matches it to the app you created in step 1, so you don't pass an app ID.
+`--keypair` needs a Solana CLI keypair (`solana-keygen new -o publisher-keypair.json` if you don't have one) funded with a small amount of SOL — it signs the on-chain release transaction. The portal reads the package name (`com.creadletechafrica.app`) from the APK and matches it to the app you created in step 1, so you don't pass an app ID.
 
 ## Before you submit — checklist
 

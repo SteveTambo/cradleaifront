@@ -1,9 +1,11 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
-      "package_name": "com.cradle.app",
+      "package_name": "com.creadletechafrica.app",
       "sha256_cert_fingerprints": [
         "18:1F:7F:1A:2A:D9:A0:55:CD:E0:63:97:64:0A:B3:28:CE:C7:F9:7F:6F:BC:F2:4C:0A:DB:91:15:04:50:20:2B"
       ]

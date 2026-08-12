@@ -1,4 +1,4 @@
-package com.cradle.app;
+package com.creadletechafrica.app;
 
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
