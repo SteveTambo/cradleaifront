@@ -295,7 +295,20 @@ function ProfilePage() {
       // submit / confirm sequence lives in hbxPurchase.js so it can be unit
       // tested independently of this component — see that file for the
       // step-by-step breakdown.
-      const result = await buyHbxTokens({ usdcAmount, walletAddress, walletId });
+      const result = await buyHbxTokens({
+        usdcAmount,
+        walletAddress,
+        walletId,
+        // The approval took too long and its blockhash expired, so
+        // hbxPurchase.js is about to send the buyer back to the wallet app
+        // to approve again for a fresh transaction -- tell them why before
+        // that happens instead of letting the wallet reopen unexplained.
+        onRetry: () =>
+          showToast(
+            "That approval took too long. Please approve again in your wallet.",
+            "info",
+          ),
+      });
 
       if (result.status === HBX_PURCHASE_STATUS.WALLET_ERROR) {
         if (result.reason === "wallet_account_mismatch") {

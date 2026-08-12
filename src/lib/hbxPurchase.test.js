@@ -265,6 +265,69 @@ describe("buyHbxTokens", () => {
     });
   });
 
+  test("retries a second time (three attempts total) when BLOCKHASH_EXPIRED persists, calling onRetry before each retry", async () => {
+    const deps = makeDeps();
+    let submitAttempts = 0;
+    let intentAttempts = 0;
+
+    deps.apiRequest.post = vi.fn(async (path) => {
+      if (path === "/hbx/buy") {
+        intentAttempts += 1;
+        return { data: { intentId: `intent_${intentAttempts}` } };
+      }
+      if (path === "/hbx/buy/confirm") {
+        return { data: { rewardBalance: 125 } };
+      }
+      throw new Error(`unexpected apiRequest.post(${path})`);
+    });
+
+    deps.paymentsRequest.post = vi.fn(async (path) => {
+      if (path === "/webthree/build-payment-transaction") {
+        return {
+          data: {
+            orderId: `order_${intentAttempts}`,
+            transaction: "c2VyaWFsaXplZA==",
+          },
+        };
+      }
+      if (path === "/webthree/submit-payment-transaction") {
+        submitAttempts += 1;
+        if (submitAttempts < 3) {
+          const error = new Error("Request failed with status code 400");
+          error.response = {
+            status: 400,
+            data: { error: { details: { code: "BLOCKHASH_EXPIRED" } } },
+          };
+          throw error;
+        }
+        return { data: { success: true, signature: "sig_after_retries" } };
+      }
+      throw new Error(`unexpected paymentsRequest.post(${path})`);
+    });
+
+    const onRetry = vi.fn();
+    const result = await buyHbxTokens(
+      {
+        usdcAmount: USDC_AMOUNT,
+        walletAddress: WALLET_ADDRESS,
+        walletId: WALLET_ID,
+        onRetry,
+      },
+      deps,
+    );
+
+    expect(result).toEqual({
+      status: HBX_PURCHASE_STATUS.SUCCESS,
+      signature: "sig_after_retries",
+      rewardBalance: 125,
+    });
+    expect(deps.ensureConnected).toHaveBeenCalledTimes(1);
+    expect(intentAttempts).toBe(3);
+    expect(onRetry).toHaveBeenCalledTimes(2);
+    expect(onRetry).toHaveBeenNthCalledWith(1, { attempt: 1 });
+    expect(onRetry).toHaveBeenNthCalledWith(2, { attempt: 2 });
+  });
+
   test("does not retry, and propagates the error, when submit fails for a reason other than BLOCKHASH_EXPIRED", async () => {
     const deps = makeDeps();
     deps.paymentsRequest.post = vi.fn(async (path) => {
