@@ -201,6 +201,99 @@ describe("buyHbxTokens", () => {
     expect(deps.paymentsRequest.post).not.toHaveBeenCalled();
   });
 
+  test("retries once, with a fresh intent/build/sign, when submit reports BLOCKHASH_EXPIRED", async () => {
+    const deps = makeDeps();
+    let submitAttempts = 0;
+    let intentAttempts = 0;
+
+    deps.apiRequest.post = vi.fn(async (path) => {
+      if (path === "/hbx/buy") {
+        intentAttempts += 1;
+        return { data: { intentId: `intent_${intentAttempts}` } };
+      }
+      if (path === "/hbx/buy/confirm") {
+        return { data: { rewardBalance: 125 } };
+      }
+      throw new Error(`unexpected apiRequest.post(${path})`);
+    });
+
+    deps.paymentsRequest.post = vi.fn(async (path) => {
+      if (path === "/webthree/build-payment-transaction") {
+        return {
+          data: {
+            orderId: `order_${intentAttempts}`,
+            transaction: "c2VyaWFsaXplZA==",
+          },
+        };
+      }
+      if (path === "/webthree/submit-payment-transaction") {
+        submitAttempts += 1;
+        if (submitAttempts === 1) {
+          const error = new Error("Request failed with status code 400");
+          error.response = {
+            status: 400,
+            data: { error: { details: { code: "BLOCKHASH_EXPIRED" } } },
+          };
+          throw error;
+        }
+        return { data: { success: true, signature: "sig_after_retry" } };
+      }
+      throw new Error(`unexpected paymentsRequest.post(${path})`);
+    });
+
+    const result = await buyHbxTokens(
+      { usdcAmount: USDC_AMOUNT, walletAddress: WALLET_ADDRESS, walletId: WALLET_ID },
+      deps,
+    );
+
+    expect(result).toEqual({
+      status: HBX_PURCHASE_STATUS.SUCCESS,
+      signature: "sig_after_retry",
+      rewardBalance: 125,
+    });
+    // Wallet only reconnects once -- the retry is a fresh intent/build/sign,
+    // not a fresh wallet session.
+    expect(deps.ensureConnected).toHaveBeenCalledTimes(1);
+    // A fresh intent (and therefore a second wallet approval) was needed --
+    // the stale blockhash's intent can't be reused.
+    expect(intentAttempts).toBe(2);
+    expect(deps.signTransaction).toHaveBeenCalledTimes(2);
+    // Confirm only fires once, against the intent that actually succeeded.
+    expect(deps.apiRequest.post).toHaveBeenCalledWith("/hbx/buy/confirm", {
+      intentId: "intent_2",
+      walletAddress: WALLET_ADDRESS,
+    });
+  });
+
+  test("does not retry, and propagates the error, when submit fails for a reason other than BLOCKHASH_EXPIRED", async () => {
+    const deps = makeDeps();
+    deps.paymentsRequest.post = vi.fn(async (path) => {
+      if (path === "/webthree/build-payment-transaction") {
+        return {
+          data: { orderId: "order_1", transaction: "c2VyaWFsaXplZA==" },
+        };
+      }
+      if (path === "/webthree/submit-payment-transaction") {
+        const error = new Error("Request failed with status code 400");
+        error.response = {
+          status: 400,
+          data: { error: { details: { code: "WALLET_BLOCKED" } } },
+        };
+        throw error;
+      }
+      throw new Error(`unexpected paymentsRequest.post(${path})`);
+    });
+
+    await expect(
+      buyHbxTokens(
+        { usdcAmount: USDC_AMOUNT, walletAddress: WALLET_ADDRESS, walletId: WALLET_ID },
+        deps,
+      ),
+    ).rejects.toThrow("Request failed with status code 400");
+
+    expect(deps.apiRequest.post).toHaveBeenCalledTimes(1); // only /hbx/buy, never a retry or confirm
+  });
+
   test("signature is null when the backend reports success without one, rather than throwing", async () => {
     const deps = makeDeps();
     deps.paymentsRequest.post = vi.fn(async (path) => {
