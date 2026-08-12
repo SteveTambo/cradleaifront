@@ -55,16 +55,7 @@ export async function buyHbxTokens(
   const { apiRequest, paymentsRequest, ensureConnected, Transaction, Buffer } =
     deps;
 
-  // 1. Create the payment intent server-side (needs the tenant API key, so
-  //    Cradle's own backend does this). No rewards are credited yet.
-  const intentRes = await apiRequest.post("/hbx/buy", {
-    usdcAmount,
-    walletAddress,
-  });
-  const { intentId } = intentRes.data;
-
-
-  // This is the one point in the app where the user is required to have a
+  // 1. This is the one point in the app where the user is required to have a
   // live, connected wallet -- buying tokens. If the in-memory provider
   // session doesn't already hold the matching public key (e.g. a fresh app
   // launch on Android, where the native Mobile Wallet Adapter session
@@ -80,7 +71,19 @@ export async function buyHbxTokens(
     return { status: HBX_PURCHASE_STATUS.WALLET_ERROR, reason: error.message };
   }
 
-  // 2. Ask ivanaserver to build the transaction. It computes and splits the
+  // 2. Create the payment intent server-side only after wallet authorization
+  // succeeded. On Android, returning from Phantom resumes this function;
+  // starting the network work earlier could race that resume and surface a
+  // generic Axios "Network Error" immediately after the user approved.
+  // This ordering also avoids creating an orphaned pending intent when the
+  // user cancels the wallet prompt.
+  const intentRes = await apiRequest.post("/hbx/buy", {
+    usdcAmount,
+    walletAddress,
+  });
+  const { intentId } = intentRes.data;
+
+  // 3. Ask ivanaserver to build the transaction. It computes and splits the
   //    treasury/VAT/platform-fee legs itself, and its fee payer wallet
   //    covers the network fee, so the buyer only needs the USDC itself, no
   //    SOL.
@@ -90,7 +93,7 @@ export async function buyHbxTokens(
   );
   const { orderId, transaction: serializedTransaction } = buildRes.data;
 
-  // 3. Deserialize and have the buyer's wallet add its signature. The fee
+  // 4. Deserialize and have the buyer's wallet add its signature. The fee
   //    payer already signed server-side -- this must only ADD a signature,
   //    never signAndSend, or the message changes and both the fee payer's
   //    signature and ivanaserver's expected-message check invalidate.
@@ -105,7 +108,7 @@ export async function buyHbxTokens(
     }),
   ).toString("base64");
 
-  // 4. Submit the fully-signed transaction. ivanaserver broadcasts it,
+  // 5. Submit the fully-signed transaction. ivanaserver broadcasts it,
   //    confirms on-chain, and marks the intent "completed" itself.
   const submitRes = await paymentsRequest.post(
     "/webthree/submit-payment-transaction",
@@ -121,7 +124,7 @@ export async function buyHbxTokens(
   // signature is only known once submit resolves.
   const signature = submitRes.data?.signature ?? null;
 
-  // 5. Only now does Cradle's backend credit reward points -- and it
+  // 6. Only now does Cradle's backend credit reward points -- and it
   //    independently re-checks the intent's status with ivanaserver rather
   //    than trusting this client's word that step 5 succeeded. Nothing is
   //    bought or transferred on-chain beyond the USDC payment itself;
