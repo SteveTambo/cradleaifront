@@ -131,7 +131,22 @@ class MwaPlugin : Plugin() {
         CoroutineScope(Dispatchers.Main).launch {
             // transact() authorizes using adapter.blockchain. It is explicitly
             // Solana.Mainnet in adapter(), before this authorization begins.
-            val result = adapter.transact(activityResultSender) {}
+            //
+            // transact() is only guaranteed to return TransactionResult.NoWalletFound
+            // for the "clean" no-wallet-installed case. In practice (especially on
+            // emulators with no wallet app registered for the solana-wallet:// scheme)
+            // it can instead throw before producing any TransactionResult. Left
+            // unguarded, an exception here escapes this Dispatchers.Main coroutine
+            // uncaught and crashes the app rather than surfacing as a JS rejection.
+            val result = try {
+                adapter.transact(activityResultSender) {}
+            } catch (e: Exception) {
+                call.reject(
+                    e.message ?: "No Solana wallet app (Phantom, Solflare, etc.) was found on this device.",
+                    "MWA_EXCEPTION",
+                )
+                return@launch
+            }
             when (result) {
                 is TransactionResult.Success -> {
                     val account = result.authResult.accounts.firstOrNull()
@@ -185,8 +200,21 @@ class MwaPlugin : Plugin() {
             // transact() authorizes/reauthorizes on Mainnet before this
             // lambda. Do not call authorize() here: that previous pattern
             // let transact's default-Devnet authorization run first.
-            val result = adapter.transact(activityResultSender) {
-                signTransactions(arrayOf(txBytes))
+            //
+            // Same reasoning as connect(): guard against transact() throwing
+            // instead of returning TransactionResult.NoWalletFound, so a
+            // missing/misbehaving wallet app rejects the JS call rather than
+            // crashing the app.
+            val result = try {
+                adapter.transact(activityResultSender) {
+                    signTransactions(arrayOf(txBytes))
+                }
+            } catch (e: Exception) {
+                call.reject(
+                    e.message ?: "No Solana wallet app (Phantom, Solflare, etc.) was found on this device.",
+                    "MWA_EXCEPTION",
+                )
+                return@launch
             }
             when (result) {
                 is TransactionResult.Success -> {
