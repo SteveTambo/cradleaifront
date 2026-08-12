@@ -10,7 +10,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.solana.mobilewalletadapter.clientlib.ActivityResultSender
 import com.solana.mobilewalletadapter.clientlib.ConnectionIdentity
 import com.solana.mobilewalletadapter.clientlib.MobileWalletAdapter
-import com.solana.mobilewalletadapter.clientlib.RpcCluster
+import com.solana.mobilewalletadapter.clientlib.Solana
 import com.solana.mobilewalletadapter.clientlib.TransactionResult
 // successPayload is a top-level Kotlin extension property (see the
 // library's DataModels.kt), not a member of TransactionResult — it has to
@@ -67,10 +67,11 @@ private fun base58Encode(input: ByteArray): String {
  * used throughout the app (see src/walletProviders.js).
  *
  * One MobileWalletAdapter instance is kept per plugin lifetime so a
- * successful authToken can be reused within a single app session without
- * re-prompting the wallet's approval dialog. Across app restarts, the JS
- * side persists the authToken (localStorage) and passes it back in on each
- * call, so it's restored here too.
+ * successful mainnet authToken can be reused for signing within a
+ * single app session. The JS side may persist a token for reconnects, but
+ * connect() deliberately ignores it and establishes a fresh mainnet
+ * authorization so an old testnet/devnet token can never select the wrong
+ * cluster.
  */
 @CapacitorPlugin(name = "Mwa")
 class MwaPlugin : Plugin() {
@@ -92,39 +93,45 @@ class MwaPlugin : Plugin() {
         activityResultSender = ActivityResultSender(activity)
     }
 
-    private fun adapter(authToken: String?): MobileWalletAdapter {
+    private fun adapter(): MobileWalletAdapter {
         val existing = walletAdapter
         val adapter = existing ?: MobileWalletAdapter(
             connectionIdentity = ConnectionIdentity(
-                identityUri = Uri.parse("https://cradletechafrica.app"),
+                // Must be a domain we actually control and that hosts
+                // /.well-known/assetlinks.json declaring this app's package
+                // + signing cert fingerprint (see that file for details).
+                // Wallets that verify app identity (Phantom in particular)
+                // reject authorization outright if this URI can't be
+                // associated with the requesting app, which is what was
+                // happening when this pointed at cradletechafrica.app --
+                // a domain nothing in this project actually serves.
+                identityUri = Uri.parse("https://cradlebeta.habixgroup.top"),
                 iconUri = Uri.parse("favicon.ico"),
                 identityName = "Cradle",
             ),
-        ).also { walletAdapter = it }
-
-        if (!authToken.isNullOrEmpty()) {
-            adapter.authToken = authToken
+        ).also {
+            // MobileWalletAdapter defaults to Devnet. transact() performs its
+            // own authorization *before* its lambda runs, so supplying a
+            // mainnet chain inside that lambda is too late: the wallet has
+            // already received a Devnet request. Set the library's actual
+            // network selector before every transaction is started.
+            it.blockchain = Solana.Mainnet
+            walletAdapter = it
         }
         return adapter
     }
 
     @PluginMethod
     fun connect(call: PluginCall) {
-        val adapter = adapter(call.getString("authToken"))
+        // Do not restore JavaScript-persisted tokens. They are network-bound
+        // and an old Devnet/Testnet token can never become a Mainnet token.
+        val adapter = adapter()
+        adapter.authToken = null
 
         CoroutineScope(Dispatchers.Main).launch {
-            // Using transact { authorize(...) } directly (rather than the
-            // adapter.connect() convenience wrapper) so the target cluster is
-            // explicit here rather than left to whatever that wrapper defaults
-            // to.
-            val result = adapter.transact(activityResultSender) {
-                authorize(
-                    identityUri = Uri.parse("https://cradletechafrica.app"),
-                    iconUri = Uri.parse("favicon.ico"),
-                    identityName = "Cradle",
-                    rpcCluster = RpcCluster.MainnetBeta,
-                )
-            }
+            // transact() authorizes using adapter.blockchain. It is explicitly
+            // Solana.Mainnet in adapter(), before this authorization begins.
+            val result = adapter.transact(activityResultSender) {}
             when (result) {
                 is TransactionResult.Success -> {
                     val account = result.authResult.accounts.firstOrNull()
@@ -155,12 +162,8 @@ class MwaPlugin : Plugin() {
             call.resolve()
             return
         }
-        val token = call.getString("authToken")
-        if (!token.isNullOrEmpty()) adapter.authToken = token
-
-        // MobileWalletAdapter 2.0.0-alpha5 does not expose a disconnect()
-        // API. MWA sessions are effectively ended client-side by discarding
-        // the auth token; the next connect() will authorize again if needed.
+        // MWA sessions are ended client-side by discarding the auth token;
+        // the next connect() will authorize again if needed.
         // Keep the Capacitor disconnect method so the JS bridge can clear its
         // local wallet state without trying to call a non-existent MWA API.
         walletAdapter = null
@@ -175,50 +178,14 @@ class MwaPlugin : Plugin() {
             return
         }
 
-        val adapter = adapter(call.getString("authToken"))
+        val adapter = adapter()
         val txBytes = Base64.decode(base64Tx, Base64.NO_WRAP)
 
         CoroutineScope(Dispatchers.Main).launch {
-            // signTransactions (not signAndSendTransactions): the incoming
-            // bytes already carry the backend's fee-payer signature slot
-            // filled in (see profilePage.jsx's handleBuyRewards), and the
-            // backend itself broadcasts the transaction afterwards. Signing
-            // here must only ADD this wallet's signature, never submit.
+            // transact() authorizes/reauthorizes on Mainnet before this
+            // lambda. Do not call authorize() here: that previous pattern
+            // let transact's default-Devnet authorization run first.
             val result = adapter.transact(activityResultSender) {
-                val token = adapter.authToken
-                // rpcCluster must be passed explicitly on every authorize
-                // call (reauthorize doesn't take one — it reuses whatever
-                // cluster the original authToken was issued for). Left unset
-                // on authorize, the client library defaults to a non-mainnet
-                // cluster, which caused wallet apps to authorize against
-                // testnet/devnet regardless of the RPC endpoint the JS side
-                // reads from (VITE_SOLANA_RPC / Helius) — those are
-                // unrelated settings.
-                if (!token.isNullOrEmpty()) {
-                    try {
-                        reauthorize(
-                            identityUri = Uri.parse("https://cradletechafrica.app"),
-                            iconUri = Uri.parse("favicon.ico"),
-                            identityName = "Cradle",
-                            authToken = token,
-                        )
-                    } catch (e: Exception) {
-                        authorize(
-                            identityUri = Uri.parse("https://cradletechafrica.app"),
-                            iconUri = Uri.parse("favicon.ico"),
-                            identityName = "Cradle",
-                            rpcCluster = RpcCluster.MainnetBeta,
-                        )
-                    }
-                } else {
-                    authorize(
-                        identityUri = Uri.parse("https://cradletechafrica.app"),
-                        iconUri = Uri.parse("favicon.ico"),
-                        identityName = "Cradle",
-                        rpcCluster = RpcCluster.MainnetBeta,
-                    )
-                }
-
                 signTransactions(arrayOf(txBytes))
             }
             when (result) {

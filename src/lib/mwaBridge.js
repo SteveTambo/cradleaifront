@@ -19,34 +19,12 @@ import { Buffer } from "buffer";
 
 const Mwa = registerPlugin("Mwa");
 
-const AUTH_TOKEN_KEY = "mwaAuthToken";
-const AUTH_CLUSTER_KEY = "mwaAuthCluster";
-// Must match the rpcCluster the native MwaPlugin.kt passes to authorize().
-// reauthorize() has no cluster parameter of its own — it silently reuses
-// whatever cluster the token was originally authorized under. So any token
-// stored before this constant existed (or under a different value) has to
-// be treated as stale and discarded, or reauthorize() would keep resurrecting
-// an old testnet/devnet session even though the code now requests mainnet.
-const EXPECTED_CLUSTER = "mainnet-beta";
-
-function getStoredAuthToken() {
-  if (localStorage.getItem(AUTH_CLUSTER_KEY) !== EXPECTED_CLUSTER) {
-    clearAuthToken();
-    return undefined;
-  }
-  return localStorage.getItem(AUTH_TOKEN_KEY) || undefined;
-}
-
-function storeAuthToken(token) {
-  if (token) {
-    localStorage.setItem(AUTH_TOKEN_KEY, token);
-    localStorage.setItem(AUTH_CLUSTER_KEY, EXPECTED_CLUSTER);
-  }
-}
-
-function clearAuthToken() {
-  localStorage.removeItem(AUTH_TOKEN_KEY);
-  localStorage.removeItem(AUTH_CLUSTER_KEY);
+// MWA authorization tokens are network-bound. Keep them only in the native
+// adapter instance for the current app process; never revive a token saved by
+// an older build, which may be for Devnet or Testnet.
+function clearLegacyAuthTokens() {
+  localStorage.removeItem("mwaAuthToken");
+  localStorage.removeItem("mwaAuthCluster");
 }
 
 // True only on an actual Android device/emulator running the Capacitor
@@ -63,18 +41,18 @@ const mwaProvider = {
   publicKey: null,
 
   async connect() {
-    const result = await Mwa.connect({ authToken: getStoredAuthToken() });
-    // result: { publicKey: "<base58>", authToken: "<string>" }
-    storeAuthToken(result.authToken);
+    clearLegacyAuthTokens();
+    const result = await Mwa.connect();
+    // result: { publicKey: "<base58>" }
     this.publicKey = new PublicKey(result.publicKey);
     return { publicKey: this.publicKey };
   },
 
   async disconnect() {
     try {
-      await Mwa.disconnect({ authToken: getStoredAuthToken() });
+      await Mwa.disconnect();
     } finally {
-      clearAuthToken();
+      clearLegacyAuthTokens();
       this.publicKey = null;
     }
   },
@@ -93,10 +71,7 @@ const mwaProvider = {
 
     const result = await Mwa.signTransaction({
       transaction: base64Tx,
-      authToken: getStoredAuthToken(),
     });
-
-    if (result.authToken) storeAuthToken(result.authToken);
 
     const signedBytes = Buffer.from(result.signedTransaction, "base64");
     return Transaction.from(signedBytes);
