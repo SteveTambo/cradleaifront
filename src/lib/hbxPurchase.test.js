@@ -195,7 +195,7 @@ describe("buyHbxTokens", () => {
       ),
     ).rejects.toThrow("network error");
 
-    expect(deps.paymentsRequest.get).not.toHaveBeenCalled();
+    expect(deps.paymentsRequest.post).not.toHaveBeenCalled();
   });
 
   test("signature is null when the backend reports success without one, rather than throwing", async () => {

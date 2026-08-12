@@ -60,15 +60,9 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
-    // Mobile Wallet Adapter — used by MwaPlugin.kt to connect to and
-    // request signatures from installed Solana wallet apps (Phantom,
-    // Solflare, etc.).
-    // 2.0.0-alpha5 (Oct 2023) predates the finalized MWA 2.0 spec and had
-    // unreliable legacy rpcCluster -> chain field mapping — that's the
-    // likely cause of wallet apps showing a testnet prompt even when
-    // RpcCluster.MainnetBeta is passed explicitly. Pinned to the current
-    // stable release instead.
-    implementation "com.solanamobile:mobile-wallet-adapter-clientlib-ktx:2.0.8"
+    // Mobile Wallet Adapter 2.1.1 — current stable MWA 2.x client.
+    // The dApp explicitly authorizes on MainnetBeta in MwaPlugin.kt.
+    implementation "com.solanamobile:mobile-wallet-adapter-clientlib-ktx:2.1.1"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
     implementation project(':capacitor-cordova-android-plugins')
 }
