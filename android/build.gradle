@@ -5,7 +5,7 @@ buildscript {
     // project was Java-only before this. Defined here (rather than in
     // variables.gradle) because this buildscript block resolves before
     // variables.gradle is applied below.
-    ext.kotlinVersion = '2.0.21'
+    ext.kotlinVersion = '2.2.21'
 
     repositories {
         google()

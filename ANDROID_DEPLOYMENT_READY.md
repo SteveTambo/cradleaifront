@@ -42,12 +42,14 @@ Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android"
 - [x] `@capacitor/core` ^8.0.0
 - [x] `@capacitor/android` ^8.0.0
 - [x] `@solana/web3.js` ^1.98.4
-- [x] `com.solanamobile:mobile-wallet-adapter-clientlib-ktx:2.0.8`
+- [x] `com.solanamobile:mobile-wallet-adapter-clientlib-ktx:2.1.1`
 
 ### Build Configuration ✅
 
+> **Important:** MWA 2.1.1 is compiled with Kotlin 2.2 metadata. This project uses Kotlin Gradle Plugin **2.2.21** so Android Studio does not report an incompatible Kotlin metadata error.
+
 - [x] **Java Version:** 17 (Java 17)
-- [x] **Kotlin:** Configured
+- [x] **Kotlin:** 2.2.21 (required by MWA 2.1.1)
 - [x] **compileSdk:** Latest
 - [x] **Release Signing:** ✅ Configured with keystore
 - [x] **Keystore File:** `android/keystore/cradle-release.jks`
