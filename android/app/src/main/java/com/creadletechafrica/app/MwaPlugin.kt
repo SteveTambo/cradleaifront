@@ -151,8 +151,9 @@ class MwaPlugin : Plugin() {
                 // associated with the requesting app, which is what was
                 // happening when this pointed at cradletechafrica.app --
                 // a domain nothing in this project actually serves.
-                identityUri = Uri.parse("https://cradlebeta.habixgroup.top"),
-                iconUri = Uri.parse("https://cradlebeta.habixgroup.top/favicon.ico"),
+                identityUri = Uri.parse("https://cradlebeta.habixgroup.top/"),
+                // Relative icon URI is resolved against the verified identity domain.
+                iconUri = Uri.parse("favicon.ico"),
                 identityName = "Cradle",
             ),
         ).also {
@@ -279,6 +280,15 @@ class MwaPlugin : Plugin() {
             // crashing the app.
             val result = try {
                 adapter.transact(activityResultSender) {
+                    // NOTE (security/compat review, Aug 2026): signTransactions() is
+                    // marked deprecated under the MWA 2.0 spec, which recommends
+                    // signAndSendTransactions() instead. This is a deliberate, retained
+                    // exception, not an oversight: the backend is the broadcaster and
+                    // fee-payer signer, and it needs the signed-but-unsent transaction
+                    // back to control broadcast/confirmation/reward-crediting. Do not
+                    // switch this to signAndSendTransactions() without redesigning that
+                    // server-side contract. Before shipping, confirm this call path still
+                    // works against current production Phantom/Solflare/Seed Vault builds.
                     signTransactions(arrayOf(txBytes))
                 }
             } catch (e: Exception) {
