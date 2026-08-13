@@ -58,13 +58,16 @@ Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android"
 
 ## 🔐 Signing & Security
 
-### Keystore Status ✅
+### Keystore Status ⛔ NEEDS REMEDIATION
 
 ```
 Store File: android/keystore/cradle-release.jks
 Alias: cradle-release
-Passwords: Configured (stored in keystore.properties)
-Status: READY
+Passwords: Configured (stored in keystore.properties, in PLAINTEXT)
+Status: DO NOT SUBMIT — keystore + plaintext passwords are packaged inside this
+        ZIP/repo. If this archive has left a trusted boundary (shared, uploaded
+        anywhere, sent over an unsecured channel), rotate the signing key before
+        first publication. See SECURITY_REMEDIATION.md.
 ```
 
 ### Release Build Type ✅
@@ -92,13 +95,16 @@ cd android && ./gradlew assembleRelease
 
 Output: `android/app/build/outputs/apk/release/app-release.apk`
 
-### Build AAB for Dapp Store Submission
+### Build the release APK for Dapp Store submission
+The Solana dApp Store's current Publisher Portal workflow is APK-based, not AAB-based.
+Build the same signed release APK used for testing:
 ```bash
-cd android
-./gradlew bundleRelease
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleRelease
 ```
 
-Output: `android/app/build/outputs/bundle/release/app-release.aab`
+Output: `android/app/build/outputs/apk/release/app-release.apk`
 
 ### Open in Android Studio
 ```bash
@@ -109,13 +115,13 @@ npm run cap:android
 
 ## 🚀 Dapp Store Submission Steps
 
-### 1. Build Release Bundle
+### 1. Build the signed release APK
 ```bash
 npm run build
 npx cap sync android
-cd android && ./gradlew bundleRelease
+cd android && ./gradlew assembleRelease
 ```
-✅ Creates: `android/app/build/outputs/bundle/release/app-release.aab`
+✅ Creates: `android/app/build/outputs/apk/release/app-release.apk`
 
 ### 2. Test on Device
 ```bash
@@ -130,10 +136,10 @@ npx cap open android  # Opens Android Studio
 ```
 
 ### 3. Submit to Solana Dapp Store
-1. Go to [store.solana.com](https://store.solana.com)
-2. Sign in with your developer account
+1. Go to [publish.solanamobile.com](https://publish.solanamobile.com) (current Publisher Portal — connect your permanent publisher wallet here)
+2. Sign in / complete publisher verification
 3. Create new app listing
-4. Upload: `app-release.aab`
+4. Upload: `app-release.apk`
 5. Fill in:
    - App Name: Cradle
    - Description: Real estate rental marketplace
@@ -165,8 +171,9 @@ npx cap open android  # Opens Android Studio
 - [ ] Run: `npm run build`
 - [ ] Run: `npx cap sync android`
 - [ ] Clean build: `cd android && ./gradlew clean`
-- [ ] Build release: `cd android && ./gradlew bundleRelease`
-- [ ] Verify AAB generated: `android/app/build/outputs/bundle/release/app-release.aab`
+- [ ] Build release: `cd android && ./gradlew assembleRelease`
+- [ ] Verify APK generated: `android/app/build/outputs/apk/release/app-release.apk`
+- [ ] Verify the APK's signing certificate fingerprint with `apksigner`/`keytool` and confirm it matches the fingerprint in `.well-known/assetlinks.json`
 
 ### Testing
 - [ ] Test on Android device with Phantom installed
@@ -180,8 +187,8 @@ npx cap open android  # Opens Android Studio
 - [ ] Performance acceptable
 
 ### Dapp Store Submission
-- [ ] Create dapp store account
-- [ ] Upload AAB file
+- [ ] Complete Publisher Portal account + verification
+- [ ] Upload signed release APK
 - [ ] Enter all required metadata
 - [ ] Add 3-5 best screenshots
 - [ ] Set appropriate category
@@ -321,18 +328,17 @@ Available on Solana Dapp Store.
 
 ## ✨ Deployment Confirmation
 
-**All systems are GO for Android dapp store deployment!**
+**CONDITIONALLY READY — not yet cleared for submission.**
 
 Your app is:
-- ✅ Fully configured
-- ✅ Security signed
+- ✅ Fully configured (architecture, MWA bridge, Mainnet targeting)
 - ✅ Wallet integrated
 - ✅ Payment system active
-- ✅ Feature complete
-- ✅ Ready to publish
+- ⛔ **Signing key exposure unresolved** — the release keystore and plaintext passwords have shipped inside this package/ZIP. Treat the signing identity as compromised until rotated (see `SECURITY_REMEDIATION.md`) before doing anything else.
+- ⚠️ Not yet validated on a physical device against Phantom/Solflare with a real Mainnet transaction
 
-**Time to deployment:** 24-48 hours
-**Next step:** Build release AAB and test on device
+**Store review time:** current Solana Mobile documentation states approximately 3–5 business days, not 24–48 hours.
+**Next step:** close the P0 security item, run the mainnet MWA test matrix on a physical device, then build the release APK.
 
 ---
 

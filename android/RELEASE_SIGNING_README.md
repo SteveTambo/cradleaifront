@@ -4,8 +4,9 @@
 
 1. **Release keystore generated**: `android/keystore/cradle-release.jks`
    - Alias: `cradle-release`
-   - Passwords: see `android/keystore/CREDENTIALS_DO_NOT_COMMIT.txt`
-   - SHA-256 fingerprint: `18:1F:7F:1A:2A:D9:A0:55:CD:E0:63:97:64:0A:B3:28:CE:C7:F9:7F:6F:BC:F2:4C:0A:DB:91:15:04:50:20:2B`
+   - Passwords: stored locally in `android/keystore.properties` (git-ignored) — back this up in a password manager immediately, it is not reproducible.
+   - SHA-256 fingerprint: `53:A7:3A:C1:CE:75:1B:C6:7A:6D:BC:F2:7E:E7:A0:D8:93:CF:F8:49:2C:54:36:C4:C5:C7:17:AA:F2:89:2C:1C`
+   - **Rotated on 13 Aug 2026** at the user's request — see `SECURITY_REMEDIATION.md`. This replaces a prior key that had been exposed in a shared ZIP. This assumes the old key was never used for a live dApp Store publication; if it turns out it was, don't roll this new key out as an update to that existing listing without first reading the "already published" guidance in `SECURITY_REMEDIATION.md`.
    - This is a **brand-new key, never used for Google Play** — required by the dApp Store's rules.
 2. **`android/app/build.gradle`** now has a `signingConfigs.release` block that reads from `keystore.properties`, and `buildTypes.release` is wired to use it automatically.
 3. **`android/keystore.properties`** holds the store/key passwords locally (already filled in for you) and is git-ignored.

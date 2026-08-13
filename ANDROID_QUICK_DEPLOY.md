@@ -21,18 +21,20 @@ npm run build
 npx cap sync android
 ```
 
-### Step 4: Build Release Bundle
+### Step 4: Build the signed release APK
 ```bash
 cd android
-./gradlew bundleRelease
+./gradlew assembleRelease
 ```
 
-Output: `app/build/outputs/bundle/release/app-release.aab`
+Output: `app/build/outputs/apk/release/app-release.apk`
+
+(The dApp Store's current Publisher Portal workflow takes a signed **APK**, not an AAB.)
 
 ### Step 5: Upload to Dapp Store
-1. Visit [store.solana.com](https://store.solana.com)
-2. Create new listing
-3. Upload `app-release.aab`
+1. Visit [publish.solanamobile.com](https://publish.solanamobile.com) (Publisher Portal)
+2. Create new listing / connect your publisher wallet
+3. Upload `app-release.apk`
 4. Add description, screenshots, metadata
 5. Submit for review
 
@@ -103,13 +105,14 @@ Perfect! You have 9 professional screenshots:
 
 ## 🔐 Signing Verification
 
-Your signing is already configured:
+Your signing is configured, but not safe to ship as-is:
 ```
 ✓ Keystore: android/keystore/cradle-release.jks
 ✓ Alias: cradle-release
-✓ Passwords: Set in keystore.properties
-✓ Status: ACTIVE
+⛔ Passwords: Set in keystore.properties, in PLAINTEXT, packaged in this ZIP
+⛔ Status: ROTATE BEFORE FIRST SUBMISSION if this archive left a trusted boundary
 ```
+See `SECURITY_REMEDIATION.md` for the rotation steps.
 
 ---
 
@@ -131,10 +134,10 @@ Android requires versionCode to increase with each build.
 ## 🎯 Expected Timeline
 
 - **Build:** 2-5 minutes
-- **Testing:** 10-15 minutes
+- **Testing:** 10-15 minutes (plus the mainnet MWA test matrix — see `SECURITY_REMEDIATION.md`)
 - **Upload:** 2-3 minutes
-- **Store Review:** 24-48 hours
-- **Total to Live:** 2-3 days
+- **Store Review:** current Solana Mobile docs cite approximately 3-5 business days
+- **Total to Live:** roughly a week once the P0 security item is closed and device testing is complete
 
 ---
 
@@ -159,23 +162,21 @@ cd android && ./gradlew clean bundleRelease
 - Install Phantom or Solflare on test device
 - Check AndroidManifest.xml permissions
 
-**AAB not uploading?**
-- Verify signing is correct
-- Check file size (should be 10-50MB)
-- Ensure file is at: `android/app/build/outputs/bundle/release/app-release.aab`
+**APK not uploading?**
+- Verify signing is correct with `apksigner verify --print-certs`
+- Ensure file is at: `android/app/build/outputs/apk/release/app-release.apk`
 
 ---
 
-## 🎉 You're Ready!
+## 🎯 Before You're Ready
 
-Everything is configured. Your next steps:
-
-1. ✅ Update version in build.gradle
-2. ✅ Run: `npm run build && npx cap sync android && cd android && ./gradlew bundleRelease`
-3. ✅ Test on Android device
-4. ✅ Upload to Solana Dapp Store
-5. ✅ Wait for approval (24-48 hours)
-6. ✅ Launch! 🚀
+1. ⛔ Rotate/secure the release signing key (see `SECURITY_REMEDIATION.md`) — do this first
+2. Update version in build.gradle
+3. Run: `npm run build && npx cap sync android && cd android && ./gradlew assembleRelease`
+4. Run the mainnet MWA test matrix on a physical device with Phantom and Solflare
+5. Upload the signed APK to the Publisher Portal
+6. Wait for review (current docs: ~3-5 business days)
+7. Launch 🚀
 
 ---
 
