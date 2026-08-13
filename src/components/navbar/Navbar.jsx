@@ -37,7 +37,7 @@ function Navbar() {
   const [hbxBalance, setHbxBalance] = useState(null);
   const [walletModalOpen, setWalletModalOpen] = useState(false);
 
-  const { isPWA, isMobile } = usePlatform();
+  const { isPWA, isMobile, isMobileWeb } = usePlatform();
   const { currentUser } = useContext(AuthContext);
   const fetch = useNotificationStore((state) => state.fetch);
   const number = useNotificationStore((state) => state.number);
@@ -186,7 +186,7 @@ function Navbar() {
 
       {/*Right Side*/}
       <div className="right">
-        {!isMobile && (
+        {(!isMobile || isMobileWeb) && (
           <button className="walletBtn" onClick={handleWalletButtonClick}>
             {walletAddress
               ? `${formatBalance(hbxBalance)} $HBX`
