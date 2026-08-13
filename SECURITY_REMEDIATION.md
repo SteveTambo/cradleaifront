@@ -74,6 +74,30 @@ have been corrected in `ANDROID_DEPLOYMENT_READY.md` and
 - `store.solana.com` references → corrected to the actual current
   Publisher Portal, `publish.solanamobile.com`.
 
+## CI — Tests workflow failure (fixed 13 Aug 2026)
+
+The `Tests` GitHub Actions workflow was failing on `npm test` with:
+```
+Error: Cannot find native binding.
+cause: Error: Cannot find module '@rolldown/binding-wasm32-wasi'
+```
+
+**Root cause:** `vitest@4.1.10` pulls in a nested `vite@8.2.1` (the new
+rolldown/Rust-bundler default), and `rolldown` declares
+`engines: "^20.19.0 || >=22.12.0"`. The workflow (and the Dockerfile) were
+pinned to Node **20.15.0**, which satisfies neither range, so npm's
+optional-dependency install for the platform-specific native binding didn't
+resolve correctly and fell back to a broken wasm reference. Separately,
+Node 20 itself reached end-of-life on 2026-04-30, so this pin was already
+due for a bump.
+
+**Fix applied:**
+- `.github/workflows/test.yml` — `node-version` bumped from `20.15.0` to `22`
+- `Dockerfile` — base image bumped from `node:20.15.0-alpine` to `node:22-alpine`
+- `package.json` — added an `engines.node` field (`^20.19.0 || >=22.12.0`) so a future Node downgrade fails fast and visibly instead of surfacing as a cryptic native-binding error
+
+Verified locally with a clean `rm -rf node_modules && npm ci && npm test && npm run build` — 48/48 tests pass, build succeeds.
+
 ## What's already solid (no action needed)
 Per the assessment: the React/Vite + Capacitor architecture, the native
 MWA bridge's platform detection and separation from browser wallet
@@ -83,11 +107,8 @@ retry handling, minimal `INTERNET`-only permissions, disabled cleartext
 traffic, and the five existing automated test suites are all rated
 GREEN/strong and don't need rework.
 
-## What changed in the package returned to you
-- Removed `android/keystore/cradle-release.jks` and
-  `android/keystore.properties` (rotate and recreate locally per item 1).
-- Removed the filled-in `.env` (recreate locally from the new
-  `.env.example` per item 2).
-- Added this file and the code comment in `MwaPlugin.kt`.
-- Corrected `ANDROID_DEPLOYMENT_READY.md` and `ANDROID_QUICK_DEPLOY.md` as
-  described above.
+## What changed in the package returned to you (this pass)
+- Rotated the release signing key — new keystore + `keystore.properties`, both `assetlinks.json` copies updated to the new fingerprint, old fingerprint removed entirely.
+- `.env` left untouched (non-production, per instruction).
+- Fixed the CI/Docker Node version mismatch: workflow and Dockerfile bumped to Node 22, `engines` field added to `package.json`.
+- Removed the stale release APK (was signed with the retired key).
