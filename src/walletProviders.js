@@ -9,6 +9,11 @@
 // add an entry here — no changes needed elsewhere.
 
 import { isMwaAvailable, getMwaProvider } from "./lib/mwaBridge";
+import { getPlatformInfo } from "./lib/usePlatform";
+import {
+  getPhantomDeeplinkProvider,
+  isPhantomDeeplinkAvailable,
+} from "./lib/phantomDeeplinkBridge";
 
 export const WALLET_PROVIDERS = {
   phantom: {
@@ -47,15 +52,29 @@ export const WALLET_PROVIDERS = {
     // Only ever "available" on the native Android build — see mwaBridge.js.
     getProvider: () => (isMwaAvailable() ? getMwaProvider() : null),
   },
+  "phantom-deeplink": {
+    id: "phantom-deeplink",
+    name: "Phantom",
+    icon: "/phantom.png",
+    // On mobile web there is no injected extension provider. The deeplink
+    // itself is the wallet-launch mechanism, so this provider is considered
+    // available when the bridge can run on a supported mobile browser.
+    downloadUrl: "https://phantom.app/",
+    getProvider: () =>
+      isPhantomDeeplinkAvailable() ? getPhantomDeeplinkProvider() : null,
+  },
 };
 
 // Returns [{ ...providerConfig, installed: boolean }] for every wallet
-// registered for the CURRENT platform, so the UI can show "Connect" vs
-// "Install" per wallet. Browser-extension wallets and the native Mobile
-// Wallet Adapter are mutually exclusive by platform, so only one set is
-// ever shown at a time.
+// registered for the CURRENT platform. Desktop exposes injected providers,
+// Android native exposes MWA, and mobile web exposes Phantom deeplink.
 export function listWalletProviders() {
-  const ids = isMwaAvailable() ? ["mwa"] : ["phantom", "solflare"];
+  const { isMobileWeb } = getPlatformInfo();
+  const ids = isMwaAvailable()
+    ? ["mwa"]
+    : isMobileWeb
+      ? ["phantom-deeplink"]
+      : ["phantom", "solflare"];
   return ids.map((id) => {
     const w = WALLET_PROVIDERS[id];
     return { ...w, installed: !!w.getProvider() };

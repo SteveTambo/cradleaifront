@@ -23,6 +23,11 @@ beforeEach(() => {
   delete window.phantom;
   delete window.solflare;
   delete window.solana;
+  window.innerWidth = 1024;
+  Object.defineProperty(navigator, "userAgent", {
+    configurable: true,
+    value: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/151 Safari/537.36",
+  });
 });
 
 afterEach(() => {
@@ -51,6 +56,37 @@ describe("listWalletProviders (installed-state detection)", () => {
     window.solflare = { isSolflare: true };
     const solflare = listWalletProviders().find((p) => p.id === "solflare");
     expect(solflare.installed).toBe(true);
+  });
+});
+
+describe("mobile-web provider selection", () => {
+  test("uses Phantom deeplink instead of extension providers on mobile web", () => {
+    window.innerWidth = 390;
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      value:
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1",
+    });
+
+    const providers = listWalletProviders();
+
+    expect(providers.map((p) => p.id)).toEqual(["phantom-deeplink"]);
+    expect(providers[0].installed).toBe(true);
+  });
+
+  test("keeps the Android MWA provider selection isolated from mobile web", () => {
+    // Capacitor.isNativePlatform() is false in the browser test environment,
+    // so even an Android-looking UA remains the mobile-web deeplink branch.
+    window.innerWidth = 390;
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      value:
+        "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/151 Mobile Safari/537.36",
+    });
+
+    const providers = listWalletProviders();
+
+    expect(providers.map((p) => p.id)).toEqual(["phantom-deeplink"]);
   });
 });
 
