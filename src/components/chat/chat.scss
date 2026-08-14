@@ -240,6 +240,20 @@
     justify-content: space-between;
     border-top-left-radius: 10px;
     border-top-right-radius: 10px;
+    min-height: 0;
+
+    // Plays every time a conversation opens; a plain instant swap felt
+    // abrupt, especially on the mobile/tablet layout where this box
+    // appears stacked below the entire inbox list rather than beside it.
+    animation: chatbox-enter 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+    // Mirrors .isDeleting on the list row — plays while handleCloseChat is
+    // waiting on the (possible) delete request, so the box visibly leaves
+    // instead of snapping away the instant the request resolves.
+    &.isClosing {
+      animation: chatbox-exit 200ms ease-in forwards;
+      pointer-events: none;
+    }
 
     .top {
       border-top-left-radius: 10px;
@@ -251,11 +265,21 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
+
+      @include sm {
+        padding: 14px 12px 14px 16px;
+      }
 
       .user {
         display: flex;
         align-items: center;
         gap: 14px;
+        // Lets the username truncate instead of pushing the close button
+        // off-screen on narrow viewports — the bug that made the header
+        // "not favourable" on small devices in the first place.
+        min-width: 0;
+        flex: 1 1 auto;
 
         img {
           width: 34px;
@@ -264,49 +288,93 @@
           object-fit: cover;
           border: 2px solid rgba(255, 255, 255, 0.8);
           box-shadow: 0 1px 3px rgba(16, 24, 40, 0.15);
+          flex-shrink: 0;
+
+          @include sm {
+            width: 30px;
+            height: 30px;
+          }
         }
 
         .chatBoxUsername {
           display: inline-flex;
           align-items: center;
           gap: 4px;
+          min-width: 0;
+        }
+
+        .chatBoxUsernameText {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
       }
-      .close {
-        cursor: pointer;
-        border: none;
-        background: transparent;
-        padding: 0;
-        // 44px is the min. recommended touch target on mobile — the icon
-        // itself stays visually the same size as the one in the messages
-        // list, the extra space is just a tappable buffer around it.
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        display: inline-flex;
+
+      .chatHeaderControls {
+        display: flex;
         align-items: center;
-        justify-content: center;
+        gap: 8px;
+        // Always fully visible/tappable, however tight the header gets —
+        // the username above absorbs the squeeze instead.
         flex-shrink: 0;
-        -webkit-tap-highlight-color: transparent;
-        transition: transform 0.15s ease, background-color 0.15s ease;
+      }
+    }
 
-        &:hover {
-          background-color: rgba(0, 0, 0, 0.06);
-        }
+    .close {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+      color: #0b4a5e;
+      // 44px is the min. recommended touch target on mobile — the icon
+      // itself stays visually the same size as the one in the messages
+      // list, the extra space is just a tappable buffer around it. Kept
+      // the same on every breakpoint on purpose: this is the primary way
+      // to leave the conversation, so it never shrinks below that floor.
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.15s ease, background-color 0.15s ease,
+        opacity 0.15s ease;
 
-        &:active {
-          transform: scale(0.9);
-          background-color: rgba(0, 0, 0, 0.1);
-        }
+      &:hover:not(:disabled) {
+        background-color: rgba(0, 0, 0, 0.06);
+      }
 
-        img {
-          // Same untouched icon (green circle + white X) used for the
-          // delete button in the messages list, just a touch larger since
-          // this is a primary header action.
-          width: 22px;
-          height: 22px;
-          display: block;
-        }
+      &:active:not(:disabled) {
+        transform: scale(0.9);
+        background-color: rgba(0, 0, 0, 0.1);
+      }
+
+      &:focus-visible {
+        outline: 2px solid #0b4a5e;
+        outline-offset: 2px;
+      }
+
+      &:disabled {
+        cursor: wait;
+        opacity: 0.75;
+      }
+
+      svg {
+        width: 20px;
+        height: 20px;
+        display: block;
+      }
+
+      .closeSpinner {
+        width: 18px;
+        height: 18px;
+        border: 2px solid rgba(11, 74, 94, 0.25);
+        border-top-color: currentColor;
+        border-radius: 50%;
+        animation: spinner-spin 0.7s linear infinite;
       }
     }
     .center {
@@ -1076,6 +1144,24 @@
   to {
     opacity: 0;
     transform: translateX(12px) scale(0.98);
+  }
+}
+
+@keyframes chatbox-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes chatbox-exit {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
   }
 }
 
