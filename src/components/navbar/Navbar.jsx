@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { AuthContext } from "../../context/AuthContext";
 import { useNotificationStore } from "../../lib/notificationStore";
+import { useToastStore } from "../../lib/toastStore";
 import { usePlatform } from "../../lib/usePlatform";
 import {
   listWalletProviders,
@@ -41,6 +42,7 @@ function Navbar() {
   const { currentUser } = useContext(AuthContext);
   const fetch = useNotificationStore((state) => state.fetch);
   const number = useNotificationStore((state) => state.number);
+  const showToast = useToastStore((state) => state.showToast);
 
   if (currentUser) fetch();
 
@@ -84,6 +86,23 @@ function Navbar() {
       setWalletModalOpen(false);
     } catch (error) {
       console.log(error);
+      // Previously this failed completely silently: walletAddress never
+      // got persisted, the modal just sat there (or the user closed it)
+      // with no indication anything went wrong, and every later "Buy
+      // Tokens" tap kept showing "Connect a wallet first" with no way to
+      // tell that was the *same* unresolved failure rather than a fresh
+      // prompt. A cancelled/rejected approval (user dismissed the wallet
+      // screen) is a normal, expected outcome and shouldn't sound like an
+      // error; anything else surfaces the wallet's own message so it's not
+      // a dead end.
+      const message = String(error?.message ?? "");
+      const wasCancelled = /declin|cancel|reject/i.test(message);
+      showToast(
+        wasCancelled
+          ? "Wallet connection was cancelled."
+          : message || "Could not connect your wallet. Please try again.",
+        wasCancelled ? "info" : "error",
+      );
     }
   };
 

@@ -38,12 +38,47 @@ android {
                 keyPassword keystoreProperties['keyPassword']
             }
         }
+        // Mobile Wallet Adapter (and Android App Links generally) verify
+        // the *installed APK's actual signing cert* against
+        // dist/.well-known/assetlinks.json's sha256_cert_fingerprints.
+        // assetlinks.json only lists the release keystore's fingerprint.
+        // Without this block, `debug` falls back to Android Gradle
+        // Plugin's auto-generated ~/.android/debug.keystore, whose
+        // fingerprint is NOT in assetlinks.json -- so Phantom's identity
+        // check fails and authorize() comes back with the wallet's raw
+        // JsonRpc20 "authorization request failed" error, even though
+        // assetlinks.json itself is correctly deployed. This is what was
+        // happening testing on a physical device via a debug build
+        // (Android Studio's Run button / `installDebug`).
+        // Signing debug builds with the SAME release keystore fixes that:
+        // the debug APK's cert fingerprint then matches assetlinks.json
+        // too, so on-device MWA testing works without doing a full
+        // release build every time.
+        debug {
+            if (keystorePropertiesFile.exists()) {
+                storeFile rootProject.file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
     }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
             signingConfig keystorePropertiesFile.exists() ? signingConfigs.release : null
+        }
+        debug {
+            // If keystore.properties isn't present (e.g. a contributor's
+            // machine without the release keystore), signingConfigs.debug
+            // has no storeFile/passwords set and AGP falls back to its
+            // normal auto-generated debug keystore -- so this still builds
+            // fine locally, it just won't pass MWA identity verification
+            // there. It's only intended to matter on machines that do have
+            // keystore.properties (i.e. wherever this is actually being
+            // tested against the wallet on a device).
+            signingConfig signingConfigs.debug
         }
     }
 }
