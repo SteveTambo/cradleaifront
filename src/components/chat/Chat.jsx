@@ -57,6 +57,26 @@ function BlockIcon() {
   );
 }
 
+// Vector close icon — replaces the old raster /closeicon.png in the chat
+// header only. Crisp at any size/DPI, themeable via currentColor, and
+// doesn't need a network round trip. (The list-row delete button keeps its
+// existing icon untouched — out of scope here.)
+function CloseIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <line x1="6" y1="6" x2="18" y2="18" />
+      <line x1="18" y1="6" x2="6" y2="18" />
+    </svg>
+  );
+}
+
 // Renders one "chunk" of text — either a plain sentence, or a single
 // listing entry (text + optional "View Property Details" button).
 function renderChunk(chunk, key) {
@@ -153,6 +173,14 @@ function Chat({ chats }) {
   const [reportReason, setReportReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Closing the open conversation plays a brief exit animation and (on
+  // assistant chats) waits on a delete request, so the box needs to stay
+  // mounted for a moment after the user taps close. This guards against a
+  // second tap re-triggering the network call mid-close, and drives the
+  // spinner/disabled state on the close button itself.
+  const [isClosingChat, setIsClosingChat] = useState(false);
+  const CLOSE_ANIM_MS = 200;
+
   useEffect(() => {
     if (!showMenu) return;
     const closeMenu = () => setShowMenu(false);
@@ -214,6 +242,12 @@ function Chat({ chats }) {
 
   const messageEndRef = useRef();
   const chatListRef = useRef(null);
+  // Where an opened conversation scrolls itself into view, and where the
+  // inbox scrolls back to once it's closed — matters most on the
+  // mobile/tablet layout, where the open chat box renders stacked below
+  // the full conversations list rather than beside it.
+  const chatBoxRef = useRef(null);
+  const messagesTopRef = useRef(null);
 
   const decrease = useNotificationStore((state) => state.decrease);
   const showToast = useToastStore((state) => state.showToast);
@@ -259,6 +293,32 @@ function Chat({ chats }) {
     messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [chat, isSending]);
 
+  // Bring the newly opened conversation into view. Harmless on wide
+  // desktop layouts where it's already visible; on narrow/stacked layouts
+  // (chat box rendered below the full inbox list) this is what actually
+  // gets the user to it instead of leaving them scrolled up at the top.
+  useEffect(() => {
+    if (!chat) return;
+    const raf = requestAnimationFrame(() => {
+      chatBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [chat?.id]);
+
+  // Escape closes the open conversation — keyboard-equipped devices
+  // (desktop, tablets with a hardware/on-screen keyboard) get a close
+  // path that doesn't require aiming at the small header button. Only
+  // acts when a conversation is open and no other dialog is on top of it,
+  // so it doesn't fight the report/block modals' own Escape-to-cancel.
+  useEffect(() => {
+    if (!chat || showReportModal || showBlockModal) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") handleCloseChat();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [chat, showReportModal, showBlockModal, isClosingChat]);
+
   const handleOpenAssistant = async () => {
     try {
       const res = await apiRequest("/chats/assistant");
@@ -283,7 +343,14 @@ function Chat({ chats }) {
   // server-side (messages cascade-delete with it), so the next time it's
   // opened — even without a reload — it starts completely fresh.
   const handleCloseChat = async () => {
-    if (isAssistantChat && chat) {
+    // Guard re-entry: a second tap/Escape while the close animation and
+    // (for assistant chats) the delete request are still in flight would
+    // otherwise fire the delete twice.
+    if (isClosingChat || !chat) return;
+    setIsClosingChat(true);
+
+    const deleteAssistantChat = async () => {
+      if (!isAssistantChat) return;
       try {
         await apiRequest.delete("/chats/" + chat.id);
       } catch (err) {
@@ -298,9 +365,31 @@ function Chat({ chats }) {
           console.log(readErr);
         }
       }
-    }
+    };
+
+    // Run the network cleanup alongside a minimum-duration timer so the
+    // exit animation always gets to finish, whether the request is
+    // instant or slow — same "at least N ms" pattern already used for the
+    // list-row delete button below.
+    await Promise.all([
+      deleteAssistantChat(),
+      new Promise((resolve) => setTimeout(resolve, CLOSE_ANIM_MS)),
+    ]);
+
     setChat(null);
     setIsAssistantChat(false);
+    setIsClosingChat(false);
+
+    // Hand focus/scroll back to the inbox. On the stacked mobile/tablet
+    // layout the open chat box sits below the full conversation list, so
+    // without this the user is left scrolled halfway down an empty gap
+    // where the box used to be.
+    requestAnimationFrame(() => {
+      messagesTopRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
   };
 
   const handleOpenChat = async (id, receiver) => {
@@ -432,7 +521,7 @@ function Chat({ chats }) {
   return (
     <div className="chat">
       <div className="messages">
-        <div className="messagesHeader">
+        <div className="messagesHeader" ref={messagesTopRef}>
           <h1>Messages</h1>
           <InfoTooltip label="Tips for getting good answers from Urus">
             <strong>Getting the best out of Urus</strong>
@@ -502,18 +591,23 @@ function Chat({ chats }) {
         />
       </div>
       {chat && (
-        <div className="chatBox">
+        <div
+          className={`chatBox${isClosingChat ? " isClosing" : ""}`}
+          ref={chatBoxRef}
+        >
           <div className="top">
             <div className="user">
               <img src={chat.receiver.avatar || "noavatar.jpg"} alt="" />
               <span className="chatBoxUsername">
-                {chat.receiver.username}
+                <span className="chatBoxUsernameText">
+                  {chat.receiver.username}
+                </span>
                 {chat.receiver.isVerified && (
                   <VerifiedBadge className="inlineVerifiedBadge" />
                 )}
               </span>
             </div>
-            <div className="chatHeaderControls" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div className="chatHeaderControls">
               {!chat.receiver.isBot && (
                 <div className="menuContainer">
                   <button
@@ -522,6 +616,7 @@ function Chat({ chats }) {
                       e.stopPropagation();
                       setShowMenu((prev) => !prev);
                     }}
+                    disabled={isClosingChat}
                     aria-label="Options"
                   >
                     ⋮
@@ -538,9 +633,15 @@ function Chat({ chats }) {
                 type="button"
                 className="close"
                 onClick={handleCloseChat}
+                disabled={isClosingChat}
+                aria-busy={isClosingChat}
                 aria-label="Close chat"
               >
-                <img src="/closeicon.png" alt="" />
+                {isClosingChat ? (
+                  <span className="closeSpinner" />
+                ) : (
+                  <CloseIcon />
+                )}
               </button>
             </div>
           </div>
