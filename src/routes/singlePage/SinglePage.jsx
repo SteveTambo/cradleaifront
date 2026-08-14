@@ -3,7 +3,7 @@ import Slider from "../../components/slider/Slider";
 import Map from "../../components/map/Map";
 import { useNavigate, useLoaderData } from "react-router-dom";
 import DOMPurify from "dompurify";
-import { useContext, useState, useEffect } from "react";
+import { useContext, useState, useEffect, useRef } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import apiRequest from "../../lib/apiRequest";
 import { useToastStore } from "../../lib/toastStore";
@@ -30,6 +30,9 @@ function SinglePage() {
 
   const [saved, setSaved] = useState(post.isSaved);
   const [isSending, setIsSending] = useState(false);
+  const sendLockRef = useRef(false);
+  const saveLockRef = useRef(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [isOwnerVerified, setIsOwnerVerified] = useState(
     Boolean(post.user?.isVerified),
   );
@@ -90,27 +93,40 @@ function SinglePage() {
       return;
     }
 
-    // Snapshot the state we're toggling away from so we can roll back
-    // on failure, and decide which idempotent endpoint to call based on
-    // the state *before* the optimistic flip.
+    // React state updates are asynchronous. On a slow Android WebView two
+    // taps can enter this handler before the first setState has re-rendered.
+    // A ref closes that tiny race window and makes save/unsave single-flight.
+    if (saveLockRef.current) return;
+    saveLockRef.current = true;
+    setIsSaving(true);
+
     const wasSaved = saved;
-    setSaved((prev) => !prev);
+
     try {
-      // Idempotent POST (save) / DELETE (unsave) — safe to retry, and
-      // can't flip a listing back to the opposite state the way the old
-      // shared toggle endpoint could.
       const res = wasSaved
         ? await apiRequest.delete(`/users/save/${post.id}`)
         : await apiRequest.post("/users/save", { postId: post.id });
-      // CapacitorHttp's native XHR shim (Android) may resolve non-2xx
-      // responses without throwing, so guard explicitly before trusting
-      // the optimistic update.
+
       if (res.status < 200 || res.status >= 300) {
         throw new Error(res.data?.message || "Save/unsave failed");
       }
+
+      // Do not optimistically change the UI. Android requests can be slow;
+      // only show the new state after the server confirms the mutation.
+      setSaved(!wasSaved);
+      showToast(wasSaved ? "Listing removed from saved list!" : "Listing saved!");
     } catch (err) {
       console.log(err);
-      setSaved(wasSaved);
+      showToast(
+        err?.response?.data?.message ||
+          (wasSaved
+            ? "Unable to unsave listing. Please try again."
+            : "Unable to save listing. Please try again."),
+        "error",
+      );
+    } finally {
+      saveLockRef.current = false;
+      setIsSaving(false);
     }
   };
 
@@ -120,7 +136,11 @@ function SinglePage() {
       return;
     }
 
-    if (isSending) return;
+    // Use a synchronous ref lock as well as state. This prevents two
+    // /chats requests from being created by rapid taps before React has
+    // rendered the disabled state.
+    if (sendLockRef.current || isSending) return;
+    sendLockRef.current = true;
     setIsSending(true);
 
     try {
@@ -162,6 +182,7 @@ function SinglePage() {
         status === 402 ? "info" : "error",
       );
     } finally {
+      sendLockRef.current = false;
       setIsSending(false);
     }
   };
@@ -359,12 +380,19 @@ function SinglePage() {
               </button>
               <button
                 onClick={handleSave}
+                disabled={isSaving}
                 style={{
                   backgroundColor: saved ? "#fece51" : "white",
+                  opacity: isSaving ? 0.7 : 1,
                 }}
+                aria-busy={isSaving}
               >
                 <img src="/save.png" alt="" />
-                {saved ? "Place Saved" : "Save the Place"}
+                {isSaving
+                  ? "Saving..."
+                  : saved
+                    ? "Place Saved"
+                    : "Save the Place"}
               </button>
             </div>
           )}

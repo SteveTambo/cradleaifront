@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import "./card.scss";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import apiRequest from "../../lib/apiRequest";
 import { useToastStore } from "../../lib/toastStore";
 import { getCurrencyAbbr } from "../../lib/currency";
@@ -19,6 +19,7 @@ function Card({
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isUnsaving, setIsUnsaving] = useState(false);
+  const unsaveLockRef = useRef(false);
   const showToast = useToastStore((state) => state.showToast);
   const displayImage = (item.images && item.images.length > 0 && item.images[0]) ? item.images[0] : DEFAULT_IMAGE;
 
@@ -64,7 +65,8 @@ function Card({
     e.preventDefault();
     e.stopPropagation();
 
-    if (isUnsaving) return;
+    if (isUnsaving || unsaveLockRef.current) return;
+    unsaveLockRef.current = true;
     setIsUnsaving(true);
     try {
       // Idempotent DELETE — safe to retry; won't toggle back to "saved."
@@ -83,6 +85,8 @@ function Card({
           "Unable to unsave listing. Please try again.",
         "error",
       );
+    } finally {
+      unsaveLockRef.current = false;
       setIsUnsaving(false);
     }
   };
