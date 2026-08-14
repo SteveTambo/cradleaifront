@@ -32,6 +32,23 @@ async function fetchHBXBalanceForAddress(address) {
   return 0;
 }
 
+function WalletIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
+      <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
+      <path d="M18 12a2 2 0 0 0 0 4h4v-4z" />
+    </svg>
+  );
+}
+
 function Navbar() {
   const [open, setOpen] = useState(false);
   const [walletAddress, setWalletAddress] = useState(null);
@@ -310,7 +327,12 @@ function Navbar() {
         >
           <div className="walletModal" onClick={(e) => e.stopPropagation()}>
             <div className="walletModalHeader">
-              <span>Connect a wallet</span>
+              <div className="walletModalTitle">
+                <span className="walletModalIcon">
+                  <WalletIcon />
+                </span>
+                <h3>Connect a wallet</h3>
+              </div>
               <button
                 className="walletModalClose"
                 onClick={() => setWalletModalOpen(false)}
@@ -319,6 +341,7 @@ function Navbar() {
                 ×
               </button>
             </div>
+            <p>Choose a Solana wallet to connect to Cradle.</p>
             <div className="walletModalList">
               {listWalletProviders().map((w) => (
                 <button
@@ -327,7 +350,7 @@ function Navbar() {
                   onClick={() => connectWallet(w.id)}
                 >
                   <img src={w.icon} alt={w.name} className="walletIcon" />
-                  <span>{w.name}</span>
+                  <span className="walletName">{w.name}</span>
                   <span
                     className={`walletStatus ${w.installed ? "installed" : ""}`}
                   >

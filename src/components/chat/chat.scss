@@ -594,102 +594,430 @@
   }
 }
 
-.modalOverlay {
+// Report User dialog — same transparent-overlay/pop-in-card language as the
+// Buy Tokens dialog (profilePage.scss .buyModal), with a cautionary
+// red/amber accent instead of the purchase gold. Kept separate from
+// .modalOverlay/.modalContent below, which the Block User confirm dialog
+// still uses.
+.reportModalOverlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(4px);
-  z-index: 9999;
+  inset: 0;
+  background: transparent;
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+  overflow-y: auto;
+  animation: reportModalFadeIn 0.18s ease;
+}
 
-  .modalContent {
-    background-color: white;
-    padding: 30px;
-    border-radius: 16px;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
-    width: 90%;
-    max-width: 420px;
+@keyframes reportModalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes reportModalPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.reportModal {
+  position: relative;
+  width: min(100%, 420px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid rgba(17, 24, 39, 0.06);
+  border-radius: 24px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 24px 48px rgba(31, 20, 90, 0.28),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  animation: reportModalPopIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 90px;
+    background: linear-gradient(
+      to bottom,
+      rgba(239, 68, 68, 0.12),
+      rgba(239, 68, 68, 0)
+    );
+    pointer-events: none;
+  }
+
+  h3 {
+    position: relative;
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1a1a1a;
+  }
+
+  p {
+    position: relative;
+    margin: 0;
+    font-size: 14px;
+    color: #4b5563;
+    line-height: 1.5;
+  }
+
+  form {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    animation: modal-enter 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    gap: 14px;
+  }
 
-    h3 {
-      font-size: 18px;
-      font-weight: 700;
-      color: #1a1a1a;
-      margin: 0;
-    }
+  .reportModalHeader {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
 
-    p {
-      font-size: 14px;
-      color: #666;
-      margin: 0;
-      line-height: 1.5;
-      text-align: left;
-    }
+    .reportModalTitle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
 
-    textarea {
-      width: 100%;
-      height: 90px;
-      border: 1px solid #dcdcdc;
-      border-radius: 8px;
-      padding: 10px;
-      font-family: inherit;
-      // Must stay >=16px — iOS Safari/WebView auto-zooms the page on
-      // focus for any input/textarea below that size.
-      font-size: 16px;
-      resize: none;
-      box-sizing: border-box;
+      .reportModalIcon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
+        color: #fff;
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7);
 
-      &:focus {
-        outline: none;
-        border-color: #fece51;
+        svg {
+          width: 16px;
+          height: 16px;
+        }
       }
     }
 
-    .modalButtons {
+    button {
+      all: unset;
       display: flex;
-      justify-content: flex-end;
-      gap: 12px;
-      margin-top: 8px;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(17, 24, 39, 0.06);
+      color: #111827;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
 
-      button {
-        padding: 10px 18px;
-        border-radius: 8px;
-        font-weight: 600;
-        font-size: 13px;
-        cursor: pointer;
-        border: none;
-        transition: all 0.15s ease;
+      &:hover {
+        background: rgba(17, 24, 39, 0.12);
+        transform: rotate(90deg);
+      }
+    }
+  }
 
-        &.cancelBtn {
-          background-color: #f3f4f6;
-          color: #4b5563;
+  // Quick-select reasons — tapping one fills the textarea so most reports
+  // need zero typing, while staying fully editable afterward.
+  .reasonChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 
-          &:hover {
-            background-color: #e5e7eb;
-          }
+    .reasonChip {
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: #374151;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease,
+        color 0.15s ease, transform 0.1s ease;
+
+      &:hover:not(:disabled) {
+        border-color: #ef4444;
+        color: #ef4444;
+      }
+
+      &:active:not(:disabled) {
+        transform: scale(0.96);
+      }
+
+      &.reasonChip--active {
+        background: #fee2e2;
+        border-color: #ef4444;
+        color: #b91c1c;
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+    }
+  }
+
+  .reportTextareaLabel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #111827;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 90px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    padding: 10px;
+    font-family: inherit;
+    // Must stay >=16px — iOS Safari/WebView auto-zooms the page on
+    // focus for any input/textarea below that size.
+    font-size: 16px;
+    font-weight: 400;
+    color: #111827;
+    resize: none;
+    box-sizing: border-box;
+    background: rgba(255, 255, 255, 0.9);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+    &:focus {
+      outline: none;
+      border-color: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+    }
+  }
+
+  .reportCharCount {
+    align-self: flex-end;
+    font-size: 11px;
+    font-weight: 500;
+    color: #9ca3af;
+  }
+
+  .reportModalButtons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 4px;
+
+    button {
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s ease;
+    }
+
+    .reportCancelBtn {
+      background-color: #f3f4f6;
+      color: #4b5563;
+
+      &:hover {
+        background-color: #e5e7eb;
+      }
+    }
+
+    .reportSubmitBtn {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
+      color: #fff;
+      box-shadow: 0 8px 16px rgba(239, 68, 68, 0.3),
+        inset 0 1px 1px rgba(255, 255, 255, 0.5);
+
+      &:hover:not(:disabled) {
+        scale: 1.02;
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+    }
+  }
+}
+
+// Block User dialog — same transparent-overlay/pop-in-card language as the
+// Buy Tokens dialog (profilePage.scss .buyModal) and the Report dialog
+// above. No textarea here, just a confirm/cancel.
+.blockModalOverlay {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+  overflow-y: auto;
+  animation: reportModalFadeIn 0.18s ease;
+}
+
+.blockModal {
+  position: relative;
+  width: min(100%, 420px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid rgba(17, 24, 39, 0.06);
+  border-radius: 24px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 24px 48px rgba(31, 20, 90, 0.28),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  animation: reportModalPopIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 90px;
+    background: linear-gradient(
+      to bottom,
+      rgba(239, 68, 68, 0.12),
+      rgba(239, 68, 68, 0)
+    );
+    pointer-events: none;
+  }
+
+  h3 {
+    position: relative;
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1a1a1a;
+  }
+
+  p {
+    position: relative;
+    margin: 0;
+    font-size: 14px;
+    color: #4b5563;
+    line-height: 1.5;
+    text-align: left;
+  }
+
+  .blockModalHeader {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    .blockModalTitle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      .blockModalIcon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
+        color: #fff;
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7);
+
+        svg {
+          width: 16px;
+          height: 16px;
         }
+      }
+    }
 
-        &.submitBtn {
-          background-color: #ef4444;
-          color: white;
+    button {
+      all: unset;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(17, 24, 39, 0.06);
+      color: #111827;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
 
-          &:hover:not(:disabled) {
-            background-color: #dc2626;
-          }
+      &:hover {
+        background: rgba(17, 24, 39, 0.12);
+        transform: rotate(90deg);
+      }
+    }
+  }
 
-          &:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-          }
-        }
+  .blockModalButtons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 4px;
+
+    button {
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s ease;
+    }
+
+    .blockCancelBtn {
+      background-color: #f3f4f6;
+      color: #4b5563;
+
+      &:hover {
+        background-color: #e5e7eb;
+      }
+    }
+
+    .blockConfirmBtn {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
+      color: #fff;
+      box-shadow: 0 8px 16px rgba(239, 68, 68, 0.3),
+        inset 0 1px 1px rgba(255, 255, 255, 0.5);
+
+      &:hover:not(:disabled) {
+        scale: 1.02;
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
       }
     }
   }
