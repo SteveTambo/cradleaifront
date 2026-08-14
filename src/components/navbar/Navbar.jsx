@@ -245,7 +245,7 @@ function Navbar() {
       )}
 
       <div className={`menu ${open ? "active" : ""}`}>
-        {(isPWA || isMobileWeb) && (
+        {isPWA && (
           <button
             className="walletBtn menuWalletBtn"
             onClick={handleWalletButtonClick}
