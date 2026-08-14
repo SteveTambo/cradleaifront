@@ -125,7 +125,11 @@ nav {
       }
 
       @include sm {
-        display: none;
+        display: flex;
+        padding: 9px 12px;
+        font-size: 12px;
+        min-width: 0;
+        max-width: 150px;
       }
     }
 
