@@ -394,8 +394,7 @@ function ProfilePage() {
             <span>
               <img src={currentUser.avatar || "noavatar.jpg"} alt="" />
             </span>
-            {!isMobileWeb && (
-              <button
+            <button
                 type="button"
                 className="buyHbxButton"
                 onClick={() => setShowBuyModal(true)}
@@ -403,7 +402,6 @@ function ProfilePage() {
                 <CoinIcon />
                 Buy Tokens
               </button>
-            )}
             <span>
               Username: <b>{currentUser.username}</b>
             </span>
