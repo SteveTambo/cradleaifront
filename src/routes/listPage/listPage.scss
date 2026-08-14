@@ -4,7 +4,11 @@
   display: flex;
   height: 100%;
 
-  @include sm {
+  // Was @include sm (767px) — every other two-column page layout
+  // (profilePage, singlePage) collapses at @include md (1024px). At sm,
+  // this page stayed desktop-style two-column on the same tablet widths
+  // where profilePage/singlePage had already stacked to a single column.
+  @include md {
     flex-direction: column;
   }
 
@@ -44,7 +48,10 @@
     height: 100%;
     background-color: white;
 
-    @include sm {
+    // Matches the layout collapse above — no point keeping the map's
+    // flex: 2 slot reserved in a viewport where the page has already
+    // stacked to a single column.
+    @include md {
       display: none;
     }
   }

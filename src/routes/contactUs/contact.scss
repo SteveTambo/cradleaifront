@@ -19,9 +19,19 @@
       width: 100%; /* Ensure form takes full width */
       max-width: 400px; /* Adjust as needed for max width */
 
+      @include sm {
+        gap: 12px;
+        padding: 0 24px;
+      }
+
       h1 {
         padding: 48px;
         text-align: center; /* Center the heading */
+
+        @include sm {
+          padding: 16px 0 20px;
+          font-size: 22px;
+        }
       }
 
       input,
@@ -31,6 +41,16 @@
         border-radius: 35px;
         width: 100%; /* Make inputs take full width */
         font-family: inherit;
+
+        // Must stay >=16px on mobile — iOS Safari auto-zooms the page on
+        // focus for any input/textarea below that size. This page had no
+        // sm rules at all, so it was silently missing the same fix
+        // register.scss and login.scss already apply.
+        @include sm {
+          font-size: 16px;
+          padding: 13px 16px;
+          border-radius: 22px;
+        }
       }
 
       textarea {
@@ -46,6 +66,11 @@
         color: white;
         font-weight: bold;
         cursor: pointer;
+
+        @include sm {
+          padding: 13px;
+          border-radius: 12px;
+        }
 
         &:disabled {
           background-color: #bed9d8;
