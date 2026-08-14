@@ -9,6 +9,7 @@ import { useNotificationStore } from "../../lib/notificationStore";
 import { useToastStore } from "../../lib/toastStore";
 import InfoTooltip from "../infoTooltip/InfoTooltip";
 import VerifiedBadge from "../verifiedBadge/VerifiedBadge";
+import BlockedBadge from "../blockedBadge/BlockedBadge";
 import Pagination from "../pagination/Pagination";
 
 // How many conversation threads are shown per page in the messages list —
@@ -161,6 +162,13 @@ function Chat({ chats }) {
   const sendLockRef = useRef(false);
   const [deletingChatId, setDeletingChatId] = useState(null);
   const [deletedChatIds, setDeletedChatIds] = useState([]);
+  // Users blocked this session, seeded from GET /api/blocks on mount and
+  // updated optimistically the moment a block succeeds — drives the small
+  // "Blocked" badge next to their name. Kept separate from deletedChatIds:
+  // blocking someone no longer removes their chat from the list client-side,
+  // it just marks it (the backend will stop returning that chat at all on
+  // the next /chats fetch, per getChats()'s block filter).
+  const [blockedUserIds, setBlockedUserIds] = useState(() => new Set());
   const [newMessageId, setNewMessageId] = useState(null);
   const { currentUser } = useContext(AuthContext);
   const { socket } = useContext(SocketContext);
@@ -229,8 +237,13 @@ function Chat({ chats }) {
         blockedId: chat.receiver.id,
       });
       showToast("User blocked successfully!");
-      setDeletedChatIds((prev) => [...prev, chat.id]);
+      setBlockedUserIds((prev) => new Set(prev).add(chat.receiver.id));
+      // Close the active conversation — you shouldn't stay in a live
+      // thread with someone you just blocked — but leave their chat in
+      // the inbox list rather than removing it, now that it carries a
+      // "Blocked" badge instead of just disappearing.
       setChat(null);
+      setIsAssistantChat(false);
       setShowBlockModal(false);
     } catch (err) {
       console.log(err);
@@ -267,6 +280,37 @@ function Chat({ chats }) {
       ),
     [chats, deletedChatIds],
   );
+
+  // Merge in the real block list from the API (GET /api/blocks — confirmed
+  // against block.controller.js) so a page reload still shows the badge on
+  // anyone already blocked. Note this is necessarily a short-lived view:
+  // getChats() on the backend filters out any chat with a blocked user
+  // entirely, so a blocked contact's row disappears from `chats` on the
+  // *next* load anyway — this only fills in blocks that predate the
+  // current mount, it can't resurrect a row the backend already omitted.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiRequest("/blocks");
+        if (cancelled) return;
+        const ids = (Array.isArray(res.data) ? res.data : [])
+          .map((u) => u?.id)
+          .filter(Boolean);
+        if (!ids.length) return;
+        setBlockedUserIds((prev) => {
+          const next = new Set(prev);
+          ids.forEach((id) => next.add(id));
+          return next;
+        });
+      } catch (err) {
+        console.log(err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const totalChatPages = Math.max(
     1,
     Math.ceil(visibleChats.length / CHATS_PER_PAGE),
@@ -569,6 +613,7 @@ function Chat({ chats }) {
                 {c.receiver.isVerified && (
                   <VerifiedBadge className="inlineVerifiedBadge" />
                 )}
+                {blockedUserIds.has(c.receiver.id) && <BlockedBadge />}
               </span>
               <p>{c.lastMessage}</p>
               <button
@@ -605,6 +650,7 @@ function Chat({ chats }) {
                 {chat.receiver.isVerified && (
                   <VerifiedBadge className="inlineVerifiedBadge" />
                 )}
+                {blockedUserIds.has(chat.receiver.id) && <BlockedBadge />}
               </span>
             </div>
             <div className="chatHeaderControls">
@@ -624,7 +670,14 @@ function Chat({ chats }) {
                   {showMenu && (
                     <div className="menuDropdown">
                       <button onClick={handleReportUserClick}>Report User</button>
-                      <button onClick={handleBlockUserClick}>Block User</button>
+                      <button
+                        onClick={handleBlockUserClick}
+                        disabled={blockedUserIds.has(chat.receiver.id)}
+                      >
+                        {blockedUserIds.has(chat.receiver.id)
+                          ? "Already Blocked"
+                          : "Block User"}
+                      </button>
                     </div>
                   )}
                 </div>
