@@ -92,11 +92,13 @@ function renderMessageText(text) {
 
 function Chatbox({ chatId, receiver }) {
   const [chat, setChat] = useState(null);
+  const [isSending, setIsSending] = useState(false);
   const { currentUser, updateUser } = useContext(AuthContext);
   const { socket } = useContext(SocketContext);
   const showToast = useToastStore((state) => state.showToast);
 
   const messageEndRef = useRef();
+  const sendLockRef = useRef(false);
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -144,9 +146,11 @@ function Chatbox({ chatId, receiver }) {
     e.preventDefault();
 
     const formData = new FormData(e.target);
-    const text = formData.get("text");
+    const text = formData.get("text")?.toString().trim();
 
-    if (!text) return;
+    if (!text || sendLockRef.current) return;
+    sendLockRef.current = true;
+    setIsSending(true);
     try {
       await postMessage(text, e.target);
     } catch (err) {
@@ -160,6 +164,9 @@ function Chatbox({ chatId, receiver }) {
           : "Unable to send message. Please try again.",
         status === 402 ? "info" : "error",
       );
+    } finally {
+      sendLockRef.current = false;
+      setIsSending(false);
     }
   };
 
@@ -220,7 +227,7 @@ function Chatbox({ chatId, receiver }) {
           </div>
           <form onSubmit={handleSubmit} className="bottom">
             <textarea name="text"></textarea>
-            <button>Send</button>
+            <button type="submit" disabled={isSending}>{isSending ? "Sending..." : "Send"}</button>
           </form>
         </>
       )}

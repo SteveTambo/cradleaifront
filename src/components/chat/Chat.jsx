@@ -96,6 +96,7 @@ function Chat({ chats }) {
   const [chat, setChat] = useState(null);
   const [isAssistantChat, setIsAssistantChat] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const sendLockRef = useRef(false);
   const [deletingChatId, setDeletingChatId] = useState(null);
   const [deletedChatIds, setDeletedChatIds] = useState([]);
   const [newMessageId, setNewMessageId] = useState(null);
@@ -278,7 +279,8 @@ function Chat({ chats }) {
     const formData = new FormData(e.target);
     const text = formData.get("text");
 
-    if (!text) return;
+    if (!text || sendLockRef.current) return;
+    sendLockRef.current = true;
     setIsSending(true);
     try {
       const res = await apiRequest.post("/messages/" + chat.id, { text });
@@ -324,6 +326,7 @@ function Chat({ chats }) {
         status === 402 ? "info" : "error",
       );
     } finally {
+      sendLockRef.current = false;
       setIsSending(false);
     }
   };
