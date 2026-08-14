@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+      Mobile Wallet Adapter (MwaPlugin.kt / mobile-wallet-adapter-clientlib)
+      completes its handshake with the wallet app (Phantom, Solflare, etc.)
+      over a local, unencrypted WebSocket on 127.0.0.1 / localhost. That is
+      "cleartext" traffic in Android's eyes.
+
+      android:usesCleartextTraffic="false" on the <application> tag in
+      AndroidManifest.xml blocks ALL cleartext traffic app-wide by default,
+      including this local loopback connection — there is no automatic
+      exemption for localhost on the Android versions in use today. Without
+      this carve-out, the MWA handshake silently fails right after the
+      wallet app opens, which is what shows up as "Phantom opens then
+      immediately closes."
+
+      This config keeps cleartext blocked for every real domain (the
+      base-config below has cleartextTrafficPermitted="false", matching the
+      manifest's existing usesCleartextTraffic="false") and only opens an
+      exception for the loopback interface that MWA actually needs.
+    -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">[::1]</domain>
+    </domain-config>
+
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

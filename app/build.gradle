@@ -1,0 +1,124 @@
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
+android {
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+    buildFeatures {
+        buildConfig = true
+    }
+    namespace = "com.cradletechafrica.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.cradletechafrica.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 3
+        versionName "1.0.2"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile rootProject.file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+        // Mobile Wallet Adapter (and Android App Links generally) verify
+        // the *installed APK's actual signing cert* against
+        // dist/.well-known/assetlinks.json's sha256_cert_fingerprints.
+        // assetlinks.json only lists the release keystore's fingerprint.
+        // Without this block, `debug` falls back to Android Gradle
+        // Plugin's auto-generated ~/.android/debug.keystore, whose
+        // fingerprint is NOT in assetlinks.json -- so Phantom's identity
+        // check fails and authorize() comes back with the wallet's raw
+        // JsonRpc20 "authorization request failed" error, even though
+        // assetlinks.json itself is correctly deployed. This is what was
+        // happening testing on a physical device via a debug build
+        // (Android Studio's Run button / `installDebug`).
+        // Signing debug builds with the SAME release keystore fixes that:
+        // the debug APK's cert fingerprint then matches assetlinks.json
+        // too, so on-device MWA testing works without doing a full
+        // release build every time.
+        debug {
+            if (keystorePropertiesFile.exists()) {
+                storeFile rootProject.file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            signingConfig keystorePropertiesFile.exists() ? signingConfigs.release : null
+        }
+        debug {
+            // If keystore.properties isn't present (e.g. a contributor's
+            // machine without the release keystore), signingConfigs.debug
+            // has no storeFile/passwords set and AGP falls back to its
+            // normal auto-generated debug keystore -- so this still builds
+            // fine locally, it just won't pass MWA identity verification
+            // there. It's only intended to matter on machines that do have
+            // keystore.properties (i.e. wherever this is actually being
+            // tested against the wallet on a device).
+            signingConfig signingConfigs.debug
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    // Mobile Wallet Adapter 2.1.1 — current stable MWA 2.x client.
+    // The dApp explicitly authorizes on MainnetBeta in MwaPlugin.kt.
+    implementation "com.solanamobile:mobile-wallet-adapter-clientlib-ktx:2.1.1"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+android {
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
