@@ -67,9 +67,13 @@ function Card({
     if (isUnsaving) return;
     setIsUnsaving(true);
     try {
-      // Same endpoint SinglePage uses to save a listing — calling it again
-      // toggles it back off, which is what "unsave" means here.
-      await apiRequest.post("/users/save", { postId: item.id });
+      // Idempotent DELETE — safe to retry; won't toggle back to "saved."
+      const res = await apiRequest.delete(`/users/save/${item.id}`);
+      // CapacitorHttp's native XHR shim may resolve non-2xx responses
+      // without throwing, so guard explicitly before treating as success.
+      if (res.status < 200 || res.status >= 300) {
+        throw new Error(res.data?.message || "Unsave failed");
+      }
       showToast("Listing removed from saved list!");
       onUnsaved?.(item.id);
     } catch (err) {
