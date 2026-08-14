@@ -72,6 +72,13 @@
         animation: chat-delete 180ms ease-in forwards;
       }
 
+      // Unread/unseen chat-list row — was an inline style={{ backgroundColor }}
+      // toggled off the same boolean; moved here so dark-mode/theme overrides
+      // can target it like every other .message state.
+      &.isUnseen {
+        background-color: #fecd514e;
+      }
+
       // Urus assistant row only — a glassy, glossy "AI" treatment layered
       // on top of the base .message styles above. Every other chat row is
       // untouched.
@@ -378,9 +385,13 @@
       }
     }
     .center {
-      height: 350px;
+      height: 600px;
       overflow-y: auto;
       background-color: #fafbfc;
+
+      @include sm {
+        height: 350px;
+      }
       &::-webkit-scrollbar {
         width: 6px; /* Width of the scrollbar */
       }
