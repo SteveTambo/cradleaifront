@@ -723,7 +723,10 @@
     background-color: #dcfdff;
     height: 100%;
     border-radius: 25px;
-    overflow: hidden;
+    // Was overflow: hidden, which would silently clip the chatBox on
+    // shorter desktop viewports instead of showing the rest of it.
+    overflow-y: auto;
+    overflow-x: hidden;
 
     @include md {
       flex: none;
