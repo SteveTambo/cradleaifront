@@ -25,6 +25,32 @@ import {
 
 import { toTokenWording } from "../../lib/textHelpers";
 
+// Quick-select chips for the report dialog — tapping one fills the reason
+// field so most reports need zero typing; still fully editable/free-text.
+const REPORT_REASONS = [
+  "Spam",
+  "Fake listing",
+  "Inappropriate content",
+  "Misleading price or details",
+];
+const REPORT_REASON_MAX_LENGTH = 300;
+
+function FlagIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+      <line x1="4" y1="22" x2="4" y2="15" />
+    </svg>
+  );
+}
+
 function SinglePage() {
   const post = useLoaderData();
 
@@ -400,22 +426,65 @@ function SinglePage() {
       </div>
 
       {showReportModal && (
-        <div className="modalOverlay" onClick={() => setShowReportModal(false)}>
-          <div className="modalContent" onClick={(e) => e.stopPropagation()}>
-            <h3>Report Listing</h3>
-            <p>Please help us understand what is wrong with this listing. Provide a clear reason:</p>
+        <div
+          className="reportModalOverlay"
+          onClick={() => setShowReportModal(false)}
+        >
+          <div className="reportModal" onClick={(e) => e.stopPropagation()}>
+            <div className="reportModalHeader">
+              <div className="reportModalTitle">
+                <span className="reportModalIcon">
+                  <FlagIcon />
+                </span>
+                <h3>Report Listing</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowReportModal(false)}
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
+            <p>
+              Help us understand what's wrong with this listing. Pick a
+              reason below or describe it in your own words.
+            </p>
             <form onSubmit={handleReportSubmit}>
-              <textarea
-                value={reportReason}
-                onChange={(e) => setReportReason(e.target.value)}
-                placeholder="Reason for reporting (e.g. spam, fake listing, inappropriate content)..."
-                disabled={isSubmittingReport}
-                required
-              />
-              <div className="modalButtons">
+              <div className="reasonChips" role="group" aria-label="Common reasons">
+                {REPORT_REASONS.map((reason) => (
+                  <button
+                    key={reason}
+                    type="button"
+                    className={`reasonChip${reportReason === reason ? " reasonChip--active" : ""}`}
+                    onClick={() => setReportReason(reason)}
+                    disabled={isSubmittingReport}
+                  >
+                    {reason}
+                  </button>
+                ))}
+              </div>
+              <label className="reportTextareaLabel" htmlFor="reportReasonInput">
+                Reason
+                <textarea
+                  id="reportReasonInput"
+                  value={reportReason}
+                  onChange={(e) =>
+                    setReportReason(e.target.value.slice(0, REPORT_REASON_MAX_LENGTH))
+                  }
+                  placeholder="e.g. spam, fake listing, inappropriate content..."
+                  disabled={isSubmittingReport}
+                  maxLength={REPORT_REASON_MAX_LENGTH}
+                  required
+                />
+                <span className="reportCharCount">
+                  {reportReason.length}/{REPORT_REASON_MAX_LENGTH}
+                </span>
+              </label>
+              <div className="reportModalButtons">
                 <button
                   type="button"
-                  className="cancelBtn"
+                  className="reportCancelBtn"
                   onClick={() => setShowReportModal(false)}
                   disabled={isSubmittingReport}
                 >
@@ -423,8 +492,8 @@ function SinglePage() {
                 </button>
                 <button
                   type="submit"
-                  className="submitBtn"
-                  disabled={isSubmittingReport}
+                  className="reportSubmitBtn"
+                  disabled={isSubmittingReport || !reportReason.trim()}
                 >
                   {isSubmittingReport ? "Submitting..." : "Submit Report"}
                 </button>
