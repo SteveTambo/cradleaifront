@@ -15,10 +15,10 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
-    namespace = "com.creadletechafrica.app"
+    namespace = "com.cradletechafrica.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.creadletechafrica.app"
+        applicationId "com.cradletechafrica.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 2

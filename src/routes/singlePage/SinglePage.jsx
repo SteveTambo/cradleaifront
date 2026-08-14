@@ -87,13 +87,30 @@ function SinglePage() {
   const handleSave = async () => {
     if (!currentUser) {
       navigate("/login");
+      return;
     }
+
+    // Snapshot the state we're toggling away from so we can roll back
+    // on failure, and decide which idempotent endpoint to call based on
+    // the state *before* the optimistic flip.
+    const wasSaved = saved;
     setSaved((prev) => !prev);
     try {
-      await apiRequest.post("/users/save", { postId: post.id });
+      // Idempotent POST (save) / DELETE (unsave) — safe to retry, and
+      // can't flip a listing back to the opposite state the way the old
+      // shared toggle endpoint could.
+      const res = wasSaved
+        ? await apiRequest.delete(`/users/save/${post.id}`)
+        : await apiRequest.post("/users/save", { postId: post.id });
+      // CapacitorHttp's native XHR shim (Android) may resolve non-2xx
+      // responses without throwing, so guard explicitly before trusting
+      // the optimistic update.
+      if (res.status < 200 || res.status >= 300) {
+        throw new Error(res.data?.message || "Save/unsave failed");
+      }
     } catch (err) {
       console.log(err);
-      setSaved((prev) => !prev);
+      setSaved(wasSaved);
     }
   };
 
