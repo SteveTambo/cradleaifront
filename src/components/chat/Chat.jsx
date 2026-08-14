@@ -15,6 +15,48 @@ import Pagination from "../pagination/Pagination";
 // keeps a long inbox from turning into one giant scroll of rows.
 const CHATS_PER_PAGE = 2;
 
+// Quick-select chips for the report dialog — tapping one fills the reason
+// field so most reports need zero typing; still fully editable/free-text.
+const REPORT_REASONS = [
+  "Spam",
+  "Harassment",
+  "Inappropriate messages",
+  "Scam or fraud",
+];
+const REPORT_REASON_MAX_LENGTH = 300;
+
+function FlagIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+      <line x1="4" y1="22" x2="4" y2="15" />
+    </svg>
+  );
+}
+
+function BlockIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+    </svg>
+  );
+}
+
 // Renders one "chunk" of text — either a plain sentence, or a single
 // listing entry (text + optional "View Property Details" button).
 function renderChunk(chunk, key) {
@@ -547,22 +589,65 @@ function Chat({ chats }) {
       )}
 
       {showReportModal && (
-        <div className="modalOverlay" onClick={() => setShowReportModal(false)}>
-          <div className="modalContent" onClick={(e) => e.stopPropagation()}>
-            <h3>Report User</h3>
-            <p>Please provide a reason for reporting {chat?.receiver?.username}:</p>
+        <div
+          className="reportModalOverlay"
+          onClick={() => setShowReportModal(false)}
+        >
+          <div className="reportModal" onClick={(e) => e.stopPropagation()}>
+            <div className="reportModalHeader">
+              <div className="reportModalTitle">
+                <span className="reportModalIcon">
+                  <FlagIcon />
+                </span>
+                <h3>Report User</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowReportModal(false)}
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
+            <p>
+              Pick a reason for reporting {chat?.receiver?.username}, or
+              describe it in your own words.
+            </p>
             <form onSubmit={handleReportSubmit}>
-              <textarea
-                value={reportReason}
-                onChange={(e) => setReportReason(e.target.value)}
-                placeholder="Reason for reporting..."
-                disabled={isSubmitting}
-                required
-              />
-              <div className="modalButtons">
+              <div className="reasonChips" role="group" aria-label="Common reasons">
+                {REPORT_REASONS.map((reason) => (
+                  <button
+                    key={reason}
+                    type="button"
+                    className={`reasonChip${reportReason === reason ? " reasonChip--active" : ""}`}
+                    onClick={() => setReportReason(reason)}
+                    disabled={isSubmitting}
+                  >
+                    {reason}
+                  </button>
+                ))}
+              </div>
+              <label className="reportTextareaLabel" htmlFor="reportUserReasonInput">
+                Reason
+                <textarea
+                  id="reportUserReasonInput"
+                  value={reportReason}
+                  onChange={(e) =>
+                    setReportReason(e.target.value.slice(0, REPORT_REASON_MAX_LENGTH))
+                  }
+                  placeholder="Reason for reporting..."
+                  disabled={isSubmitting}
+                  maxLength={REPORT_REASON_MAX_LENGTH}
+                  required
+                />
+                <span className="reportCharCount">
+                  {reportReason.length}/{REPORT_REASON_MAX_LENGTH}
+                </span>
+              </label>
+              <div className="reportModalButtons">
                 <button
                   type="button"
-                  className="cancelBtn"
+                  className="reportCancelBtn"
                   onClick={() => setShowReportModal(false)}
                   disabled={isSubmitting}
                 >
@@ -570,8 +655,8 @@ function Chat({ chats }) {
                 </button>
                 <button
                   type="submit"
-                  className="submitBtn"
-                  disabled={isSubmitting}
+                  className="reportSubmitBtn"
+                  disabled={isSubmitting || !reportReason.trim()}
                 >
                   {isSubmitting ? "Submitting..." : "Submit Report"}
                 </button>
@@ -582,14 +667,35 @@ function Chat({ chats }) {
       )}
 
       {showBlockModal && (
-        <div className="modalOverlay" onClick={() => setShowBlockModal(false)}>
-          <div className="modalContent" onClick={(e) => e.stopPropagation()}>
-            <h3>Block User</h3>
-            <p>Are you sure you want to block {chat?.receiver?.username}? You will no longer be able to receive messages from them, and they won't see your listings or messages.</p>
-            <div className="modalButtons">
+        <div
+          className="blockModalOverlay"
+          onClick={() => setShowBlockModal(false)}
+        >
+          <div className="blockModal" onClick={(e) => e.stopPropagation()}>
+            <div className="blockModalHeader">
+              <div className="blockModalTitle">
+                <span className="blockModalIcon">
+                  <BlockIcon />
+                </span>
+                <h3>Block User</h3>
+              </div>
               <button
                 type="button"
-                className="cancelBtn"
+                onClick={() => setShowBlockModal(false)}
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
+            <p>
+              Are you sure you want to block {chat?.receiver?.username}? You
+              will no longer be able to receive messages from them, and they
+              won't see your listings or messages.
+            </p>
+            <div className="blockModalButtons">
+              <button
+                type="button"
+                className="blockCancelBtn"
                 onClick={() => setShowBlockModal(false)}
                 disabled={isSubmitting}
               >
@@ -597,7 +703,7 @@ function Chat({ chats }) {
               </button>
               <button
                 type="button"
-                className="submitBtn"
+                className="blockConfirmBtn"
                 onClick={handleBlockSubmit}
                 disabled={isSubmitting}
               >
