@@ -239,7 +239,12 @@
   }
 
   .chatBox {
-    flex: 1;
+    // Was flex: 1, splitting height 50/50 with .messages the moment a
+    // conversation opened — that's what was actually capping the box
+    // short, regardless of .center's own height below. On web the list
+    // only needs to be browsable (it already scrolls internally), so the
+    // open conversation gets the majority of the panel instead.
+    flex: 3;
     background-color: white;
 
     display: flex;
@@ -248,6 +253,10 @@
     border-top-left-radius: 10px;
     border-top-right-radius: 10px;
     min-height: 0;
+
+    @include sm {
+      flex: 1;
+    }
 
     // Plays every time a conversation opens; a plain instant swap felt
     // abrupt, especially on the mobile/tablet layout where this box
