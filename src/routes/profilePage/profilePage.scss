@@ -119,6 +119,8 @@
       }
 
       .info {
+        position: relative;
+        z-index: 2;
         display: flex;
         flex-direction: column;
         gap: 20px;
@@ -147,6 +149,8 @@
 
         .buyHbxButton {
           position: relative;
+          z-index: 20;
+          isolation: isolate;
           display: flex;
           align-items: center;
           justify-content: center;
