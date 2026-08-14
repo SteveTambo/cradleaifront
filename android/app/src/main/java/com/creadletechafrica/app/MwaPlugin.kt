@@ -268,29 +268,41 @@ class MwaPlugin : Plugin() {
 
         val adapter = adapter()
         val txBytes = Base64.decode(base64Tx, Base64.NO_WRAP)
+        // Same rationale as connect(): a persisted mainnet authToken may
+        // have been revoked wallet-side (disconnected from the wallet app,
+        // wallet reinstalled, etc.) since it was last used. Without this,
+        // that surfaces here as a bare TransactionResult.Failure wrapping
+        // the wallet's raw JsonRpc20 "authorization request failed"
+        // exception, which previously went straight to call.reject() and
+        // out to the user as-is (this is the "Buy Tokens" failure toast:
+        // MWA's protocol-level error text, not a message this plugin wrote)
+        // instead of quietly clearing the stale token and retrying with a
+        // full authorize.
+        val persistedToken = adapter.authToken
 
         CoroutineScope(Dispatchers.Main).launch {
             // transact() authorizes/reauthorizes on Mainnet before this
             // lambda. Do not call authorize() here: that previous pattern
             // let transact's default-Devnet authorization run first.
-            //
+            suspend fun attemptSign() = adapter.transact(activityResultSender) {
+                // NOTE (security/compat review, Aug 2026): signTransactions() is
+                // marked deprecated under the MWA 2.0 spec, which recommends
+                // signAndSendTransactions() instead. This is a deliberate, retained
+                // exception, not an oversight: the backend is the broadcaster and
+                // fee-payer signer, and it needs the signed-but-unsent transaction
+                // back to control broadcast/confirmation/reward-crediting. Do not
+                // switch this to signAndSendTransactions() without redesigning that
+                // server-side contract. Before shipping, confirm this call path still
+                // works against current production Phantom/Solflare/Seed Vault builds.
+                signTransactions(arrayOf(txBytes))
+            }
+
             // Same reasoning as connect(): guard against transact() throwing
             // instead of returning TransactionResult.NoWalletFound, so a
             // missing/misbehaving wallet app rejects the JS call rather than
             // crashing the app.
-            val result = try {
-                adapter.transact(activityResultSender) {
-                    // NOTE (security/compat review, Aug 2026): signTransactions() is
-                    // marked deprecated under the MWA 2.0 spec, which recommends
-                    // signAndSendTransactions() instead. This is a deliberate, retained
-                    // exception, not an oversight: the backend is the broadcaster and
-                    // fee-payer signer, and it needs the signed-but-unsent transaction
-                    // back to control broadcast/confirmation/reward-crediting. Do not
-                    // switch this to signAndSendTransactions() without redesigning that
-                    // server-side contract. Before shipping, confirm this call path still
-                    // works against current production Phantom/Solflare/Seed Vault builds.
-                    signTransactions(arrayOf(txBytes))
-                }
+            var result = try {
+                attemptSign()
             } catch (e: Exception) {
                 call.reject(
                     e.message ?: "No Solana wallet app (Phantom, Solflare, etc.) was found on this device.",
@@ -298,9 +310,28 @@ class MwaPlugin : Plugin() {
                 )
                 return@launch
             }
-            when (result) {
+
+            if (result is TransactionResult.Failure && persistedToken != null) {
+                // Clear the stale token and retry with a full authorize,
+                // exactly as connect() does. The Failure is produced by
+                // MWA itself and is only pattern-matched here.
+                persistAuthToken(null)
+                adapter.authToken = null
+
+                result = try {
+                    attemptSign()
+                } catch (e: Exception) {
+                    call.reject(
+                        e.message ?: "No Solana wallet app (Phantom, Solflare, etc.) was found on this device.",
+                        "MWA_EXCEPTION",
+                    )
+                    return@launch
+                }
+            }
+
+            when (val finalResult = result) {
                 is TransactionResult.Success -> {
-                    val signed = result.successPayload?.signedPayloads?.firstOrNull()
+                    val signed = finalResult.successPayload?.signedPayloads?.firstOrNull()
                     if (signed == null) {
                         call.reject("Wallet returned no signed transaction")
                         return@launch
@@ -320,7 +351,7 @@ class MwaPlugin : Plugin() {
                     "NO_WALLET_FOUND",
                 )
                 is TransactionResult.Failure -> call.reject(
-                    result.e.message ?: "Wallet signing failed",
+                    finalResult.e.message ?: "Wallet signing failed",
                 )
             }
         }
