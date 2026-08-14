@@ -180,7 +180,15 @@ function Chat({ chats }) {
   // fresh page load hands us a new array, so this only recomputes when the
   // deletion set or the source list actually changes (not on every render).
   const visibleChats = useMemo(
-    () => chats?.filter((c) => !deletedChatIds.includes(c.id)) ?? [],
+    () =>
+      (Array.isArray(chats) ? chats : []).filter(
+        (c) =>
+          c &&
+          c.id &&
+          c.receiver &&
+          c.receiver.id &&
+          !deletedChatIds.includes(c.id),
+      ),
     [chats, deletedChatIds],
   );
   const totalChatPages = Math.max(
@@ -257,7 +265,11 @@ function Chat({ chats }) {
     try {
       console.log(id);
       const res = await apiRequest("/chats/" + id);
-      if (!res.data.seenBy.includes(currentUser.id)) {
+      if (
+        currentUser?.id &&
+        Array.isArray(res.data?.seenBy) &&
+        !res.data.seenBy.includes(currentUser.id)
+      ) {
         decrease();
       }
       setChat({ ...res.data, receiver });
@@ -411,7 +423,9 @@ function Chat({ chats }) {
               style={{
                 backgroundColor:
                   seenChats[c.id] ||
-                  c.seenBy.includes(currentUser.id) ||
+                  (Array.isArray(c.seenBy) &&
+                    currentUser?.id &&
+                    c.seenBy.includes(currentUser.id)) ||
                   chat?.id === c.id
                     ? "white"
                     : "#fecd514e",

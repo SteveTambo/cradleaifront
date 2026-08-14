@@ -13,9 +13,35 @@ export const listPageLoader = async ({ request, params }) => {
   });
 };
 
+const loadChats = async () => {
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await apiRequest.get("/chats");
+      // The API returns the array directly. Keep the Axios response shape
+      // expected by <Await> and Chat, while tolerating an accidental
+      // { data: [...] } wrapper from an older deployment.
+      const chats = Array.isArray(res.data)
+        ? res.data
+        : Array.isArray(res.data?.data)
+          ? res.data.data
+          : [];
+      return { ...res, data: chats };
+    } catch (err) {
+      lastError = err;
+      // A short retry handles a waking Render instance without making the
+      // profile page fail immediately.
+      if (attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+      }
+    }
+  }
+  throw lastError;
+};
+
 export const profilePageLoader = async () => {
   const postPromise = apiRequest("/users/profilePosts");
-  const chatPromise = apiRequest("/chats");
+  const chatPromise = loadChats();
   return defer({
     postResponse: postPromise,
     chatResponse: chatPromise,
