@@ -593,18 +593,20 @@ function Chat({ chats }) {
         <div className="messagesList" ref={chatListRef}>
           {pagedChats.map((c) => (
             <div
-              className={`message ${deletingChatId === c.id ? "isDeleting" : ""}`}
+              className={[
+                "message",
+                deletingChatId === c.id ? "isDeleting" : "",
+                seenChats[c.id] ||
+                (Array.isArray(c.seenBy) &&
+                  currentUser?.id &&
+                  c.seenBy.includes(currentUser.id)) ||
+                chat?.id === c.id
+                  ? ""
+                  : "isUnseen",
+              ]
+                .filter(Boolean)
+                .join(" ")}
               key={c.id}
-              style={{
-                backgroundColor:
-                  seenChats[c.id] ||
-                  (Array.isArray(c.seenBy) &&
-                    currentUser?.id &&
-                    c.seenBy.includes(currentUser.id)) ||
-                  chat?.id === c.id
-                    ? "white"
-                    : "#fecd514e",
-              }}
               onClick={() => handleOpenChat(c.id, c.receiver)}
             >
               <img src={c.receiver.avatar || "/noavatar.jpg"} alt="" />
@@ -708,14 +710,6 @@ function Chat({ chats }) {
                 ]
                   .filter(Boolean)
                   .join(" ")}
-                style={{
-                  alignSelf:
-                    message.userId === currentUser.id
-                      ? "flex-end"
-                      : "flex-start",
-                  textAlign:
-                    message.userId === currentUser.id ? "right" : "left",
-                }}
                 key={message.id}
               >
                 <div>{renderMessageText(message.text)}</div>
