@@ -25,7 +25,11 @@
     min-width: 0;
     height: 100%;
     display: flex;
+    // See homePage.scss for why "safe" is needed: without it, a form
+    // taller than a short viewport gets vertically centered with its top
+    // pushed unreachable above the scroll container.
     align-items: center;
+    align-items: safe center;
     justify-content: center;
 
     form {

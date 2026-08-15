@@ -16,7 +16,16 @@
       z-index: 1;
       display: flex;
       flex-direction: column;
+      // Centering a column that's taller than its container makes the
+      // overflow at the top unreachable — the parent's scrollTop can't go
+      // negative, so on a short viewport (small laptop screen, browser
+      // not maximized, etc.) the title gets pushed up under the navbar
+      // with no way to scroll to it. "safe" keeps the centering when
+      // there's room but falls back to top-alignment instead of clipping
+      // when there isn't. Plain "center" first as a fallback for browsers
+      // that don't support the safe/unsafe keywords (pre-2024 Safari).
       justify-content: center;
+      justify-content: safe center;
       gap: 50px;
 
       @include sm {
