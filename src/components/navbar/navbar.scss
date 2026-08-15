@@ -6,6 +6,12 @@ nav {
   // out .menu's padding-top (below) and login.scss's viewport-height calc
   // are both keyed to that same 100px mobile value, so they stay in sync.
   height: 76px;
+  // border-box so this padding gives the bar's contents breathing room
+  // without growing the bar past its declared height — layout.scss's
+  // `calc(100vh - 76px)` and the mobile .menu's `padding-top: 100px`
+  // below both assume that exact height, so it needs to stay put.
+  box-sizing: border-box;
+  padding: 10px 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -14,6 +20,7 @@ nav {
 
   @include sm {
     height: 100px;
+    padding: 14px 0;
   }
 
   a {
