@@ -28,3 +28,12 @@ if (!window.matchMedia) {
   });
 }
 
+// jsdom doesn't implement scrollIntoView -- Chat.jsx calls
+// messageEndRef.current?.scrollIntoView() in a useEffect to keep the chat
+// scrolled to the latest message. Without this stub, mounting Chat.jsx under
+// jsdom throws "scrollIntoView is not a function" as an uncaught exception
+// during that effect, failing every test that renders it.
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => {};
+}
+

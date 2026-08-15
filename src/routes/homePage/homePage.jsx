@@ -1,7 +1,6 @@
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import SearchBar from "../../components/searchBar/SearchBar";
 import "./homePage.scss";
-import { AuthContext } from "../../context/AuthContext";
 import apiRequest from "../../lib/apiRequest";
 
 const DEFAULT_STATS = {
@@ -28,8 +27,6 @@ function StatsSkeleton() {
 }
 
 function HomePage() {
-  const { currentUser } = useContext(AuthContext);
-
   const [stats, setStats] = useState(null);
   // Was showing DEFAULT_STATS (typed-in numbers) immediately, so visitors
   // briefly saw "16+ Suburbs / 80+ Listings / 100+ Users" as if it were

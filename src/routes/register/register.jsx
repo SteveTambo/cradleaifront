@@ -22,6 +22,15 @@ function Register() {
 
   const emailTimeout = useRef(null);
   const usernameTimeout = useRef(null);
+  // Tracks the last value actually processed by handleEmailChange/
+  // handleUsernameChange, so a blur with an unchanged value (e.g. tabbing
+  // from Email straight into Password, which every user does) doesn't
+  // restart the availability check and briefly re-disable Register even
+  // though the field was already validated. onBlur stays wired to the same
+  // handler (it's the safety net for autofill, which doesn't always fire
+  // onChange) -- this just makes it a no-op when there's nothing new to check.
+  const lastEmailValue = useRef("");
+  const lastUsernameValue = useRef("");
 
   const navigate = useNavigate();
   const showToast = useToastStore((state) => state.showToast);
@@ -59,6 +68,8 @@ function Register() {
 
   const handleEmailChange = (e) => {
     const value = e.target.value.trim();
+    if (value === lastEmailValue.current) return;
+    lastEmailValue.current = value;
     clearTimeout(emailTimeout.current);
 
     if (!value) {
@@ -99,6 +110,8 @@ function Register() {
 
   const handleUsernameChange = (e) => {
     const value = e.target.value.trim();
+    if (value === lastUsernameValue.current) return;
+    lastUsernameValue.current = value;
     clearTimeout(usernameTimeout.current);
 
     if (!value) {
@@ -144,7 +157,7 @@ function Register() {
     const password = formData.get("password");
 
     try {
-      const res = await apiRequest.post("/auth/register", {
+      await apiRequest.post("/auth/register", {
         username,
         email,
         password,

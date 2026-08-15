@@ -28,8 +28,11 @@ jobs:
       # `npm run test` so this workflow doesn't depend on those npm
       # scripts existing with exactly these names -- if they already do,
       # this is equivalent; if they don't yet, this still works.
+      # --ext js,jsx is required: ESLint 8's CLI only lints .js by default,
+      # so without it this step silently skips every .jsx React component
+      # (i.e. nearly the whole app) while still reporting success.
       - name: Lint
-        run: npx eslint .
+        run: npx eslint . --ext js,jsx
 
       - name: Build
         run: npx vite build
