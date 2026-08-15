@@ -6,6 +6,11 @@ import "./index.scss";
 import { AuthContextProvider } from "./context/AuthContext.jsx";
 import { SocketContextProvider } from "./context/SocketContext.jsx";
 import ErrorBoundary from "./components/errorBoundary/ErrorBoundary.jsx";
+import { init as initMonitoring } from "./lib/monitoring.js";
+
+// No-op unless VITE_SENTRY_DSN is set (see src/lib/monitoring.js) — safe
+// to call unconditionally in every environment.
+initMonitoring();
 
 // Immediate cleanup of any leftover dark mode theme flags in DOM / localStorage
 try {

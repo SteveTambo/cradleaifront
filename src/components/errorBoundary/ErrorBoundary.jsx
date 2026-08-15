@@ -3,6 +3,7 @@ import { Component } from "react";
 // consistent with an in-router one, rather than introducing a second
 // visual language for "something broke."
 import "../routeError/routeError.scss";
+import { captureError } from "../../lib/monitoring.js";
 
 // RouteError (routeError/RouteError.jsx) already covers render errors
 // thrown *inside* a route's element via react-router's errorElement —
@@ -22,9 +23,7 @@ class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    // TODO: once an error-tracking service (Sentry, etc.) is wired up,
-    // report here instead of/in addition to console.error.
-    console.error("Uncaught error in app root:", error, errorInfo);
+    captureError(error, { componentStack: errorInfo?.componentStack });
   }
 
   render() {

@@ -1,5 +1,7 @@
 import { Link, useRouteError, isRouteErrorResponse } from "react-router-dom";
+import { useEffect } from "react";
 import "./routeError.scss";
+import { captureError } from "../../lib/monitoring.js";
 
 // Set as the errorElement on routes with a loader (singlePageLoader,
 // listPageLoader, profilePageLoader) and on the two top-level route groups
@@ -9,13 +11,21 @@ import "./routeError.scss";
 // only the top-level fallback loses it, since there's nothing left to wrap.
 function RouteError({ notFound }) {
   const error = useRouteError();
-  console.log(error);
 
   const status = isRouteErrorResponse(error)
     ? error.status
     : error?.response?.status;
 
   const isNotFound = notFound || status === 404;
+
+  useEffect(() => {
+    // Skip 404s -- someone hitting a bad/old URL isn't a bug in the app,
+    // and reporting every one would bury real errors in noise.
+    if (!isNotFound) {
+      captureError(error, { where: "route", status });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
 
   const title = isNotFound ? "Page not found" : "Something went wrong";
   const message = isNotFound
