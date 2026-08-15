@@ -44,7 +44,10 @@
 
   .content {
     //flex: 1;
-    height: calc(100vh - 100px);
+    // Matches navbar.scss's desktop nav height (76px); mobile overrides to
+    // auto below and doesn't need this value (see navbar.scss for why the
+    // mobile nav itself stays at 100px).
+    height: calc(100vh - 76px);
     overflow-y: auto;
 
     @include sm {
