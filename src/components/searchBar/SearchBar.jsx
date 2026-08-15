@@ -159,8 +159,10 @@ function SearchBar() {
         </form>
       </div>
 
-      {/* Mobile: unchanged — same markup, same class names, same
-          @include sm rules in searchBar.scss as before this pass. */}
+      {/* Mobile: same stacked structure and class names as before (type
+          row, city, min price, max price, button, in that order) — now
+          with the same icon language as the web version instead of bare
+          inputs. */}
       <div className="searchBar">
         <div className="type">
           {types.map((type) => (
@@ -175,33 +177,43 @@ function SearchBar() {
           ))}
         </div>
         <form>
-          <input
-            type="text"
-            name="city"
-            placeholder="City"
-            value={query.city}
-            onChange={handleChange}
-          />
-          <input
-            type="number"
-            name="minPrice"
-            min={0}
-            max={10000000}
-            placeholder="Min Price"
-            value={query.minPrice}
-            onChange={handleChange}
-          />
-          <input
-            type="number"
-            name="maxPrice"
-            min={0}
-            max={10000000}
-            placeholder="Max Price"
-            value={query.maxPrice}
-            onChange={handleChange}
-          />
+          <div className="inputField">
+            <MapPinIcon />
+            <input
+              type="text"
+              name="city"
+              placeholder="City"
+              value={query.city}
+              onChange={handleChange}
+            />
+          </div>
+          <div className="inputField">
+            <PriceTagIcon />
+            <input
+              type="number"
+              name="minPrice"
+              min={0}
+              max={10000000}
+              placeholder="Min Price"
+              value={query.minPrice}
+              onChange={handleChange}
+            />
+          </div>
+          <div className="inputField">
+            <PriceTagIcon />
+            <input
+              type="number"
+              name="maxPrice"
+              min={0}
+              max={10000000}
+              placeholder="Max Price"
+              value={query.maxPrice}
+              onChange={handleChange}
+            />
+          </div>
           <Link to={searchUrl} className="searchButton">
-            <img src="/search.png" alt="" />
+            <SearchIcon />
+            <span>Search</span>
           </Link>
         </form>
       </div>
