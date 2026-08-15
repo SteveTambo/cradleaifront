@@ -37,8 +37,10 @@ function Login() {
       navigate("/");
     } catch (err) {
       const message = err.response?.data?.message || "Unable to sign in.";
+      // FormAlert below already shows this right next to the fields it's
+      // about — the showToast that used to fire alongside it just said
+      // the same thing a second time, off in the corner.
       setError(message);
-      showToast(message, "error");
     } finally {
       setIsLoading(false);
     }
