@@ -856,12 +856,3 @@
   flex-direction: column;
   gap: 10px;
 }
-
-@keyframes skeleton-shimmer {
-  0% {
-    background-position: 100% 0;
-  }
-  100% {
-    background-position: -100% 0;
-  }
-}
