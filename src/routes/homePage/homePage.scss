@@ -64,39 +64,24 @@
 
       .boxes {
         display: flex;
-        justify-content: flex-start;
-        gap: 48px;
+        justify-content: space-between;
 
         @include sm {
-          justify-content: space-between;
           gap: 10px;
         }
 
         .box {
-          display: flex;
-          flex-direction: column;
-          gap: 2px;
-          padding-right: 48px;
-          border-right: 1px solid rgba(17, 24, 39, 0.08);
-
-          &:last-child {
-            padding-right: 0;
-            border-right: none;
-          }
-
           @include sm {
             flex: 1;
             text-align: center;
             background-color: #f5f9fb;
             border-radius: 12px;
             padding: 14px 6px;
-            border-right: none;
           }
         }
 
         h1 {
           font-size: 34px;
-          font-weight: 800;
           z-index: 1;
 
           @include lg {
@@ -105,19 +90,15 @@
 
           @include sm {
             font-size: 18px;
-            font-weight: 700;
           }
         }
 
         h2 {
-          font-size: 15px;
-          font-weight: 500;
-          color: $color-text-secondary;
+          font-size: 18px;
+          font-weight: 300;
 
           @include sm {
             font-size: 10px;
-            font-weight: 400;
-            color: inherit;
             white-space: nowrap;
           }
         }
