@@ -46,8 +46,11 @@
     //flex: 1;
     // Matches navbar.scss's desktop nav height (76px); mobile overrides to
     // auto below and doesn't need this value (see navbar.scss for why the
-    // mobile nav itself stays at 100px).
+    // mobile nav itself stays at 100px). dvh (with vh as the fallback for
+    // older browsers) tracks the actual visible viewport, same reasoning
+    // as .layout's own 100vh/100dvh pair above.
     height: calc(100vh - 76px);
+    height: calc(100dvh - 76px);
     overflow-y: auto;
 
     @include sm {
