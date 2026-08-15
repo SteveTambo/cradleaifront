@@ -19,22 +19,18 @@
 import nacl from "tweetnacl";
 import bs58 from "bs58";
 import { PublicKey } from "@solana/web3.js";
-import { Buffer } from "buffer";
 
 const STORAGE_KEY = "phantomDeeplinkState";
 const WALLET_ID = "phantom-deeplink";
 const PHANTOM_BASE_URL = "https://phantom.app/ul/v1";
 
-function bytesToBase64(bytes) {
-  return Buffer.from(bytes).toString("base64");
-}
-
-function base64ToBytes(value) {
-  return Uint8Array.from(Buffer.from(value, "base64"));
-}
-
 function encodeUtf8(value) {
-  return new TextEncoder().encode(value);
+  // Uint8Array.from(...) normalizes to the current realm's Uint8Array.
+  // Cheap no-op in real browsers (single realm), but necessary under
+  // jsdom in tests, where TextEncoder().encode() returns a Uint8Array
+  // from a different realm than the ambient one -- which fails
+  // tweetnacl's strict `instanceof Uint8Array` check in nacl.box.after().
+  return Uint8Array.from(new TextEncoder().encode(value));
 }
 
 function decodeUtf8(value) {
@@ -100,9 +96,12 @@ export function encryptPayload(payload, sharedSecret) {
 }
 
 export function decryptPayload(data, nonce, sharedSecret) {
+  // Uint8Array.from(...) normalizes to the current realm's Uint8Array --
+  // see the comment on encodeUtf8() above; bs58.decode() has the same
+  // cross-realm quirk under jsdom that TextEncoder does.
   const decrypted = nacl.box.open.after(
-    bs58.decode(data),
-    bs58.decode(nonce),
+    Uint8Array.from(bs58.decode(data)),
+    Uint8Array.from(bs58.decode(nonce)),
     sharedSecret,
   );
 

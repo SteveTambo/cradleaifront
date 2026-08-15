@@ -3,8 +3,7 @@ import Filter from "../../components/filter/Filter";
 import List from "../../components/list/List";
 import Map from "../../components/map/Map";
 import { Await, useLoaderData, useSearchParams } from "react-router-dom";
-import { Suspense, useContext, useMemo } from "react";
-import { AuthContext } from "../../context/AuthContext";
+import { Suspense, useMemo } from "react";
 import LinearProgress from "@mui/material/LinearProgress";
 import { matchesPostFilters } from "../../lib/searchFilters";
 import { getCityCenter } from "../../lib/locations";
@@ -13,8 +12,6 @@ import ErrorState from "../../components/errorState/ErrorState";
 function ListPage() {
   const data = useLoaderData();
   const [searchParams] = useSearchParams();
-
-  const { updateUser, currentUser } = useContext(AuthContext);
 
   const filters = useMemo(
     () => ({

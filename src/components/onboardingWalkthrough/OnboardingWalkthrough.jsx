@@ -154,7 +154,6 @@ const SWIPE_THRESHOLD = 55;
 function OnboardingWalkthrough() {
   const isOpen = useWalkthroughStore((s) => s.isOpen);
   const step = useWalkthroughStore((s) => s.step);
-  const close = useWalkthroughStore((s) => s.close);
   const next = useWalkthroughStore((s) => s.next);
   const back = useWalkthroughStore((s) => s.back);
   const goTo = useWalkthroughStore((s) => s.goTo);
