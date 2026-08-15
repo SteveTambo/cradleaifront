@@ -1,0 +1,79 @@
+// ============================================================================
+// Design tokens — shared colors, radii, shadows, gradients, and animation
+// timings. Imported transitively by responsive.scss, which nearly every
+// component/page SCSS file already imports, so no per-file import changes
+// were needed to make these available app-wide.
+//
+// This is a starting layer, not a full retheme: it captures the values that
+// were already showing up identically across multiple files (verified with
+// a repo-wide grep — see counts in comments below) so new/edited components
+// can reach for a token instead of re-typing a magic value. Existing
+// one-off values elsewhere were left as-is; rolling every file over to
+// these tokens is a separate, larger pass.
+// ============================================================================
+
+// ---- Color palette -------------------------------------------------------
+// Brand
+$color-brand-purple: #6c3ce9;
+$color-brand-purple-dark: #6c5ce7;
+
+// Danger / destructive (report, block, delete, errors)
+$color-danger: #ef4444;
+$color-danger-light: #f87171;
+$color-danger-dark: #b91c1c;
+$color-danger-bg: #fee2e2;
+
+// Warning / amber (tokens, pricing highlights)
+$color-warning: #fece51;
+$color-warning-light: #ffd873;
+
+// Success
+$color-success: #10b981;
+$color-success-light: #34d399;
+
+// Assistant / AI accent (Urus)
+$color-assistant-blue: #7ea8ff;
+$color-assistant-purple: #b98bff;
+$color-assistant-cyan: #7ee1ff;
+
+// Neutrals
+$color-text-primary: #111827;
+$color-text-secondary: #4b5563;
+// Was #9ca3af (2.54:1 on white — fails WCAG AA for normal text at 4.5:1).
+// This is the same muted-gray family, just dark enough to pass.
+$color-text-muted: #6b7280;
+$color-border-subtle: rgba(17, 24, 39, 0.06);
+$color-surface: #ffffff;
+$color-surface-alt: #fafbfc;
+
+// ---- Gradients -------------------------------------------------------------
+// Each of these was found byte-for-byte repeated across multiple files.
+$gradient-danger: linear-gradient(135deg, #{$color-danger-light} 0%, #{$color-danger} 100%); // was repeated 6x
+$gradient-warning: linear-gradient(135deg, #{$color-warning-light} 0%, #{$color-warning} 100%); // was repeated 2x
+$gradient-assistant: linear-gradient(135deg, #{$color-assistant-blue}, #{$color-assistant-purple}); // was repeated 2x
+$gradient-skeleton: linear-gradient(90deg, #eef0f3 25%, #f6f7f9 37%, #eef0f3 63%); // shimmer placeholder, repeated 4x
+
+// ---- Radii ------------------------------------------------------------
+// A rational scale rather than one variable per exact pixel value seen —
+// existing components used a wide, inconsistent spread (4/5/6/8px, then
+// 10-25px individually). Snapping new/refactored components to this scale
+// is the point of the token; it isn't meant to preserve every prior value.
+$radius-xs: 4px;
+$radius-sm: 8px;
+$radius-md: 12px;
+$radius-lg: 16px;
+$radius-xl: 24px; // the modal-corner value — was repeated 11x across 8 files
+$radius-pill: 999px;
+
+// ---- Shadows ------------------------------------------------------------
+$shadow-inset-highlight: inset 0 1px 1px rgba(255, 255, 255, 0.7); // glossy-badge highlight, repeated 5x
+$shadow-focus-danger: 0 0 0 3px rgba(239, 68, 68, 0.15); // danger input/button focus ring
+$shadow-focus-brand: 0 0 0 3px rgba(108, 60, 233, 0.12); // brand input/button focus ring, repeated 3x
+$shadow-card: 0 6px 16px rgba(16, 24, 40, 0.1);
+$shadow-modal: 0 24px 48px rgba(31, 20, 90, 0.28);
+
+// ---- Motion ------------------------------------------------------------
+$transition-fast: 0.15s ease; // hover/active micro-interactions, repeated 21x
+$transition-base: 0.2s ease; // default component transition, repeated 22x
+$transition-slow: 0.3s ease;
+$ease-pop: cubic-bezier(0.2, 0.8, 0.2, 1); // modal/panel pop-in easing

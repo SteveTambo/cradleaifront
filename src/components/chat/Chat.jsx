@@ -155,6 +155,55 @@ function renderMessageText(text) {
   return nodes;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+// Shared dialog behavior for the Report/Block confirm modals: moves focus
+// into the dialog when it opens, traps Tab/Shift+Tab inside it while open
+// (a plain click-outside-to-close handler doesn't help a keyboard or
+// screen-reader user, who can otherwise Tab straight out into the page
+// behind it), closes on Escape, and returns focus to whatever triggered
+// the dialog once it's gone — without this, a screen-reader user's focus
+// is silently left on/near a "Report User" menu item that no longer
+// exists in the same place after the menu closes.
+function useModalA11y(modalRef, isOpen, onClose) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const previouslyFocused = document.activeElement;
+    const node = modalRef.current;
+    const focusables = () =>
+      node ? Array.from(node.querySelectorAll(FOCUSABLE_SELECTOR)) : [];
+
+    (focusables()[0] || node)?.focus();
+
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const items = focusables();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true);
+      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
+    };
+  }, [isOpen, modalRef, onClose]);
+}
+
 function Chat({ chats }) {
   const [chat, setChat] = useState(null);
   const [isAssistantChat, setIsAssistantChat] = useState(false);
@@ -180,6 +229,13 @@ function Chat({ chats }) {
   const [showBlockModal, setShowBlockModal] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const reportModalRef = useRef(null);
+  const blockModalRef = useRef(null);
+
+  const closeReportModal = () => setShowReportModal(false);
+  const closeBlockModal = () => setShowBlockModal(false);
+  useModalA11y(reportModalRef, showReportModal, closeReportModal);
+  useModalA11y(blockModalRef, showBlockModal, closeBlockModal);
 
   // Closing the open conversation plays a brief exit animation and (on
   // assistant chats) waits on a delete request, so the box needs to stay
@@ -666,13 +722,18 @@ function Chat({ chats }) {
                     }}
                     disabled={isClosingChat}
                     aria-label="Options"
+                    aria-haspopup="menu"
+                    aria-expanded={showMenu}
                   >
                     ⋮
                   </button>
                   {showMenu && (
-                    <div className="menuDropdown">
-                      <button onClick={handleReportUserClick}>Report User</button>
+                    <div className="menuDropdown" role="menu">
+                      <button role="menuitem" onClick={handleReportUserClick}>
+                        Report User
+                      </button>
                       <button
+                        role="menuitem"
                         onClick={handleBlockUserClick}
                         disabled={blockedUserIds.has(chat.receiver.id)}
                       >
@@ -741,13 +802,21 @@ function Chat({ chats }) {
           className="reportModalOverlay"
           onClick={() => setShowReportModal(false)}
         >
-          <div className="reportModal" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="reportModal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reportModalHeading"
+            ref={reportModalRef}
+            tabIndex={-1}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="reportModalHeader">
               <div className="reportModalTitle">
                 <span className="reportModalIcon">
                   <FlagIcon />
                 </span>
-                <h3>Report User</h3>
+                <h3 id="reportModalHeading">Report User</h3>
               </div>
               <button
                 type="button"
@@ -819,13 +888,21 @@ function Chat({ chats }) {
           className="blockModalOverlay"
           onClick={() => setShowBlockModal(false)}
         >
-          <div className="blockModal" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="blockModal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="blockModalHeading"
+            ref={blockModalRef}
+            tabIndex={-1}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="blockModalHeader">
               <div className="blockModalTitle">
                 <span className="blockModalIcon">
                   <BlockIcon />
                 </span>
-                <h3>Block User</h3>
+                <h3 id="blockModalHeading">Block User</h3>
               </div>
               <button
                 type="button"
