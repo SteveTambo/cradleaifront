@@ -1,0 +1,41 @@
+name: CI
+
+# Runs on every PR (so a broken build/lint/test can't merge) and on pushes
+# to main (so the same is caught immediately if something ever bypasses
+# review). Adjust the branch name below if the default branch isn't main.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # Requires package-lock.json to be committed -- npm ci is what
+      # actually reads it, so this fails loudly (rather than silently
+      # drifting) if the lockfile and package.json ever go out of sync.
+      - run: npm ci
+
+      # Invoked directly rather than via `npm run lint`/`npm run build`/
+      # `npm run test` so this workflow doesn't depend on those npm
+      # scripts existing with exactly these names -- if they already do,
+      # this is equivalent; if they don't yet, this still works.
+      - name: Lint
+        run: npx eslint .
+
+      - name: Build
+        run: npx vite build
+
+      # `vitest run` (not bare `vitest`) explicitly disables watch mode --
+      # Vitest normally auto-detects CI and does this itself, but this
+      # makes it explicit rather than relying on that auto-detection.
+      - name: Test
+        run: npx vitest run
