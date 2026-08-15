@@ -7,9 +7,21 @@ on:
   push:
   pull_request:
 
+# Cancel an in-progress run for the same branch/PR when a new commit
+# lands, instead of letting stale runs finish and burn minutes.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Default token is read-only unless a job needs more -- this job only
+# checks out code and installs deps, it never needs write access.
+permissions:
+  contents: read
+
 jobs:
   ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -31,6 +43,22 @@ jobs:
       # drifting) if the lockfile and package.json ever go out of sync.
       - run: npm ci
 
+      # Non-blocking: as of 2026-08, `npm audit fix` (no breaking changes)
+      # has already been applied. Findings still open after that:
+      #   - vite: fix requires a major bump (vite 8) -- unreviewed, opens
+      #     via Dependabot for a human to merge when convenient
+      #   - @solana/spl-token (+2 transitive), @capacitor/assets, sharp:
+      #     intentionally left alone -- the Solana path is the payment
+      #     flow and is excluded from automated dependency bumps entirely
+      #     (see .github/dependabot.yml); @capacitor/assets/sharp have no
+      #     upstream fix published yet regardless
+      # This step stays informational (continue-on-error) rather than
+      # blocking so it never gates an unrelated PR on the payment-path
+      # exception above.
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
       # Invoked directly rather than via `npm run lint`/`npm run build`/
       # `npm run test` so this workflow doesn't depend on those npm
       # scripts existing with exactly these names -- if they already do,
@@ -38,8 +66,11 @@ jobs:
       # --ext js,jsx is required: ESLint 8's CLI only lints .js by default,
       # so without it this step silently skips every .jsx React component
       # (i.e. nearly the whole app) while still reporting success.
+      # --report-unused-disable-directives and --max-warnings 0 mirror the
+      # local `npm run lint` script -- without them, warnings (and stale
+      # eslint-disable comments) pass CI even though they'd fail locally.
       - name: Lint
-        run: npx eslint . --ext js,jsx
+        run: npx eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0
 
       # `vitest run` (not bare `vitest`) explicitly disables watch mode --
       # Vitest normally auto-detects CI and does this itself, but this
