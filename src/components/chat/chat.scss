@@ -696,7 +696,14 @@
 // red/amber accent instead of the purchase gold. Kept separate from
 // .modalOverlay/.modalContent below, which the Block User confirm dialog
 // still uses.
-.reportModalOverlay {
+//
+// Report and Block dialogs share the same shell (overlay, pop-in card,
+// header, icon, close button, cancel/confirm row) byte-for-byte — this was
+// duplicated in full below until now. Pulled the shared parts into
+// placeholder selectors built on tokens.scss so there's one definition of
+// "what a confirm-style modal looks like" instead of two copies that would
+// silently drift the next time either one gets tweaked.
+%confirmModalOverlay {
   position: fixed;
   inset: 0;
   background: transparent;
@@ -729,21 +736,20 @@
   }
 }
 
-.reportModal {
+%confirmModalShell {
   position: relative;
   width: min(100%, 420px);
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
-  background: #ffffff;
-  border: 1px solid rgba(17, 24, 39, 0.06);
-  border-radius: 24px;
+  background: $color-surface;
+  border: 1px solid $color-border-subtle;
+  border-radius: $radius-xl;
   padding: 28px;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  box-shadow: 0 24px 48px rgba(31, 20, 90, 0.28),
-    inset 0 1px 1px rgba(255, 255, 255, 0.9);
-  animation: reportModalPopIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: $shadow-modal, inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  animation: reportModalPopIn 0.22s #{$ease-pop};
 
   &::before {
     content: "";
@@ -772,9 +778,111 @@
     position: relative;
     margin: 0;
     font-size: 14px;
-    color: #4b5563;
+    color: $color-text-secondary;
     line-height: 1.5;
   }
+}
+
+%confirmModalHeader {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+%confirmModalTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+%confirmModalIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: $gradient-danger;
+  color: #fff;
+  box-shadow: $shadow-inset-highlight;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+%confirmModalCloseBtn {
+  all: unset;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: $color-border-subtle;
+  color: $color-text-primary;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background $transition-fast, transform $transition-fast;
+
+  &:hover {
+    background: rgba(17, 24, 39, 0.12);
+    transform: rotate(90deg);
+  }
+}
+
+%confirmModalButtonRow {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 4px;
+
+  button {
+    padding: 10px 18px;
+    border-radius: $radius-md;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    border: none;
+    transition: all $transition-fast;
+  }
+}
+
+%confirmModalCancelBtn {
+  background-color: #f3f4f6;
+  color: $color-text-secondary;
+
+  &:hover {
+    background-color: #e5e7eb;
+  }
+}
+
+%confirmModalPrimaryBtn {
+  position: relative;
+  overflow: hidden;
+  background: $gradient-danger;
+  color: #fff;
+  box-shadow: 0 8px 16px rgba(239, 68, 68, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+
+  &:hover:not(:disabled) {
+    scale: 1.02;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.reportModalOverlay {
+  @extend %confirmModalOverlay;
+}
+
+.reportModal {
+  @extend %confirmModalShell;
 
   form {
     position: relative;
@@ -784,53 +892,18 @@
   }
 
   .reportModalHeader {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    @extend %confirmModalHeader;
 
     .reportModalTitle {
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      @extend %confirmModalTitle;
 
       .reportModalIcon {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
-        color: #fff;
-        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7);
-
-        svg {
-          width: 16px;
-          height: 16px;
-        }
+        @extend %confirmModalIcon;
       }
     }
 
     button {
-      all: unset;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      background: rgba(17, 24, 39, 0.06);
-      color: #111827;
-      font-size: 18px;
-      line-height: 1;
-      cursor: pointer;
-      transition: background 0.15s ease, transform 0.15s ease;
-
-      &:hover {
-        background: rgba(17, 24, 39, 0.12);
-        transform: rotate(90deg);
-      }
+      @extend %confirmModalCloseBtn;
     }
   }
 
@@ -848,14 +921,14 @@
       font-size: 13px;
       font-weight: 600;
       padding: 7px 12px;
-      border-radius: 999px;
+      border-radius: $radius-pill;
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease,
-        color 0.15s ease, transform 0.1s ease;
+      transition: background $transition-fast, border-color $transition-fast,
+        color $transition-fast, transform 0.1s ease;
 
       &:hover:not(:disabled) {
-        border-color: #ef4444;
-        color: #ef4444;
+        border-color: $color-danger;
+        color: $color-danger;
       }
 
       &:active:not(:disabled) {
@@ -863,9 +936,9 @@
       }
 
       &.reasonChip--active {
-        background: #fee2e2;
-        border-color: #ef4444;
-        color: #b91c1c;
+        background: $color-danger-bg;
+        border-color: $color-danger;
+        color: $color-danger-dark;
       }
 
       &:disabled {
@@ -881,30 +954,30 @@
     gap: 6px;
     font-size: 13px;
     font-weight: 600;
-    color: #111827;
+    color: $color-text-primary;
   }
 
   textarea {
     width: 100%;
     min-height: 90px;
     border: 1px solid #d1d5db;
-    border-radius: 10px;
+    border-radius: $radius-md;
     padding: 10px;
     font-family: inherit;
     // Must stay >=16px — iOS Safari/WebView auto-zooms the page on
     // focus for any input/textarea below that size.
     font-size: 16px;
     font-weight: 400;
-    color: #111827;
+    color: $color-text-primary;
     resize: none;
     box-sizing: border-box;
     background: rgba(255, 255, 255, 0.9);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: border-color $transition-base, box-shadow $transition-base;
 
     &:focus {
       outline: none;
-      border-color: #ef4444;
-      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+      border-color: $color-danger;
+      box-shadow: $shadow-focus-danger;
     }
   }
 
@@ -912,50 +985,18 @@
     align-self: flex-end;
     font-size: 11px;
     font-weight: 500;
-    color: #9ca3af;
+    color: $color-text-muted;
   }
 
   .reportModalButtons {
-    display: flex;
-    justify-content: flex-end;
-    gap: 12px;
-    margin-top: 4px;
-
-    button {
-      padding: 10px 18px;
-      border-radius: 12px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-      border: none;
-      transition: all 0.15s ease;
-    }
+    @extend %confirmModalButtonRow;
 
     .reportCancelBtn {
-      background-color: #f3f4f6;
-      color: #4b5563;
-
-      &:hover {
-        background-color: #e5e7eb;
-      }
+      @extend %confirmModalCancelBtn;
     }
 
     .reportSubmitBtn {
-      position: relative;
-      overflow: hidden;
-      background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
-      color: #fff;
-      box-shadow: 0 8px 16px rgba(239, 68, 68, 0.3),
-        inset 0 1px 1px rgba(255, 255, 255, 0.5);
-
-      &:hover:not(:disabled) {
-        scale: 1.02;
-      }
-
-      &:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-      }
+      @extend %confirmModalPrimaryBtn;
     }
   }
 }
@@ -964,158 +1005,41 @@
 // Buy Tokens dialog (profilePage.scss .buyModal) and the Report dialog
 // above. No textarea here, just a confirm/cancel.
 .blockModalOverlay {
-  position: fixed;
-  inset: 0;
-  background: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-  overflow-y: auto;
-  animation: reportModalFadeIn 0.18s ease;
+  @extend %confirmModalOverlay;
 }
 
 .blockModal {
-  position: relative;
-  width: min(100%, 420px);
-  max-height: calc(100dvh - 40px);
-  overflow-y: auto;
-  background: #ffffff;
-  border: 1px solid rgba(17, 24, 39, 0.06);
-  border-radius: 24px;
-  padding: 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  box-shadow: 0 24px 48px rgba(31, 20, 90, 0.28),
-    inset 0 1px 1px rgba(255, 255, 255, 0.9);
-  animation: reportModalPopIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
-
-  &::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 90px;
-    background: linear-gradient(
-      to bottom,
-      rgba(239, 68, 68, 0.12),
-      rgba(239, 68, 68, 0)
-    );
-    pointer-events: none;
-  }
-
-  h3 {
-    position: relative;
-    margin: 0;
-    font-size: 18px;
-    font-weight: 700;
-    color: #1a1a1a;
-  }
+  @extend %confirmModalShell;
 
   p {
-    position: relative;
-    margin: 0;
-    font-size: 14px;
-    color: #4b5563;
-    line-height: 1.5;
     text-align: left;
   }
 
   .blockModalHeader {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    @extend %confirmModalHeader;
 
     .blockModalTitle {
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      @extend %confirmModalTitle;
 
       .blockModalIcon {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
-        color: #fff;
-        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7);
-
-        svg {
-          width: 16px;
-          height: 16px;
-        }
+        @extend %confirmModalIcon;
       }
     }
 
     button {
-      all: unset;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      background: rgba(17, 24, 39, 0.06);
-      color: #111827;
-      font-size: 18px;
-      line-height: 1;
-      cursor: pointer;
-      transition: background 0.15s ease, transform 0.15s ease;
-
-      &:hover {
-        background: rgba(17, 24, 39, 0.12);
-        transform: rotate(90deg);
-      }
+      @extend %confirmModalCloseBtn;
     }
   }
 
   .blockModalButtons {
-    display: flex;
-    justify-content: flex-end;
-    gap: 12px;
-    margin-top: 4px;
-
-    button {
-      padding: 10px 18px;
-      border-radius: 12px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-      border: none;
-      transition: all 0.15s ease;
-    }
+    @extend %confirmModalButtonRow;
 
     .blockCancelBtn {
-      background-color: #f3f4f6;
-      color: #4b5563;
-
-      &:hover {
-        background-color: #e5e7eb;
-      }
+      @extend %confirmModalCancelBtn;
     }
 
     .blockConfirmBtn {
-      position: relative;
-      overflow: hidden;
-      background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
-      color: #fff;
-      box-shadow: 0 8px 16px rgba(239, 68, 68, 0.3),
-        inset 0 1px 1px rgba(255, 255, 255, 0.5);
-
-      &:hover:not(:disabled) {
-        scale: 1.02;
-      }
-
-      &:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-      }
+      @extend %confirmModalPrimaryBtn;
     }
   }
 }

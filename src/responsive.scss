@@ -1,3 +1,9 @@
+// Design tokens (colors, radii, shadows, gradients, timings) are imported
+// here so every file that already does `@import "../../responsive.scss";`
+// gets access to both breakpoint mixins and shared tokens without needing
+// a second import statement added across the codebase.
+@import "./tokens.scss";
+
 @mixin sm {
   @media (max-width: 767px) {
     @content;
