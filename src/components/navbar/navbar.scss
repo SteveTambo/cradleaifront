@@ -1,12 +1,20 @@
 @import "../../responsive.scss";
 
 nav {
-  height: 100px;
+  // Thinner bar on web/desktop widths, where it was tall enough to crowd
+  // the hero title below it. Mobile keeps the original 100px — the slide-
+  // out .menu's padding-top (below) and login.scss's viewport-height calc
+  // are both keyed to that same 100px mobile value, so they stay in sync.
+  height: 76px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   position: relative; // Make sure the nav is positioned
   z-index: 999; // High z-index to ensure it stays on top
+
+  @include sm {
+    height: 100px;
+  }
 
   a {
     transition: all 0.4s ease;
