@@ -37,13 +37,77 @@
       }
     }
 
+    // The icon + field shell. Width/border/background/focus all live here
+    // now instead of on input/select directly, so the icon can sit inside
+    // the same pill as the text without either overlapping the other.
+    .inputWrapper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100px;
+      padding: 10px 12px;
+      background: $color-surface-alt;
+      border: 1px solid $color-border-subtle;
+      border-radius: $radius-lg;
+      transition:
+        border-color $transition-base,
+        background $transition-base,
+        box-shadow $transition-base;
+
+      &:hover {
+        border-color: rgba(17, 24, 39, 0.14);
+      }
+
+      &:focus-within {
+        background: $color-surface;
+        border-color: rgba(108, 60, 233, 0.35);
+        box-shadow: $shadow-focus-brand;
+      }
+    }
+
+    .fieldIcon {
+      flex-shrink: 0;
+      width: 15px;
+      height: 15px;
+      color: $color-brand-purple;
+      opacity: 0.65;
+
+      @include sm {
+        width: 17px;
+        height: 17px;
+      }
+    }
+
+    // Sits after the <select>, over its now-invisible native arrow (see
+    // select rule below) — a decorative stand-in with a consistent look
+    // across browsers instead of each browser's own default arrow glyph.
+    .chevronIcon {
+      flex-shrink: 0;
+      width: 13px;
+      height: 13px;
+      color: $color-text-muted;
+      pointer-events: none;
+    }
+
     input,
     select {
-      width: 100px;
-      padding: 10px;
-      border: 1px solid #e0e0e0;
-      border-radius: 35px;
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 0;
       font-size: 14px;
+      font-family: inherit;
+      color: $color-text-primary;
+
+      &:focus {
+        outline: none;
+      }
+
+      &::placeholder {
+        color: #b0b4bb;
+      }
 
       // Global rule in index.scss already forces 16px below 767px to stop
       // iOS Safari/Android from auto-zooming on focus, but this selector
@@ -58,10 +122,36 @@
         font-size: 16px;
       }
     }
+
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      cursor: pointer;
+
+      // Hides Firefox's dotted focus ring around the selected option text,
+      // which would otherwise be the only focus indicator left now that
+      // outline is off — .inputWrapper's focus-within ring covers that.
+      &:-moz-focusring {
+        color: transparent;
+        text-shadow: 0 0 0 $color-text-primary;
+      }
+    }
+
+    // number-input spinners look out of place inside a compact icon pill.
+    input[type="number"] {
+      -moz-appearance: textfield;
+
+      &::-webkit-outer-spin-button,
+      &::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+    }
   }
 
   .top {
-    input {
+    .inputWrapper {
       width: 100%;
     }
   }
@@ -84,9 +174,9 @@
       .item {
         width: 100%;
 
-        input,
-        select {
+        .inputWrapper {
           width: 100%;
+          padding: 12px 14px;
         }
       }
     }
