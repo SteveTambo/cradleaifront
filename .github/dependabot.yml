@@ -1,0 +1,30 @@
+version: 2
+updates:
+  # npm dependencies. Weekly, grouped into one PR for minor/patch bumps so
+  # they don't flood the PR list; majors still open as individual PRs
+  # since those need a human to read the changelog.
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Payment/wallet path -- do not auto-suggest bumps here. A fix
+      # exists upstream for the current audit findings but it's a major
+      # version and this code took real effort to get stable; changes to
+      # it happen deliberately, not via an automated PR.
+      - dependency-name: "@solana/*"
+      - dependency-name: "bs58"
+      - dependency-name: "tweetnacl"
+
+  # Keep the Actions themselves patched (actions/checkout, setup-node) --
+  # easy to forget since they don't show up in npm audit.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
