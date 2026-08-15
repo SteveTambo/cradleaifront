@@ -77,3 +77,16 @@ $transition-fast: 0.15s ease; // hover/active micro-interactions, repeated 21x
 $transition-base: 0.2s ease; // default component transition, repeated 22x
 $transition-slow: 0.3s ease;
 $ease-pop: cubic-bezier(0.2, 0.8, 0.2, 1); // modal/panel pop-in easing
+
+// Shared shimmer animation for loading-skeleton placeholders — was defined
+// identically in newPostPage.scss and profilePage.scss (and needed again
+// for homePage.scss); centralized here so a third/fourth copy isn't
+// needed each time a new skeleton shows up.
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
