@@ -102,6 +102,48 @@
             white-space: nowrap;
           }
         }
+
+        // Placeholder shown by StatsSkeleton while the real counts are
+        // loading — sized to roughly match the h1/h2 it's standing in for
+        // at each breakpoint, so nothing visibly jumps once real numbers
+        // replace it.
+        .statsSkeletonBox {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .skeletonStatNumber,
+        .skeletonStatLabel {
+          border-radius: $radius-xs;
+          background: $gradient-skeleton;
+          background-size: 400% 100%;
+          animation: skeleton-shimmer 1.4s ease infinite;
+        }
+
+        .skeletonStatNumber {
+          width: 48px;
+          height: 34px;
+
+          @include lg {
+            height: 32px;
+          }
+
+          @include sm {
+            width: 32px;
+            height: 18px;
+          }
+        }
+
+        .skeletonStatLabel {
+          width: 64px;
+          height: 18px;
+
+          @include sm {
+            width: 44px;
+            height: 10px;
+          }
+        }
       }
     }
   }
