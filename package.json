@@ -49,7 +49,7 @@
     "timeago.js": "^4.0.2",
     "tweetnacl": "^1.0.3",
     "yet-another-react-lightbox": "^3.32.1",
-    "zustand": "^4.5.4"
+    "zustand": "^5.0.14"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
