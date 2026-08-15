@@ -1,12 +1,11 @@
 name: CI
 
-# Runs on every PR (so a broken build/lint/test can't merge) and on pushes
-# to main (so the same is caught immediately if something ever bypasses
-# review). Adjust the branch name below if the default branch isn't main.
+# Runs on every push and every pull request, so a broken lint/build/test
+# can't merge and the same is caught immediately if something ever
+# bypasses review.
 on:
-  pull_request:
   push:
-    branches: [main]
+  pull_request:
 
 jobs:
   ci:
@@ -16,7 +15,15 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # Node 22 LTS. Node 20 doesn't export
+          # worker_threads.markAsUncloneable (added in Node v21.0.0), and
+          # jsdom 30's bundled undici (8.1.0+) calls that unconditionally
+          # when constructing CacheStorage/Response/Request/etc, so on
+          # Node 20 every vitest worker fails to boot with "webidl.util.
+          # markAsUncloneable is not a function" (undici#5024). Node 20
+          # also reached end-of-life on 2026-04-30. Keep this in sync with
+          # the Dockerfile's base image.
+          node-version: 22
           cache: npm
 
       # Requires package-lock.json to be committed -- npm ci is what
@@ -34,11 +41,15 @@ jobs:
       - name: Lint
         run: npx eslint . --ext js,jsx
 
-      - name: Build
-        run: npx vite build
-
       # `vitest run` (not bare `vitest`) explicitly disables watch mode --
       # Vitest normally auto-detects CI and does this itself, but this
       # makes it explicit rather than relying on that auto-detection.
       - name: Test
         run: npx vitest run
+
+      # Run after tests: catches build-breaking issues (e.g. an import
+      # that only fails under Vite's production bundling) that tests
+      # alone wouldn't, without wasting time building before a lint/test
+      # failure would fail the job anyway.
+      - name: Build
+        run: npx vite build
