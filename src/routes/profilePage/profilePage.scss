@@ -2,10 +2,19 @@
 
 .profilePage {
   display: flex;
+  // .details below draws its own scrollbar right at its box edge — with
+  // no gap here, that scrollbar sat flush against .chatContainer's left
+  // edge, cutting a straight vertical line through its rounded corner
+  // (border-radius: 25px below) instead of stopping short of it. This
+  // gap gives the scrollbar room to sit in blank space instead. Also
+  // gives breathing room between the two stacked sections on mobile,
+  // where there was previously no separation at all.
+  gap: 32px;
   height: 100%;
 
   @include md {
     flex-direction: column;
+    gap: 24px;
     overflow-y: auto;
     &::-webkit-scrollbar {
       width: 6px; /* Width of the scrollbar */
