@@ -109,8 +109,6 @@ function SinglePage() {
     }
   };
 
-  console.log(post);
-  console.log(currentUser);
   const navigate = useNavigate();
 
   const handleSave = async () => {
