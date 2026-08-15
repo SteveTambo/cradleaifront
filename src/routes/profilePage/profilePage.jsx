@@ -153,6 +153,15 @@ function ProfilePage() {
   const [isBuyingRewards, setIsBuyingRewards] = useState(false);
   const [showBuyModal, setShowBuyModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  // Inline replacement for what used to be showToast(..., "error") calls
+  // inside the buy-tokens flow. Those toasts render in the corner of the
+  // screen while the user's attention is on this centered modal (often
+  // mid-approval in their wallet app), so wallet/purchase errors were easy
+  // to miss entirely. { type: 'error' | 'info', message } — null when
+  // there's nothing to show. Cleared whenever the modal (re)opens or the
+  // token amount changes, so a stale error doesn't linger after the thing
+  // that caused it has changed.
+  const [buyModalAlert, setBuyModalAlert] = useState(null);
   const [txSignature, setTxSignature] = useState(null);
   const [rewardsPerUsdc, setRewardsPerUsdc] = useState(
     FALLBACK_REWARDS_PER_USDC,
@@ -221,25 +230,27 @@ function ProfilePage() {
     numericTokenAmount > 0 && numericTokenAmount < effectiveMinTokens;
 
   const handleIncrementTokens = () => {
+    setBuyModalAlert(null);
     setTokenAmount((prev) => Math.max(effectiveMinTokens, Number(prev) || 0) + tokenStep);
   };
 
   const handleDecrementTokens = () => {
+    setBuyModalAlert(null);
     setTokenAmount((prev) =>
       Math.max(effectiveMinTokens, (Number(prev) || 0) - tokenStep),
     );
   };
 
-  // Silently snapping a below-minimum value back up (the old behavior)
-  // reads as the input "not accepting" what was typed, with no
-  // explanation why. Surface it as a toast instead, so a customer who
-  // types e.g. "5" understands why the field jumped to 10 rather than
-  // assuming it's broken.
+  // Below-minimum values are already communicated live by
+  // .minPurchaseNotice switching to its warning state as the customer
+  // types (see isBelowMinimum) — a toast here on top of that was telling
+  // them the same thing twice, once inline and once in the corner of the
+  // screen. Snapping the value back up is enough; the notice already
+  // explained why before they even got here.
   const handleTokenAmountBlur = () => {
     setTokenAmount((prev) => {
       const n = Number(prev);
       if (!n || n < effectiveMinTokens) {
-        showToast(`Minimum purchase is ${effectiveMinTokens} tokens.`, "info");
         return effectiveMinTokens;
       }
       return Math.round(n);
@@ -275,20 +286,24 @@ function ProfilePage() {
     const walletAddress = localStorage.getItem("walletAddress");
 
     if (!walletAddress || !walletId || !WALLET_PROVIDERS[walletId]) {
-      showToast("Connect a wallet first to buy tokens.", "error");
+      setBuyModalAlert({ type: "error", message: "Connect a wallet first to buy tokens." });
       return;
     }
 
     if (!numericTokenAmount || numericTokenAmount <= 0 || usdcAmount <= 0) {
-      showToast("Enter a valid token amount.", "error");
+      setBuyModalAlert({ type: "error", message: "Enter a valid token amount." });
       return;
     }
 
     if (numericTokenAmount < effectiveMinTokens) {
-      showToast(`Minimum purchase is ${effectiveMinTokens} tokens.`, "error");
+      setBuyModalAlert({
+        type: "error",
+        message: `Minimum purchase is ${effectiveMinTokens} tokens.`,
+      });
       return;
     }
 
+    setBuyModalAlert(null);
     setIsBuyingRewards(true);
     try {
       // The payment-intent / AML-check / wallet-reconnect / build / sign /
@@ -303,23 +318,29 @@ function ProfilePage() {
         // hbxPurchase.js is about to send the buyer back to the wallet app
         // to approve again for a fresh transaction -- tell them why before
         // that happens instead of letting the wallet reopen unexplained.
+        // Inline (not a toast) because the modal is still open and about
+        // to hand off to the wallet app again — the explanation needs to
+        // still be visible when they come back to it.
         onRetry: () =>
-          showToast(
-            "That approval took too long. Please approve again in your wallet.",
-            "info",
-          ),
+          setBuyModalAlert({
+            type: "info",
+            message: "That approval took too long. Please approve again in your wallet.",
+          }),
       });
 
       if (result.status === HBX_PURCHASE_STATUS.WALLET_ERROR) {
         if (result.reason === "wallet_account_mismatch") {
-          showToast(
-            "Your wallet account changed. Reconnect it and try again.",
-            "error",
-          );
+          setBuyModalAlert({
+            type: "error",
+            message: "Your wallet account changed. Reconnect it and try again.",
+          });
         } else if (result.reason === "wallet_not_installed") {
-          showToast("Please reconnect your wallet.", "error");
+          setBuyModalAlert({ type: "error", message: "Please reconnect your wallet." });
         } else {
-          showToast("Could not connect your wallet. Please try again.", "error");
+          setBuyModalAlert({
+            type: "error",
+            message: "Could not connect your wallet. Please try again.",
+          });
         }
         setIsBuyingRewards(false);
         return;
@@ -347,20 +368,20 @@ function ProfilePage() {
       const message = String(rawMessage);
 
       if (/no (USDC|HBX|USDT) token account|no (USDC|HBX|USDT) account|token account/i.test(message)) {
-        showToast(
-          "Your wallet does not have a USDC account. Create a USDC token account and try again.",
-          "error",
-        );
+        setBuyModalAlert({
+          type: "error",
+          message: "Your wallet does not have a USDC account. Create a USDC token account and try again.",
+        });
       } else if (/insufficient (USDC|HBX|USDT) balance|wallet holds|insufficient funds/i.test(message)) {
-        showToast(
-          message || "You do not have enough USDC to complete this payment.",
-          "error",
-        );
+        setBuyModalAlert({
+          type: "error",
+          message: message || "You do not have enough USDC to complete this payment.",
+        });
       } else {
-        showToast(
-          message || "Unable to complete token purchase. Please try again.",
-          "error",
-        );
+        setBuyModalAlert({
+          type: "error",
+          message: message || "Unable to complete token purchase. Please try again.",
+        });
       }
     } finally {
       setIsBuyingRewards(false);
@@ -397,7 +418,10 @@ function ProfilePage() {
             <button
                 type="button"
                 className="buyHbxButton"
-                onClick={() => setShowBuyModal(true)}
+                onClick={() => {
+                  setBuyModalAlert(null);
+                  setShowBuyModal(true);
+                }}
               >
                 <CoinIcon />
                 Buy Tokens
@@ -524,7 +548,10 @@ function ProfilePage() {
       {showBuyModal && (
         <div
           className="buyModalOverlay"
-          onClick={() => setShowBuyModal(false)}
+          onClick={() => {
+            setShowBuyModal(false);
+            setBuyModalAlert(null);
+          }}
         >
           <div className="buyModal" onClick={(e) => e.stopPropagation()}>
             <div className="buyModalHeader">
@@ -534,12 +561,34 @@ function ProfilePage() {
               </div>
               <button
                 type="button"
-                onClick={() => setShowBuyModal(false)}
+                onClick={() => {
+                  setShowBuyModal(false);
+                  setBuyModalAlert(null);
+                }}
                 aria-label="Close"
               >
                 ×
               </button>
             </div>
+            {buyModalAlert && (
+              <p
+                className={`buyModalAlert buyModalAlert--${buyModalAlert.type}`}
+                role="alert"
+              >
+                <span aria-hidden="true">
+                  {buyModalAlert.type === "error" ? "⚠️" : "ℹ️"}
+                </span>{" "}
+                {buyModalAlert.message}
+                <button
+                  type="button"
+                  className="buyModalAlertClose"
+                  onClick={() => setBuyModalAlert(null)}
+                  aria-label="Dismiss"
+                >
+                  ×
+                </button>
+              </p>
+            )}
             <p>Use USDC to buy tokens for chat access. 1 USDC = 10 Tokens.</p>
             <p
               className={`minPurchaseNotice${isBelowMinimum ? " minPurchaseNotice--warning" : ""}`}
@@ -579,7 +628,10 @@ function ProfilePage() {
                   step={tokenStep}
                   inputMode="numeric"
                   value={tokenAmount}
-                  onChange={(e) => setTokenAmount(e.target.value)}
+                  onChange={(e) => {
+                    setBuyModalAlert(null);
+                    setTokenAmount(e.target.value);
+                  }}
                   onBlur={handleTokenAmountBlur}
                   aria-label="Token amount"
                   aria-describedby="minPurchaseHint"

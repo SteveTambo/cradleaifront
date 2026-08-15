@@ -389,6 +389,17 @@
     }
   }
 
+  @keyframes buyModalAlertIn {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
   .buyModal {
     position: relative;
     width: min(100%, 420px);
@@ -477,6 +488,51 @@
         color: #991b1b;
         background: #fee2e2;
         border-color: #fecaca;
+      }
+    }
+
+    // Inline replacement for the buy-flow's old showToast(..., "error")
+    // calls — see profilePage.jsx's buyModalAlert state for why. Same
+    // shape/palette as .minPurchaseNotice above (info = indigo, error =
+    // the same red as its --warning variant) so this reads as part of the
+    // same family of inline notices rather than a new component.
+    .buyModalAlert {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      padding: 8px 34px 8px 14px;
+      border-radius: 10px;
+      line-height: 1.4;
+      color: #3730a3;
+      background: #eef2ff;
+      border: 1px solid #e0e7ff;
+      animation: buyModalAlertIn 0.18s ease;
+
+      &.buyModalAlert--error {
+        color: #991b1b;
+        background: #fee2e2;
+        border-color: #fecaca;
+      }
+    }
+
+    .buyModalAlertClose {
+      position: absolute;
+      top: 50%;
+      right: 8px;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: inherit;
+      opacity: 0.6;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px;
+
+      &:hover {
+        opacity: 1;
       }
     }
 
