@@ -8,7 +8,7 @@ import axios from "axios";
 const paymentsRequest = axios.create({
   baseURL:
     import.meta.env.VITE_PAYMENTS_API_URL ||
-    "https://ivanatenantserver.onrender.com/api",
+    "https://ivanaservertenant.onrender.com/api",
 });
 
 export default paymentsRequest;
