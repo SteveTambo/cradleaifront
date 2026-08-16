@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { io } from "socket.io-client";
 import { AuthContext } from "./AuthContext";
 
+// See AuthContext.jsx -- same tradeoff, same call.
+// eslint-disable-next-line react-refresh/only-export-components
 export const SocketContext = createContext();
 
 export const SocketContextProvider = ({ children }) => {
