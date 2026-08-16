@@ -21,6 +21,12 @@ updates:
       - dependency-name: "@solana/*"
       - dependency-name: "bs58"
       - dependency-name: "tweetnacl"
+      # 0.5.0 dropped legacy ESLint config support and now requires
+      # ESLint 9 + flat config; we're still on ESLint 8 (.eslintrc.cjs).
+      # Bumping past 0.4.x needs a deliberate ESLint 9 migration
+      # (eslint-plugin-react-hooks/-react need bumping too), not an
+      # automated PR.
+      - dependency-name: "eslint-plugin-react-refresh"
 
   # Keep the Actions themselves patched (actions/checkout, setup-node) --
   # easy to forget since they don't show up in npm audit.
