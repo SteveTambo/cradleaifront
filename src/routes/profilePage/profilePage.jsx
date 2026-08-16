@@ -358,6 +358,32 @@ function ProfilePage() {
     } catch (err) {
       console.error("Token purchase failed:", err);
 
+      // No `err.response` means the request never got an HTTP response at
+      // all -- a network-level failure (timeout, refused connection, DNS),
+      // as opposed to the server responding with a 4xx/5xx. This is the
+      // shape a sleeping/unreachable Render instance produces, so surface
+      // exactly which host it was reaching out to (read straight off the
+      // failed request's own config, not hardcoded, so this can't drift
+      // out of sync with whatever VITE_PAYMENTS_API_URL/VITE_API_URL is
+      // actually set to) rather than a generic "try again".
+      if (!err?.response) {
+        const failedUrl = err?.config?.baseURL
+          ? `${err.config.baseURL}${err.config.url || ""}`
+          : err?.request?.responseURL;
+        let host = "the payment server";
+        try {
+          host = failedUrl ? new URL(failedUrl).host : host;
+        } catch {
+          // failedUrl wasn't a valid absolute URL -- fall back to the
+          // generic label above rather than showing "undefined".
+        }
+        setBuyModalAlert({
+          type: "error",
+          message: `Couldn't reach ${host} — it may still be waking up from being idle. Please try again in a moment.`,
+        });
+        return;
+      }
+
       const rawMessage =
         err?.response?.data?.message ||
         err?.response?.data?.error?.message ||
