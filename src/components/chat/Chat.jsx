@@ -403,6 +403,11 @@ function Chat({ chats }) {
       chatBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
     return () => cancelAnimationFrame(raf);
+    // Intentionally keyed on chat?.id, not the chat object itself: this
+    // should only re-scroll when a *different* conversation opens, not
+    // on every update to the currently open one (e.g. a new message
+    // arriving), which the full `chat` object would trigger on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat?.id]);
 
   // Escape closes the open conversation — keyboard-equipped devices
@@ -417,6 +422,12 @@ function Chat({ chats }) {
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
+    // handleCloseChat is deliberately omitted: it's a plain (non-memoized)
+    // function redefined every render, so adding it here would tear down
+    // and re-add this listener on every render instead of only when
+    // chat/modal state actually changes. The listener always calls the
+    // latest handleCloseChat via closure regardless.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat, showReportModal, showBlockModal, isClosingChat]);
 
   const handleOpenAssistant = async () => {

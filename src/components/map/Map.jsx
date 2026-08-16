@@ -6,6 +6,7 @@ import "leaflet/dist/leaflet.css";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import "./map.scss";
 import Pin from "../pin/Pin";
+import { getCoords, resolveMapView, DEFAULT_CENTER, DEFAULT_ZOOM, SINGLE_ITEM_ZOOM, SEARCH_LOCATION_ZOOM } from "./mapUtils";
 
 // Fix for missing marker icons in Leaflet
 import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
@@ -19,73 +20,6 @@ L.Icon.Default.mergeOptions({
   iconUrl,
   shadowUrl,
 });
-
-const DEFAULT_CENTER = [1.2921, 36.8219];
-const DEFAULT_ZOOM = 7;
-const SINGLE_ITEM_ZOOM = 15;
-
-const SEARCH_LOCATION_ZOOM = 11;
-
-// Post coordinates aren't reliably numbers -- they can come back from the
-// API as numeric strings (e.g. "-1.2921"), so a strict `typeof === "number"`
-// check silently drops perfectly valid listings. Coerce first, then check
-// the result is an actual finite number.
-const toCoord = (value) => {
-  const num = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(num) ? num : null;
-};
-
-export const getCoords = (item) => {
-  const latitude = toCoord(item?.latitude);
-  const longitude = toCoord(item?.longitude);
-  return latitude !== null && longitude !== null
-    ? { latitude, longitude }
-    : null;
-};
-
-// Pure decision logic for where ChangeMapView should point the map, pulled
-// out from the useEffect below so the geocoding-fallback behavior (what
-// happens when a searched city/area has zero current listings) can be unit
-// tested without mounting Leaflet/react-leaflet. Mirrors the priority order
-// in that effect exactly: one matching pin > multiple matching pins >
-// the searched-for location (even with zero pins) > the app default.
-export function resolveMapView(items, searchLocation) {
-  const validItems = items
-    .map((item) => ({ item, coords: getCoords(item) }))
-    .filter(({ coords }) => coords !== null);
-
-  if (validItems.length === 1) {
-    const { latitude, longitude } = validItems[0].coords;
-    return {
-      type: "single",
-      center: [latitude, longitude],
-      zoom: SINGLE_ITEM_ZOOM,
-    };
-  }
-
-  if (validItems.length > 1) {
-    return {
-      type: "bounds",
-      bounds: validItems.map(({ coords }) => [
-        coords.latitude,
-        coords.longitude,
-      ]),
-    };
-  }
-
-  // No pins to show (e.g. a searched city/area with no current listings)
-  // -- still move the map to the place that was searched for, rather than
-  // stranding it on the default view.
-  if (searchLocation) {
-    return {
-      type: "searchLocation",
-      center: [searchLocation.latitude, searchLocation.longitude],
-      zoom: SEARCH_LOCATION_ZOOM,
-    };
-  }
-
-  return { type: "default", center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM };
-}
 
 // MapContainer's `center`/`zoom` props are only honored on the very first
 // render -- react-leaflet does not keep the view in sync with them after
@@ -144,7 +78,6 @@ function ChangeMapView({ items, searchLocation }) {
     } catch (err) {
       console.warn("Map view update skipped:", err);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, searchLocation, map]);
 
   return null;

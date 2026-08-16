@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { getCoords, resolveMapView } from "./Map.jsx";
+import { getCoords, resolveMapView } from "./mapUtils.js";
 
 const SINGLE_ITEM_ZOOM = 15;
 const SEARCH_LOCATION_ZOOM = 11;

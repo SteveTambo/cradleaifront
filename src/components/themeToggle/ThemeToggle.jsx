@@ -1,4 +1,4 @@
-import { useTheme } from "../../context/ThemeContext";
+import { useTheme } from "../../context/useTheme.js";
 import "./themeToggle.scss";
 
 export default function ThemeToggle({ className = "" }) {

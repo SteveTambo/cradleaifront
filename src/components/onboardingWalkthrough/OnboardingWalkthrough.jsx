@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./onboardingWalkthrough.scss";
 import { useWalkthroughStore } from "../../lib/walkthroughStore";
@@ -162,8 +162,14 @@ function OnboardingWalkthrough() {
   const { currentUser } = useContext(AuthContext);
   // Wraps the store's finish() so every call site here automatically
   // writes the "seen it" flag against whoever is currently signed in
-  // (or the shared guest slot if no one is).
-  const finish = () => finishStep(currentUser?.id);
+  // (or the shared guest slot if no one is). Memoized so the keydown
+  // effect below (which depends on it) doesn't tear down and re-add its
+  // listener on every render -- only when finishStep or the signed-in
+  // user actually changes.
+  const finish = useCallback(
+    () => finishStep(currentUser?.id),
+    [finishStep, currentUser?.id],
+  );
 
   const navigate = useNavigate();
   const dialogRef = useRef(null);
