@@ -20,32 +20,31 @@ function Terms() {
           <h2>1. Eligibility and Accounts</h2>
           <p>
             You must be at least 18 years old and able to form a binding
-            contract to use Cradle. You are responsible for keeping your
-            account credentials secure and for activity carried out through
-            your account. Please contact us promptly if you suspect
-            unauthorized access.
+            contract to use Cradle. You are responsible for keeping your account
+            credentials secure and for activity carried out through your
+            account. Please contact us promptly if you suspect unauthorized
+            access.
           </p>
         </section>
 
         <section>
           <h2>2. Listings and User Content</h2>
           <p>
-            If you post a property listing, you are responsible for making
-            sure the information is accurate and that you have the right to
-            list the property. Cradle does not verify listings and is not a
-            party to any tenancy, sale, or other agreement you enter into with
-            another user.
+            If you post a property listing, you are responsible for making sure
+            the information is accurate and that you have the right to list the
+            property. Cradle does not verify listings and is not a party to any
+            tenancy, sale, or other agreement you enter into with another user.
           </p>
         </section>
 
         <section>
           <h2>3. Messaging Between Users</h2>
           <p>
-            Cradle provides messaging so property owners and prospective
-            tenants can communicate directly. We are not a party to, and do
-            not mediate, any agreement reached through that messaging. Please
-            do not share sensitive personal or payment information in chat
-            beyond what is needed to arrange a viewing or transaction.
+            Cradle provides messaging so property owners and prospective tenants
+            can communicate directly. We are not a party to, and do not mediate,
+            any agreement reached through that messaging. Please do not share
+            sensitive personal or payment information in chat beyond what is
+            needed to arrange a viewing or transaction.
           </p>
         </section>
 
@@ -53,20 +52,19 @@ function Terms() {
           <h2>4. Chatbot</h2>
           <p>
             Our support chatbot helps answer common questions. It is automated
-            and may be wrong, incomplete, or out of date. It is not a
-            substitute for professional, legal, tax, or other specialist
-            advice. For important matters, verify information with us or an
-            appropriately qualified professional.
+            and may be wrong, incomplete, or out of date. It is not a substitute
+            for professional, legal, tax, or other specialist advice. For
+            important matters, verify information with us or an appropriately
+            qualified professional.
           </p>
         </section>
 
         <section>
           <h2>5. Platform Tokens and Payments</h2>
           <p>
-            Cradle may offer platform tokens that users can purchase with
-            supported digital payment methods, including USDC on the Solana
-            network. These tokens are intended for use within Cradle for
-            platform features, benefits, or other functionality that we make
+            Cradle offers platform tokens that users can purchase using USDC on
+            the Solana network. These tokens are intended for use within Cradle
+            for platform features, benefits, or other functionality that we make
             available from time to time.
           </p>
           <p>
@@ -79,18 +77,16 @@ function Terms() {
           </p>
           <p>
             When a supported wallet is used for a purchase, the transaction is
-            carried out on the applicable blockchain network and may be
-            visible through public blockchain records. You are responsible for
-            using your wallet securely and for reviewing the transaction details
+            carried out on the Solana blockchain network and will be visible
+            through public blockchain records. You are responsible for using
+            your wallet securely and for reviewing the transaction details
             before approving it. Cradle does not receive or store private wallet
             keys or secret recovery information.
           </p>
           <p>
-            The price, availability, supported payment methods, token amounts,
-            and platform uses may change or be discontinued. Purchases are
-            processed according to the instructions shown at the time of
-            purchase. Except where required by applicable law or expressly
-            stated by Cradle, completed purchases are not refundable.
+            Purchases are processed according to the instructions shown at the
+            time of purchase. Except where required by applicable law or
+            expressly stated by Cradle, completed purchases are not refundable.
           </p>
         </section>
 
@@ -98,11 +94,10 @@ function Terms() {
           <h2>6. Third-Party Services</h2>
           <p>
             Cradle relies on third-party providers to operate features such as
-            image hosting, live chat, cloud hosting, authentication, and
-            optional payment functionality. Those providers may have their
-            own terms and privacy policies. We do not control third-party
-            services and are not responsible for their independent acts or
-            failures outside our reasonable control.
+            image hosting and cloud hosting. Those providers may have their own
+            terms and privacy policies. We do not control third-party services
+            and are not responsible for their independent acts or failures
+            outside our reasonable control.
           </p>
         </section>
 
@@ -113,9 +108,9 @@ function Terms() {
             <li>Post false, misleading, or fraudulent listings</li>
             <li>Harass, defraud, or abuse other users</li>
             <li>
-              Post or share content that is illegal, hateful, sexually
-              explicit, or that infringes someone else's intellectual
-              property or privacy rights
+              Post or share content that is illegal, hateful, sexually explicit,
+              or that infringes someone else's intellectual property or privacy
+              rights
             </li>
             <li>
               Attempt to circumvent, disable, or interfere with the platform's
@@ -186,8 +181,8 @@ function Terms() {
 
         <p className="legalDisclaimer">
           These Terms describe how Cradle operates and are not legal advice.
-          Cradle is currently in beta and may update these Terms as the
-          platform develops.
+          Cradle is currently in beta and may update these Terms as the platform
+          develops.
         </p>
 
         <p>

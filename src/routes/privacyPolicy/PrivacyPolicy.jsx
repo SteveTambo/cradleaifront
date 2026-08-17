@@ -12,10 +12,10 @@ function PrivacyPolicy() {
 
         <p>
           This Privacy Policy explains what personal data Cradle ("Cradle",
-          "we", "us") collects when you use our property listing platform,
-          why we collect it, who we share it with, and the choices and
-          rights you have. It applies to everyone who visits our site or
-          creates an account, wherever you're located.
+          "we", "us") collects when you use our property listing platform, why
+          we collect it, who we share it with, and the choices and rights you
+          have. It applies to everyone who visits our site or creates an
+          account, wherever you're located.
         </p>
 
         <section>
@@ -23,9 +23,9 @@ function PrivacyPolicy() {
           <h3>Account information</h3>
           <p>
             When you register, we collect your username, email address, and
-            password (stored as a hash, never in plain text). If you update
-            your profile, we also store your display name and any avatar
-            image you upload.
+            password (stored as a hash, never in plain text). If you update your
+            profile, we also store your display name and any avatar image you
+            upload.
           </p>
 
           <h3>Optional payment and transaction information</h3>
@@ -34,8 +34,8 @@ function PrivacyPolicy() {
             method, including USDC on the Solana network, we may process the
             public wallet address, blockchain transaction signature, purchase
             amount, and records needed to confirm the purchase and provide the
-            requested platform functionality. We do not receive or store
-            private wallet keys or secret recovery information.
+            requested platform functionality. We do not receive or store private
+            wallet keys or secret recovery information.
           </p>
 
           <h3>Uploaded images</h3>
@@ -46,14 +46,14 @@ function PrivacyPolicy() {
 
           <h3>Messages and support conversations</h3>
           <p>
-            We store messages you exchange with other users — for example,
-            between a property owner and a prospective tenant — for as long
-            as your account is active, so both sides can refer back to the
-            conversation. If you use our chatbot and ask something it cannot
-            answer, we log the text of that question so we can review it and
-            improve the bot's answers. If you use the live chat/support
-            widget, your name, email, and messages are sent to our support
-            platform, Chatwoot, so a human can follow up with you.
+            We store messages you exchange with other users for example, between
+            a property owner and a prospective tenant for as long as your
+            account is active, so both sides can refer back to the conversation.
+            If you use our chatbot and ask something it cannot answer, we log
+            the text of that question so we can review it and improve the bot's
+            answers. If you use the live chat/support widget, your name, email,
+            and messages are sent to our support platform, Chatwoot, so a human
+            can follow up with you.
           </p>
 
           <h3>Automatically collected information</h3>
@@ -69,9 +69,8 @@ function PrivacyPolicy() {
           <ul>
             <li>To create and secure your account, and let you sign in</li>
             <li>
-              To operate core features: posting and browsing listings,
-              messaging other users, and providing optional platform
-              purchases
+              To operate core features: posting and browsing listings, messaging
+              other users, and providing optional platform purchases
             </li>
             <li>To provide customer support and respond to your questions</li>
             <li>
@@ -91,22 +90,22 @@ function PrivacyPolicy() {
           </p>
           <ul>
             <li>
-              <strong>Chatwoot</strong> (support/live chat) — receives your
-              name and email so your conversation history can be linked to
-              you across sessions.
+              <strong>Chatwoot</strong> (support/live chat) - receives your name
+              and email so your conversation history can be linked to you across
+              sessions.
             </li>
             <li>
-              <strong>Cloudinary</strong> (image hosting) — receives images you
+              <strong>Cloudinary</strong> (image hosting) - receives images you
               choose to upload.
             </li>
             <li>
-              <strong>Blockchain and payment infrastructure providers</strong>
-              — may process the public wallet and transaction information
-              needed to confirm an optional platform-token purchase made using
+              <strong>Blockchain and payment infrastructure providers</strong>-
+              may process the public wallet and transaction information needed
+              to confirm an optional platform-token purchase made using
               supported payment methods such as USDC on Solana.
             </li>
             <li>
-              <strong>Render</strong> (cloud hosting) — hosts the servers and
+              <strong>Render</strong> (cloud hosting) - hosts the servers and
               database that store the information described above.
             </li>
           </ul>
@@ -124,42 +123,40 @@ function PrivacyPolicy() {
         <section>
           <h2>4. Cross-Border Data Transfers</h2>
           <p>
-            Our hosting and service providers may store or process data
-            outside the country you're in. Where that happens, we rely on
-            safeguards and transfer mechanisms recognized under applicable
-            data protection law to protect your information wherever it is
-            processed.
+            Our hosting and service providers may store or process data outside
+            the country you're in. Where that happens, we rely on safeguards and
+            transfer mechanisms recognized under applicable data protection law
+            to protect your information wherever it is processed.
           </p>
         </section>
 
         <section>
           <h2>5. Data Retention</h2>
           <p>
-            We keep your account and message data for as long as your account
-            is active. If you delete your account, we remove your personal
-            data from our active systems, other than information we need to
-            keep for legal, security, or accounting reasons. Chat transcripts
-            logged for chatbot improvement are kept only as long as needed
-            for that review.
+            We keep your account and message data for as long as your account is
+            active. If you delete your account, we remove your personal data
+            from our active systems, other than information we need to keep for
+            legal, security, or accounting reasons. Chat transcripts logged for
+            chatbot improvement are kept only as long as needed for that review.
           </p>
         </section>
 
         <section>
           <h2>6. Cookies</h2>
           <p>
-            We use one functional cookie that stores your login session
-            (JSON Web Token) so you do not have to sign in on every visit.
-            This cookie is required for the site to work and is not used for
-            advertising or cross-site tracking.
+            We use one functional cookie that stores your login session (JSON
+            Web Token) so you do not have to sign in on every visit. This cookie
+            is required for the site to work and is not used for advertising or
+            cross-site tracking.
           </p>
         </section>
 
         <section>
           <h2>7. Your Rights</h2>
           <p>
-            Depending on where you are located, data protection law may give
-            you rights over your personal data. Subject to applicable law,
-            you generally have the right to:
+            Depending on where you are located, data protection law may give you
+            rights over your personal data. Subject to applicable law, you
+            generally have the right to:
           </p>
           <ul>
             <li>Know what personal data we hold about you and why</li>
@@ -172,9 +169,9 @@ function PrivacyPolicy() {
             <li>Withdraw consent where processing is based on consent</li>
           </ul>
           <p>
-            You can request account deletion from your profile settings, or
-            by <Link to="/contactus">contacting us</Link>. We will respond
-            within the timeframe required by applicable law.
+            You can request account deletion from your profile settings, or by{" "}
+            <Link to="/contactus">contacting us</Link>. We will respond within
+            the timeframe required by applicable law.
           </p>
         </section>
 
@@ -182,8 +179,8 @@ function PrivacyPolicy() {
           <h2>8. Children's Privacy</h2>
           <p>
             Cradle is only for people 18 and older (see Section 1 of our{" "}
-            <Link to="/terms">Terms of Service</Link>). If we learn that we
-            have collected data from someone under the required age without
+            <Link to="/terms">Terms of Service</Link>). If we learn that we have
+            collected data from someone under the required age without
             appropriate consent, we will delete it. If you believe a minor has
             an account or has shared data with us, please tell us via{" "}
             <Link to="/contactus">Contact Us</Link>.
@@ -209,8 +206,8 @@ function PrivacyPolicy() {
 
         <p className="legalDisclaimer">
           This policy describes our data practices and is not legal advice.
-          Cradle is currently in beta and may update this policy as the
-          platform develops.
+          Cradle is currently in beta and may update this policy as the platform
+          develops.
         </p>
 
         <p>
