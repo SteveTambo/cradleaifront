@@ -62,11 +62,11 @@ function HomePage() {
           <h1 className="title">Discover Your Ideal Home Away From Home</h1>
           <p>
             Welcome to Cradle, your premier destination for finding the perfect
-            furnished or unfurnished rental. Whether you're looking for a fully
-            equipped home or a space you can personalize, we offer a wide range
-            of options to suit your needs. Browse through our user-friendly
+            short stay or rental. Whether you're looking for a fully equipped
+            home or a space you can personalize, we offer a wide range of
+            options to suit your needs. Browse through our user-friendly
             listings, complete with detailed descriptions and photos, to find
-            your ideal rental.
+            your ideal home.
           </p>
           <SearchBar />
           <div className="boxes">
