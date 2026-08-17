@@ -58,7 +58,7 @@ function renderNavbar() {
 
 function walletButton() {
   // The desktop wallet button, not the (hidden-unless-PWA) menu duplicate.
-  return screen.getAllByRole("button", { name: /connect wallet|\$HBX/i })[0];
+  return screen.getAllByRole("button", { name: /connect wallet|USDC/i })[0];
 }
 
 beforeEach(() => {
@@ -97,19 +97,19 @@ describe("Navbar wallet flow", () => {
     renderNavbar();
 
     await waitFor(() =>
-      expect(walletButton()).toHaveTextContent("42.50 $HBX"),
+      expect(walletButton()).toHaveTextContent("42.50 USDC"),
     );
     expect(phantomConnect).not.toHaveBeenCalled();
   });
 
-  test("reconnect-on-mount surfaces 0 balance (not a stuck loading state) when the wallet holds no $HBX", async () => {
+  test("reconnect-on-mount surfaces 0 balance (not a stuck loading state) when the wallet holds no USDC", async () => {
     localStorage.setItem("walletAddress", "SavedAddress111");
     getParsedTokenAccountsByOwner.mockResolvedValue(tokenAccountsResult(null));
 
     renderNavbar();
 
     await waitFor(() =>
-      expect(walletButton()).toHaveTextContent("0.00 $HBX"),
+      expect(walletButton()).toHaveTextContent("0.00 USDC"),
     );
   });
 
@@ -132,7 +132,7 @@ describe("Navbar wallet flow", () => {
     const modalContainer = modal.closest(".walletModal");
     await user.click(within(modalContainer).getByText("Phantom"));
 
-    await waitFor(() => expect(walletButton()).toHaveTextContent("7.00 $HBX"));
+    await waitFor(() => expect(walletButton()).toHaveTextContent("7.00 USDC"));
     expect(localStorage.getItem("walletAddress")).toBe("NewAddress222");
     expect(localStorage.getItem("walletProviderId")).toBe("phantom");
     // Modal closes on a successful connect.
@@ -170,7 +170,7 @@ describe("Navbar wallet flow", () => {
     window.phantom = { solana: { isPhantom: true, disconnect } };
 
     renderNavbar();
-    await waitFor(() => expect(walletButton()).toHaveTextContent("7.00 $HBX"));
+    await waitFor(() => expect(walletButton()).toHaveTextContent("7.00 USDC"));
 
     await user.click(walletButton());
 
@@ -199,7 +199,7 @@ describe("Navbar wallet flow", () => {
     };
 
     renderNavbar();
-    await waitFor(() => expect(walletButton()).toHaveTextContent("7.00 $HBX"));
+    await waitFor(() => expect(walletButton()).toHaveTextContent("7.00 USDC"));
 
     await user.click(walletButton());
 
