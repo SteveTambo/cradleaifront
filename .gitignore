@@ -126,3 +126,39 @@ Thumbs.db
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+.vercel
+
+# ============================================================
+# DO NOT COMMIT ARCHIVES OR ANDROID ARTIFACTS
+# Keep these exclusions permanent so Android rebuilds/ZIPs
+# cannot accidentally be added back to the repository.
+# ============================================================
+
+# Archives
+*.zip
+*.zip.*
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+
+# Android project
+/android/
+
+# Android/Gradle generated files
+**/build/
+**/.gradle/
+.gradle/
+build/
+*.apk
+*.aab
+*.apks
+*.dex
+
+# Android signing/private material
+*.jks
+*.keystore
+keystore.properties
+**/keystore/
