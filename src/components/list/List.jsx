@@ -10,11 +10,27 @@ function List({
   onDeleted,
   showUnsaveButton = false,
   onUnsaved,
+  // Controlled/server-pagination mode: pass `page` + `totalPages` +
+  // `onPageChange` when `posts` is already just the current page's worth
+  // of items (e.g. fetched from a paginated API). When `page` is provided,
+  // List trusts the caller for pagination state entirely instead of
+  // slicing `posts` itself — the caller is responsible for fetching the
+  // right page's data. Omit these three props (the profilePage usage) to
+  // keep the original behavior: List takes one full array and paginates it
+  // client-side.
+  page,
+  totalPages: controlledTotalPages,
+  onPageChange,
 }) {
-  const [currentPage, setCurrentPage] = useState(1);
+  const isControlled = page !== undefined;
+
+  const [internalPage, setInternalPage] = useState(1);
   const listRef = useRef(null);
 
-  const totalPages = Math.max(1, Math.ceil(posts.length / perPage));
+  const currentPage = isControlled ? page : internalPage;
+  const totalPages = isControlled
+    ? Math.max(1, controlledTotalPages || 1)
+    : Math.max(1, Math.ceil(posts.length / perPage));
 
   // Whenever the underlying post count changes (new filter results, a fresh
   // profile load, a post added/removed, etc.) snap back to page 1 rather
@@ -22,16 +38,24 @@ function List({
   // length rather than the array itself — callers may pass a brand-new
   // array reference (e.g. built with .filter()) on every render even when
   // the actual items haven't changed, and we don't want that to bounce the
-  // user back to page 1 while they're browsing.
+  // user back to page 1 while they're browsing. Only applies in
+  // client-paginated mode — in controlled mode the caller (URL/loader) owns
+  // what "page 1" means.
   useEffect(() => {
-    setCurrentPage(1);
-  }, [posts.length]);
+    if (!isControlled) setInternalPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [posts.length, isControlled]);
 
-  const startIndex = (currentPage - 1) * perPage;
-  const visiblePosts = posts.slice(startIndex, startIndex + perPage);
+  const visiblePosts = isControlled
+    ? posts
+    : posts.slice((internalPage - 1) * perPage, internalPage * perPage);
 
-  const handlePageChange = (page) => {
-    setCurrentPage(page);
+  const handlePageChange = (nextPage) => {
+    if (isControlled) {
+      onPageChange?.(nextPage);
+    } else {
+      setInternalPage(nextPage);
+    }
     // Scroll back to the top of this list's cards so a page change always
     // starts the user at card one, instead of leaving them mid-scroll.
     listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });

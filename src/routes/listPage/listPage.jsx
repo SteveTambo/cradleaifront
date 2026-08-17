@@ -11,7 +11,7 @@ import ErrorState from "../../components/errorState/ErrorState";
 
 function ListPage() {
   const data = useLoaderData();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const filters = useMemo(
     () => ({
@@ -25,6 +25,22 @@ function ListPage() {
     }),
     [searchParams],
   );
+
+  const currentPage = Math.max(1, parseInt(searchParams.get("page"), 10) || 1);
+
+  // Changing the page updates the URL, which reruns listPageLoader and
+  // fetches that page from the (now server-paginated) /posts endpoint —
+  // there's no client-side slicing of a full result set anymore.
+  const handlePageChange = (nextPage) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("page", String(nextPage));
+        return next;
+      },
+      { preventScrollReset: true },
+    );
+  };
 
   // Geocode whatever city text was searched for (e.g. "Cape Town") so the
   // map can move there even when no current listings match it yet -- see
@@ -50,11 +66,25 @@ function ListPage() {
               }
             >
               {(postResponse) => {
-                const filteredPosts = (postResponse.data || []).filter((post) =>
-                  matchesPostFilters(post, filters),
-                );
+                // matchesPostFilters is a stricter re-check on top of the
+                // backend's own filtering (e.g. normalizing "Cape Town" vs
+                // "capetown"), applied to whichever page came back. Because
+                // it can drop a few posts per page, a page may render with
+                // slightly fewer than pagination.pageSize cards — that's
+                // expected and not a sign of missing data.
+                const filteredPosts = (
+                  postResponse.data?.posts || []
+                ).filter((post) => matchesPostFilters(post, filters));
+                const totalPages = postResponse.data?.pagination?.totalPages || 1;
 
-                return <List posts={filteredPosts} perPage={6} />;
+                return (
+                  <List
+                    posts={filteredPosts}
+                    page={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={handlePageChange}
+                  />
+                );
               }}
             </Await>
           </Suspense>
@@ -72,9 +102,13 @@ function ListPage() {
             }
           >
             {(postResponse) => {
-              const filteredPosts = (postResponse.data || []).filter((post) =>
-                matchesPostFilters(post, filters),
-              );
+              // Same data source as the list above (data.postResponse is
+              // one shared promise), so the map now shows pins for the
+              // current page only, matching what's in the list — it no
+              // longer plots every matching listing across all pages.
+              const filteredPosts = (
+                postResponse.data?.posts || []
+              ).filter((post) => matchesPostFilters(post, filters));
 
               return (
                 <Map items={filteredPosts} searchLocation={searchLocation} />
