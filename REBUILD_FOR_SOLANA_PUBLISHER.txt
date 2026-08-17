@@ -1,0 +1,35 @@
+CRADLE SOLANA PUBLISHER REBUILD
+================================
+
+This source package has been prepared for a fresh Android release build.
+
+Changes made:
+- Android versionName: 1.0.2
+- Android versionCode: 3
+- package/applicationId: com.cradletechafrica.app
+- Replaced native Android launcher icon with the supplied Cradle 512x512 artwork.
+- Updated web 192x192 and 512x512 icon assets.
+- Updated Terms of Service, EULA, and Privacy Policy to remove HBX/USDC/IVANA
+  references and avoid presenting Cradle as an exchange or financial-service
+  provider. Platform tokens are described only as optional in-platform
+  functionality.
+- Removed stale Android build outputs from this source package.
+
+Your release keystore/signing files were intentionally not redistributed.
+Restore your existing keystore.properties and keystore files before building.
+
+Recommended build:
+1. npm install
+2. npm run cap:sync
+3. cd android
+4. gradlew.bat clean
+5. gradlew.bat assembleRelease
+
+Final APK:
+android/app/build/outputs/apk/release/app-release.apk
+
+Verify before uploading:
+- versionName 1.0.2
+- versionCode 3
+- package com.cradletechafrica.app
+- release signature is your existing publisher/release key
