@@ -19,11 +19,11 @@ import {
 // approve anything. Keeping this separate from provider.connect() is what
 // lets the navbar show "reconnected" state on every page without ever
 // prompting the user.
-async function fetchHBXBalanceForAddress(address) {
+async function fetchUSDCBalanceForAddress(address) {
   const connection = new Connection(import.meta.env.VITE_SOLANA_RPC);
   const accounts = await connection.getParsedTokenAccountsByOwner(
     new PublicKey(address),
-    { mint: new PublicKey(import.meta.env.VITE_HBX_MINT_ADDRESS) },
+    { mint: new PublicKey(import.meta.env.VITE_USDC_MINT_ADDRESS) },
   );
 
   if (accounts.value.length > 0) {
@@ -52,7 +52,7 @@ function WalletIcon() {
 function Navbar() {
   const [open, setOpen] = useState(false);
   const [walletAddress, setWalletAddress] = useState(null);
-  const [hbxBalance, setHbxBalance] = useState(null);
+  const [usdcBalance, setUsdcBalance] = useState(null);
   const [walletModalOpen, setWalletModalOpen] = useState(false);
 
   const { isPWA, isMobile, isMobileWeb } = usePlatform();
@@ -99,7 +99,7 @@ function Navbar() {
       setStoredWalletId(walletId);
       localStorage.setItem("walletAddress", address);
 
-      getHBXBalance(publicKey);
+      getUSDCBalance(publicKey);
       setWalletModalOpen(false);
     } catch (error) {
       console.log(error);
@@ -137,13 +137,13 @@ function Navbar() {
 
     clearStoredWallet();
     setWalletAddress(null);
-    setHbxBalance(null);
+    setUsdcBalance(null);
   };
 
-  const getHBXBalance = async (publicKey) => {
+  const getUSDCBalance = async (publicKey) => {
     try {
-      const balance = await fetchHBXBalanceForAddress(publicKey.toString());
-      setHbxBalance(balance);
+      const balance = await fetchUSDCBalanceForAddress(publicKey.toString());
+      setUsdcBalance(balance);
     } catch (error) {
       console.log(error);
     }
@@ -173,8 +173,8 @@ function Navbar() {
     if (!savedAddress) return;
 
     setWalletAddress(savedAddress);
-    fetchHBXBalanceForAddress(savedAddress)
-      .then(setHbxBalance)
+    fetchUSDCBalanceForAddress(savedAddress)
+      .then(setUsdcBalance)
       .catch((error) => console.log(error));
   }, []);
 
@@ -225,7 +225,7 @@ function Navbar() {
         {(!isMobile || isMobileWeb) && (
           <button className="walletBtn" onClick={handleWalletButtonClick}>
             {walletAddress
-              ? `${formatBalance(hbxBalance)} $HBX`
+              ? `${formatBalance(usdcBalance)} USDC`
               : "Connect Wallet"}
           </button>
         )}
@@ -268,7 +268,7 @@ function Navbar() {
             onClick={handleWalletButtonClick}
           >
             {walletAddress
-              ? `${formatBalance(hbxBalance)} $HBX`
+              ? `${formatBalance(usdcBalance)} USDC`
               : "Connect Wallet"}
           </button>
         )}
