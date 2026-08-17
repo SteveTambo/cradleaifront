@@ -1,14 +1,7 @@
 import "./privacyPolicy.scss";
 import { Link } from "react-router-dom";
 
-// DRAFT — this is a starting point written to cover what Cradle actually
-// does with user data, made as complete as possible for a beta launch
-// without a paid legal review. It should be reviewed against Kenya's Data
-// Protection Act 2019, South Africa's POPIA, and Nigeria's NDPA 2023 by a
-// lawyer once the budget allows. Update "Last updated" whenever the
-// content changes.
-
-const LAST_UPDATED = "8 August 2026";
+const LAST_UPDATED = "17 August 2026";
 
 function PrivacyPolicy() {
   return (
@@ -22,8 +15,7 @@ function PrivacyPolicy() {
           "we", "us") collects when you use our property listing platform,
           why we collect it, who we share it with, and the choices and
           rights you have. It applies to everyone who visits our site or
-          creates an account, wherever you're located, including our users
-          in Kenya, South Africa, and Nigeria.
+          creates an account, wherever you're located.
         </p>
 
         <section>
@@ -36,13 +28,14 @@ function PrivacyPolicy() {
             image you upload.
           </p>
 
-          <h3>Financial and wallet information</h3>
+          <h3>Optional payment and transaction information</h3>
           <p>
-            If you connect a Solana wallet or purchase $HBX reward points
-            with USDC, we process your public wallet address, the amount of
-            your purchase, and records of the resulting transaction or
-            payment intent. We do not have access to your wallet's private
-            keys or seed phrase — those never leave your wallet app.
+            If you choose to purchase platform tokens using a supported payment
+            method, including USDC on the Solana network, we may process the
+            public wallet address, blockchain transaction signature, purchase
+            amount, and records needed to confirm the purchase and provide the
+            requested platform functionality. We do not receive or store
+            private wallet keys or secret recovery information.
           </p>
 
           <h3>Uploaded images</h3>
@@ -56,19 +49,18 @@ function PrivacyPolicy() {
             We store messages you exchange with other users — for example,
             between a property owner and a prospective tenant — for as long
             as your account is active, so both sides can refer back to the
-            conversation. If you use our chatbot and ask something it can't
+            conversation. If you use our chatbot and ask something it cannot
             answer, we log the text of that question so we can review it and
             improve the bot's answers. If you use the live chat/support
-            widget in the corner of the site, your name, email, and messages
-            are sent to our support platform, Chatwoot, so a human can
-            follow up with you.
+            widget, your name, email, and messages are sent to our support
+            platform, Chatwoot, so a human can follow up with you.
           </p>
 
           <h3>Automatically collected information</h3>
           <p>
-            Our servers log standard technical data (like IP address and
+            Our servers log standard technical data (such as IP address and
             browser type) needed to operate the site securely, and we set a
-            functional cookie to keep you signed in (see Section 6).
+            functional cookie to keep you signed in.
           </p>
         </section>
 
@@ -78,12 +70,12 @@ function PrivacyPolicy() {
             <li>To create and secure your account, and let you sign in</li>
             <li>
               To operate core features: posting and browsing listings,
-              messaging other users, and purchasing/tracking $HBX reward
-              points
+              messaging other users, and providing optional platform
+              purchases
             </li>
             <li>To provide customer support and respond to your questions</li>
             <li>
-              To review questions our chatbot couldn't answer, so we can
+              To review questions our chatbot could not answer, so we can
               improve it
             </li>
             <li>To detect fraud, abuse, and security issues</li>
@@ -94,9 +86,8 @@ function PrivacyPolicy() {
         <section>
           <h2>3. Who We Share Your Information With</h2>
           <p>
-            We don't sell your personal data. We share it only with the
-            service providers who help us run Cradle, and only for the
-            purposes below:
+            We do not sell your personal data. We share it only with service
+            providers who help us run Cradle, and only for the purposes below:
           </p>
           <ul>
             <li>
@@ -105,13 +96,14 @@ function PrivacyPolicy() {
               you across sessions.
             </li>
             <li>
-              <strong>Cloudinary</strong> (image hosting) — receives images
-              you choose to upload.
+              <strong>Cloudinary</strong> (image hosting) — receives images you
+              choose to upload.
             </li>
             <li>
-              <strong>Our payment processing service (IVANA)</strong> —
-              receives your wallet address and purchase details to verify
-              and process $HBX/USDC transactions on the Solana network.
+              <strong>Blockchain and payment infrastructure providers</strong>
+              — may process the public wallet and transaction information
+              needed to confirm an optional platform-token purchase made using
+              supported payment methods such as USDC on Solana.
             </li>
             <li>
               <strong>Render</strong> (cloud hosting) — hosts the servers and
@@ -119,15 +111,13 @@ function PrivacyPolicy() {
             </li>
           </ul>
           <p>
-            We may also disclose information if required by law, or to
-            protect the rights, safety, and property of Cradle or our users.
+            We may also disclose information if required by law, or to protect
+            the rights, safety, and property of Cradle or our users.
           </p>
           <p>
-            We only work with providers who agree to use your data solely to
-            provide their service to us, to keep it confidential and secure,
-            and to comply with applicable data protection law — we don't
-            allow them to use it for their own independent purposes, like
-            advertising.
+            We require service providers handling personal data for Cradle to
+            use it for the services they provide to us, keep it appropriately
+            protected, and comply with applicable data protection law.
           </p>
         </section>
 
@@ -136,22 +126,21 @@ function PrivacyPolicy() {
           <p>
             Our hosting and service providers may store or process data
             outside the country you're in. Where that happens, we rely on
-            the safeguards and transfer mechanisms recognized under
-            applicable data protection law (for example, contractual
-            protections with our providers) to protect your information
-            wherever it's processed.
+            safeguards and transfer mechanisms recognized under applicable
+            data protection law to protect your information wherever it is
+            processed.
           </p>
         </section>
 
         <section>
           <h2>5. Data Retention</h2>
           <p>
-            We keep your account and message data for as long as your
-            account is active. If you delete your account, we remove your
-            personal data from our active systems, other than information we
-            need to keep for legal, security, or accounting reasons. Chat
-            transcripts logged for chatbot improvement are kept only as long
-            as needed for that review.
+            We keep your account and message data for as long as your account
+            is active. If you delete your account, we remove your personal
+            data from our active systems, other than information we need to
+            keep for legal, security, or accounting reasons. Chat transcripts
+            logged for chatbot improvement are kept only as long as needed
+            for that review.
           </p>
         </section>
 
@@ -159,8 +148,8 @@ function PrivacyPolicy() {
           <h2>6. Cookies</h2>
           <p>
             We use one functional cookie that stores your login session
-            (JSON Web Token) so you don't have to sign in on every visit.
-            This cookie is required for the site to work and isn't used for
+            (JSON Web Token) so you do not have to sign in on every visit.
+            This cookie is required for the site to work and is not used for
             advertising or cross-site tracking.
           </p>
         </section>
@@ -168,11 +157,9 @@ function PrivacyPolicy() {
         <section>
           <h2>7. Your Rights</h2>
           <p>
-            Depending on where you're located, data protection law gives you
-            rights over your personal data — including Kenya's Data
-            Protection Act 2019 (overseen by the ODPC), South Africa's
-            POPIA, and Nigeria's Data Protection Act 2023 (NDPA). Subject to
-            applicable law, you generally have the right to:
+            Depending on where you are located, data protection law may give
+            you rights over your personal data. Subject to applicable law,
+            you generally have the right to:
           </p>
           <ul>
             <li>Know what personal data we hold about you and why</li>
@@ -186,7 +173,7 @@ function PrivacyPolicy() {
           </ul>
           <p>
             You can request account deletion from your profile settings, or
-            by <Link to="/contactus">contacting us</Link>. We'll respond
+            by <Link to="/contactus">contacting us</Link>. We will respond
             within the timeframe required by applicable law.
           </p>
         </section>
@@ -195,12 +182,10 @@ function PrivacyPolicy() {
           <h2>8. Children's Privacy</h2>
           <p>
             Cradle is only for people 18 and older (see Section 1 of our{" "}
-            <Link to="/terms">Terms of Service</Link>), and we don't
-            knowingly collect personal data from anyone younger without a
-            parent or guardian's consent. If we learn that we've collected
-            data from someone under the required age without that consent,
-            we'll delete it. If you believe a minor has an account or has
-            shared data with us, please tell us via{" "}
+            <Link to="/terms">Terms of Service</Link>). If we learn that we
+            have collected data from someone under the required age without
+            appropriate consent, we will delete it. If you believe a minor has
+            an account or has shared data with us, please tell us via{" "}
             <Link to="/contactus">Contact Us</Link>.
           </p>
         </section>
@@ -209,7 +194,7 @@ function PrivacyPolicy() {
           <h2>9. Changes to This Policy</h2>
           <p>
             We may update this policy as Cradle changes. If we make material
-            changes, we'll update the "Last updated" date above and, where
+            changes, we will update the "Last updated" date above and, where
             required, provide additional notice.
           </p>
         </section>
@@ -217,16 +202,15 @@ function PrivacyPolicy() {
         <section>
           <h2>10. Contact Us</h2>
           <p>
-            Questions about this policy or your data? Reach us via the{" "}
+            Questions about this policy or your data? Reach us through the{" "}
             <Link to="/contactus">Contact Us</Link> page.
           </p>
         </section>
 
         <p className="legalDisclaimer">
-          This policy is provided as a general description of our data
-          practices and isn't legal advice. Cradle is currently in beta; as
-          it grows we intend to have this policy reviewed by a lawyer
-          qualified in each jurisdiction we operate in.
+          This policy describes our data practices and is not legal advice.
+          Cradle is currently in beta and may update this policy as the
+          platform develops.
         </p>
 
         <p>

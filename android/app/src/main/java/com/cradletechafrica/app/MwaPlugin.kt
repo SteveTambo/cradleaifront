@@ -33,16 +33,7 @@ private const val CLUSTER_MAINNET = "mainnet-beta"
 // transitive dependency of the MWA client library that isn't reliably
 // exposed on the compile classpath, and this is a small, well-understood
 // algorithm on its own.
-    /**
-     * Encodes the given [input] byte array into a Base58 string.
-     *
-     * This is used for Solana public keys, which are standardly represented as Base58 strings.
-     * The implementation is local to avoid transitive dependency issues with the MWA client library.
-     *
-     * @param input The byte array to encode.
-     * @return The Base58 encoded string.
-     */
-    private fun base58Encode(input: ByteArray): String {
+private fun base58Encode(input: ByteArray): String {
     if (input.isEmpty()) return ""
 
     var zeros = 0
@@ -122,25 +113,11 @@ class MwaPlugin : Plugin() {
     private val prefs: SharedPreferences
         get() = activity.getSharedPreferences("cradle_mwa", Context.MODE_PRIVATE)
 
-    /**
-     * Retrieves the persisted Solana MWA authentication token from [SharedPreferences].
-     *
-     * Only returns the token if it was issued for the [CLUSTER_MAINNET].
-     *
-     * @return The persisted auth token, or null if not found or for a different cluster.
-     */
     private fun loadPersistedAuthToken(): String? {
         if (prefs.getString(PREF_CLUSTER, null) != CLUSTER_MAINNET) return null
         return prefs.getString(PREF_AUTH_TOKEN, null)
     }
 
-    /**
-     * Persists or removes the Solana MWA [authToken] in [SharedPreferences].
-     *
-     * When saving, it also tags the token with [CLUSTER_MAINNET].
-     *
-     * @param authToken The token to save, or null to remove the current token.
-     */
     private fun persistAuthToken(authToken: String?) {
         if (authToken == null) {
             prefs.edit().remove(PREF_AUTH_TOKEN).remove(PREF_CLUSTER).apply()
@@ -152,12 +129,6 @@ class MwaPlugin : Plugin() {
         }
     }
 
-    /**
-     * Initializes the plugin and registers the [ActivityResultSender].
-     *
-     * This must be called during [load] to ensure [ActivityResultSender] is registered
-     * before the Activity reaches the STARTED state.
-     */
     override fun load() {
         super.load()
         activityResultSender = ActivityResultSender(activity)
@@ -168,14 +139,6 @@ class MwaPlugin : Plugin() {
     // authToken was last persisted (see connect()) so that signTransaction()
     // also benefits from silent reauthorization if it's ever the first MWA
     // call of a fresh process -- not just connect().
-    /**
-     * Provides a configured [MobileWalletAdapter] instance.
-     *
-     * If an instance already exists, it is reused. Otherwise, a new instance is created
-     * and seeded with the last persisted mainnet auth token to support silent reauthorization.
-     *
-     * @return A configured [MobileWalletAdapter].
-     */
     private fun adapter(): MobileWalletAdapter {
         val existing = walletAdapter
         val adapter = existing ?: MobileWalletAdapter(
@@ -206,14 +169,6 @@ class MwaPlugin : Plugin() {
         return adapter
     }
 
-    /**
-     * Establishes a connection with a Solana wallet app.
-     *
-     * This method attempts to authorize or reauthorize the app with a wallet.
-     * If a persisted token exists but fails, it clears the token and retries with a fresh authorization.
-     *
-     * @param call The Capacitor [PluginCall] containing the request details.
-     */
     @PluginMethod
     fun connect(call: PluginCall) {
         val adapter = adapter()
@@ -260,14 +215,6 @@ class MwaPlugin : Plugin() {
         }
     }
 
-    /**
-     * Processes the [TransactionResult] from a connection attempt and resolves/rejects the [call].
-     *
-     * If successful, it persists the new auth token and returns the public key and token to JS.
-     *
-     * @param call The original [PluginCall].
-     * @param result The result of the MWA connect operation.
-     */
     private fun resolveConnectResult(call: PluginCall, result: TransactionResult<Unit>) {
         when (result) {
             is TransactionResult.Success -> {
@@ -292,13 +239,6 @@ class MwaPlugin : Plugin() {
         }
     }
 
-    /**
-     * Disconnects the current wallet session.
-     *
-     * Clears both the in-memory [walletAdapter] and the persisted auth token.
-     *
-     * @param call The Capacitor [PluginCall].
-     */
     @PluginMethod
     fun disconnect(call: PluginCall) {
         val adapter = walletAdapter
@@ -318,14 +258,6 @@ class MwaPlugin : Plugin() {
         call.resolve()
     }
 
-    /**
-     * Requests the connected wallet to sign a transaction.
-     *
-     * Decodes the Base64 transaction provided in the [call], and uses [MobileWalletAdapter.transact]
-     * to sign it. Like [connect], it handles stale token reauthorization by retrying on failure.
-     *
-     * @param call The Capacitor [PluginCall] containing the Base64-encoded 'transaction'.
-     */
     @PluginMethod
     fun signTransaction(call: PluginCall) {
         val base64Tx = call.getString("transaction")
