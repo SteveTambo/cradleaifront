@@ -1,0 +1,40 @@
+// See the comment in UploadWidget.jsx for why this exists: Cloudinary's
+// own modal close button is unreachable on mobile (upstream widget bug,
+// worsened here by Android edge-to-edge drawing the widget under the
+// status bar). This is our own escape hatch, rendered as a sibling of the
+// widget's overlay with a z-index guaranteed to sit above it.
+.cloudinaryCloseOverride {
+  all: unset;
+  position: fixed;
+  // env(safe-area-inset-top) is 0px on Android/most browsers and only
+  // non-zero on notched iOS in standalone mode, but keeping it here means
+  // this button is correctly placed everywhere without a platform check.
+  // The flat 16px is deliberately larger than the app's other 12px-ish
+  // modal-close offsets (see navbar.scss .walletModalClose) so this stays
+  // clear of Android's status bar even where a safe-area-inset isn't
+  // reported at all.
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #111827;
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  transition: background 0.15s ease, transform 0.15s ease;
+
+  &:hover {
+    background: #1f2937;
+    transform: rotate(90deg);
+  }
+
+  &:active {
+    transform: scale(0.94);
+  }
+}
