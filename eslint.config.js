@@ -2,6 +2,16 @@
 // (eslint-plugin-react-refresh 0.5+ dropped legacy config support).
 // Kept equivalent to the previous config: same plugins, same rule
 // overrides, same ignore patterns -- just in flat-config shape.
+//
+// eslint-plugin-react-hooks is pinned to ^5.2.0 in package.json rather
+// than v7 — v7's `configs.flat.recommended` pulls in the newer "React
+// Compiler" rule set (set-state-in-effect, immutability, etc.), which
+// this codebase was never written against and which flagged ~988
+// findings on adoption. v5's shape is also different: no nested `.flat`
+// property. `configs.recommended` is the old eslintrc-array shape
+// (plugins as a string array) despite the name — `recommended-latest` is
+// the actual flat-config-shaped one; both resolve to the same two rules
+// (rules-of-hooks, exhaustive-deps).
 import js from "@eslint/js";
 import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
@@ -10,11 +20,18 @@ import globals from "globals";
 
 export default [
   {
-    ignores: ["dist", "node_modules", "app", "capacitor-cordova-android-plugins"],
+    // "android" is gitignored (native Capacitor project, plus its Gradle
+    // build output and synced web-asset copies) so this rarely bites in
+    // CI, but locally — after running any Capacitor/Gradle build — ESLint
+    // would otherwise walk into it and lint minified bundles/build
+    // artifacts as if they were source, producing hundreds of nonsense
+    // findings (empty blocks, self-assignments, undefined Sentry globals,
+    // etc. from a minified file).
+    ignores: ["dist", "android", "node_modules", "app", "capacitor-cordova-android-plugins"],
   },
   js.configs.recommended,
   react.configs.flat.recommended,
-  reactHooks.configs.flat.recommended,
+  reactHooks.configs["recommended-latest"],
   {
     plugins: {
       "react-refresh": reactRefresh,
