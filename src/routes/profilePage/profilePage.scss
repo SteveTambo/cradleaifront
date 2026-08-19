@@ -448,20 +448,9 @@
       line-height: 1.5;
     }
 
-    .mobileModalNotice {
-      font-size: 13px;
-      color: #92400e;
-      background: #fef3c7;
-      border: 1px solid #fde68a;
-      border-radius: 10px;
-      padding: 10px 14px;
-      line-height: 1.4;
-    }
 
-    // Always-visible (not a hover/tap tooltip) so the minimum purchase
-    // amount is never a surprise at submit time — distinct color from
-    // .mobileModalNotice's amber "warning" tone since this is routine
-    // informational copy, not a caveat about a degraded experience.
+    // Always-visible so the minimum purchase amount is never a surprise
+    // at submit time.
     .minPurchaseNotice {
       display: flex;
       align-items: center;
@@ -924,28 +913,85 @@
 
 
 .purchasePriceBreakdown {
-  margin: 16px 0;
-  padding: 14px;
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.16));
-  border-radius: 10px;
+  margin: 12px 0 16px;
+  padding: 10px;
+  border: 1px solid rgba(108, 92, 231, 0.14);
+  border-radius: 14px;
+  background: #f8f7ff;
 }
 
-.purchasePriceBreakdown > div {
+.purchasePriceBreakdown > .purchasePriceBreakdown__item {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 5px 0;
+  gap: 10px;
+  padding: 7px 4px;
+  color: #4b5563;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.purchasePriceBreakdown__item span {
+  min-width: 0;
+}
+
+.purchasePriceBreakdown__item small {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #6c5ce7;
+}
+
+.purchasePriceBreakdown__item strong {
+  flex-shrink: 0;
+  color: #111827;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .purchasePriceBreakdown__total {
-  margin-top: 6px;
-  padding-top: 10px !important;
-  border-top: 1px solid var(--border-color, rgba(255, 255, 255, 0.16));
-  font-size: 1.05em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 5px;
+  padding: 10px 4px 3px;
+  border-top: 1px solid rgba(108, 92, 231, 0.16);
+  color: #111827;
+  font-size: 14px;
+  font-weight: 700;
 }
 
-.purchasePriceBreakdown p {
-  margin: 10px 0 0;
-  font-size: 0.85em;
-  opacity: 0.8;
+.purchasePriceBreakdown__total strong {
+  flex-shrink: 0;
+  color: #6c5ce7;
+  font-size: 15px;
+}
+
+@include sm {
+  .purchasePriceBreakdown {
+    margin: 8px 0 12px;
+    padding: 8px;
+    border-radius: 12px;
+  }
+
+  .purchasePriceBreakdown > .purchasePriceBreakdown__item {
+    padding: 6px 3px;
+    font-size: 12px;
+  }
+
+  .purchasePriceBreakdown__item strong {
+    font-size: 12px;
+  }
+
+  .purchasePriceBreakdown__total {
+    margin-top: 4px;
+    padding-top: 8px;
+    font-size: 13px;
+  }
+
+  .purchasePriceBreakdown__total strong {
+    font-size: 14px;
+  }
 }
