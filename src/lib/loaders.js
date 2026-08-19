@@ -6,6 +6,14 @@ import apiRequest from "./apiRequest";
 // the actual API page size can't drift apart.
 export const LISTINGS_PAGE_SIZE = 12;
 
+// Matches MAX_POSTS_PAGE_SIZE in the backend's post.controller.js — the
+// largest page the backend will ever return in one request. The map fetch
+// below asks for this many so it can show every matching listing in one
+// go; if matching listings ever exceed this (unlikely at current volume),
+// the map would still only plot the first 50 — a backend-side "give me
+// everything" mode would be needed to lift that ceiling.
+export const MAP_PAGE_SIZE = 50;
+
 export const singlePageLoader = async ({ params }) => {
   const res = await apiRequest("/posts/" + params.id);
   return res.data;
@@ -22,8 +30,18 @@ export const listPageLoader = async ({ request }) => {
   params.set("limit", String(LISTINGS_PAGE_SIZE));
 
   const postPromise = apiRequest("/posts?" + params.toString());
+
+  // Separate fetch for the map: same filters, but always page 1 at
+  // MAP_PAGE_SIZE, so panning through the list's pages doesn't make
+  // already-plotted pins disappear from the map.
+  const mapParams = new URLSearchParams(searchParams);
+  mapParams.delete("page");
+  mapParams.set("limit", String(MAP_PAGE_SIZE));
+  const mapPromise = apiRequest("/posts?" + mapParams.toString());
+
   return defer({
     postResponse: postPromise,
+    mapResponse: mapPromise,
   });
 };
 
