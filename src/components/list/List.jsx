@@ -43,7 +43,6 @@ function List({
   // what "page 1" means.
   useEffect(() => {
     if (!isControlled) setInternalPage(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [posts.length, isControlled]);
 
   const visiblePosts = isControlled

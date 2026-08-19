@@ -57,7 +57,7 @@ function Register() {
           setEmailStatus("available");
           setEmailMessage("");
         }
-      } catch (err) {
+      } catch {
         // Fail open — don't block someone from registering just because the
         // availability check itself couldn't be reached.
         setEmailStatus("idle");
@@ -101,7 +101,7 @@ function Register() {
           setUsernameStatus("available");
           setUsernameMessage("");
         }
-      } catch (err) {
+      } catch {
         setUsernameStatus("idle");
         setUsernameMessage("");
       }
