@@ -2,6 +2,31 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Defense-in-depth against injected/third-party script execution.
+         The one place user-authored content is rendered as raw HTML
+         (SinglePage's postDetail.desc) is already sanitized with
+         DOMPurify — this is a second layer, not a fix for a known gap.
+         Domains here are every external origin the app actually talks to:
+         Chatwoot (widget script + its iframe), Cloudinary (upload widget
+         + hosted listing images), the API, the payments API, Helius
+         (Solana RPC), Sentry (error reporting), and Google Fonts. A meta
+         CSP can't use report-uri/report-to (that's HTTP-header only), so
+         there's no way to get violation reports from a real user's
+         device — if a future third-party integration gets added, this
+         needs a matching entry or it'll be silently blocked. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self';
+        script-src 'self' https://app.chatwoot.com https://upload-widget.cloudinary.com;
+        style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+        font-src 'self' https://fonts.gstatic.com;
+        img-src 'self' data: blob: https://*.cloudinary.com;
+        connect-src 'self' https://cradleaiback.habixgroup.top https://ivanaservertenant.onrender.com https://mainnet.helius-rpc.com https://*.ingest.us.sentry.io https://app.chatwoot.com https://*.cloudinary.com;
+        frame-src https://app.chatwoot.com https://upload-widget.cloudinary.com;
+        worker-src 'self';
+        object-src 'none';
+        base-uri 'self';"
+    />
     <link rel="icon" type="image/svg+xml" href="/standalone.png" />
     <meta
       name="viewport"
