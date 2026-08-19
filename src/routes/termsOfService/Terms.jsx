@@ -1,7 +1,7 @@
 import "./terms.scss";
 import { Link } from "react-router-dom";
 
-const LAST_UPDATED = "17 August 2026";
+const LAST_UPDATED = "19 August 2026";
 
 function Terms() {
   return (
@@ -84,9 +84,24 @@ function Terms() {
             keys or secret recovery information.
           </p>
           <p>
-            Purchases are processed according to the instructions shown at the
-            time of purchase. Except where required by applicable law or
-            expressly stated by Cradle, completed purchases are not refundable.
+            Before you approve a token purchase, Cradle displays the base token
+            price, applicable VAT, any payment processing charge, and the total
+            amount payable. The current VAT rate displayed for applicable
+            purchases is 16%, and the current payment processing charge is 1%
+            of the base token purchase price. These amounts are included in the
+            total shown to you before you approve the transaction.
+          </p>
+          <p>
+            Taxes and fees may change where required by applicable law or where
+            our payment processing costs change. If a rate changes, the updated
+            amount will be shown in the purchase flow before you approve the
+            transaction.
+          </p>
+          <p>
+            Purchases are processed according to the instructions and total
+            amount shown at the time of purchase. Except where required by
+            applicable law or expressly stated by Cradle, completed purchases
+            are not refundable.
           </p>
         </section>
 

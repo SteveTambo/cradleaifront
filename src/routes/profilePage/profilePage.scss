@@ -921,3 +921,31 @@
   flex-direction: column;
   gap: 10px;
 }
+
+
+.purchasePriceBreakdown {
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.16));
+  border-radius: 10px;
+}
+
+.purchasePriceBreakdown > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 5px 0;
+}
+
+.purchasePriceBreakdown__total {
+  margin-top: 6px;
+  padding-top: 10px !important;
+  border-top: 1px solid var(--border-color, rgba(255, 255, 255, 0.16));
+  font-size: 1.05em;
+}
+
+.purchasePriceBreakdown p {
+  margin: 10px 0 0;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
