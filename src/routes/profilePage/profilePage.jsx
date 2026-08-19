@@ -218,7 +218,18 @@ function ProfilePage() {
   const numericTokenAmount = Number(tokenAmount) || 0;
   const usdcAmount =
     numericTokenAmount > 0 ? numericTokenAmount / tokenStep : 0;
-  const usdcDisplay = (Math.round(usdcAmount * 100) / 100).toString();
+  // The checkout total is disclosed before the customer confirms payment.
+  // VAT is calculated at 16% of the base token price and the 1% payment
+  // processing charge is calculated on the same base amount.
+  const vatAmount = usdcAmount * 0.16;
+  const processingFeeAmount = usdcAmount * 0.01;
+  const totalPayableUsdc = usdcAmount + vatAmount + processingFeeAmount;
+  const formatUsdc = (amount) =>
+    (Math.round((amount + Number.EPSILON) * 100) / 100).toFixed(2);
+  const usdcDisplay = formatUsdc(usdcAmount);
+  const vatDisplay = formatUsdc(vatAmount);
+  const processingFeeDisplay = formatUsdc(processingFeeAmount);
+  const totalPayableDisplay = formatUsdc(totalPayableUsdc);
   const minPurchaseUsdcDisplay = (
     Math.round((effectiveMinTokens / tokenStep) * 100) / 100
   ).toString();
@@ -615,7 +626,6 @@ function ProfilePage() {
                 </button>
               </p>
             )}
-            <p>Use USDC to buy tokens for chat access. 1 USDC = 10 Tokens.</p>
             <p
               className={`minPurchaseNotice${isBelowMinimum ? " minPurchaseNotice--warning" : ""}`}
               id="minPurchaseHint"
@@ -673,6 +683,30 @@ function ProfilePage() {
                 <span className="stepperPrice">${usdcDisplay} USDC</span>
               </div>
             </label>
+
+            <div className="purchasePriceBreakdown" aria-live="polite">
+              <div>
+                <span>Token price</span>
+                <strong>${usdcDisplay} USDC</strong>
+              </div>
+              <div>
+                <span>VAT (16%)</span>
+                <strong>${vatDisplay} USDC</strong>
+              </div>
+              <div>
+                <span>Payment processing fee (1%)</span>
+                <strong>${processingFeeDisplay} USDC</strong>
+              </div>
+              <div className="purchasePriceBreakdown__total">
+                <span>Total payable</span>
+                <strong>${totalPayableDisplay} USDC</strong>
+              </div>
+              <p>
+                VAT and the payment processing fee are included in the total
+                shown above before you approve the transaction.
+              </p>
+            </div>
+
             <button
               type="button"
               className="buyModalSubmit"
