@@ -93,7 +93,7 @@ function ListPage() {
       <div className="mapContainer">
         <Suspense fallback={<LinearProgress />}>
           <Await
-            resolve={data.postResponse}
+            resolve={data.mapResponse}
             errorElement={
               <ErrorState
                 title="Map data didn't load"
@@ -101,13 +101,13 @@ function ListPage() {
               />
             }
           >
-            {(postResponse) => {
-              // Same data source as the list above (data.postResponse is
-              // one shared promise), so the map now shows pins for the
-              // current page only, matching what's in the list — it no
-              // longer plots every matching listing across all pages.
+            {(mapResponse) => {
+              // Separate fetch from the list above (data.mapResponse, not
+              // data.postResponse) so the map plots every matching listing
+              // regardless of which page the list is currently showing,
+              // instead of losing pins as the user pages through the list.
               const filteredPosts = (
-                postResponse.data?.posts || []
+                mapResponse.data?.posts || []
               ).filter((post) => matchesPostFilters(post, filters));
 
               return (
