@@ -9,20 +9,27 @@
          Domains here are every external origin the app actually talks to:
          Chatwoot (widget script + its iframe), Cloudinary (upload widget
          + hosted listing images), the API, the payments API, Helius
-         (Solana RPC), Sentry (error reporting), Google Fonts, and the
+         (Solana RPC), Sentry (error reporting), Google Fonts, the
          OpenStreetMap tile servers Leaflet/Map.jsx loads (a/b/c
-         subdomains — the {s} placeholder in its TileLayer url). A meta
-         CSP can't use report-uri/report-to (that's HTTP-header only), so
-         there's no way to get violation reports from a real user's
-         device — if a future third-party integration gets added, this
-         needs a matching entry or it'll be silently blocked. -->
+         subdomains — the {s} placeholder in its TileLayer url), and
+         Pexels (Card.jsx's DEFAULT_IMAGE fallback for any listing with
+         no photos of its own). Verified against every hardcoded external
+         URL in src/ + index.html, not just what happened to render
+         during manual testing — Phantom/Solflare/Solscan URLs elsewhere
+         in the app are plain navigation links (location.href / <a
+         target="_blank">), not resource loads, so they don't need an
+         entry here. A meta CSP can't use report-uri/report-to (that's
+         HTTP-header only), so there's no way to get violation reports
+         from a real user's device — if a future third-party integration
+         gets added, this needs a matching entry or it'll be silently
+         blocked. -->
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self';
         script-src 'self' https://app.chatwoot.com https://upload-widget.cloudinary.com;
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
-        img-src 'self' data: blob: https://*.cloudinary.com https://*.tile.openstreetmap.org;
+        img-src 'self' data: blob: https://*.cloudinary.com https://*.tile.openstreetmap.org https://images.pexels.com;
         connect-src 'self' https://cradleaiback.habixgroup.top https://ivanaservertenant.onrender.com https://mainnet.helius-rpc.com https://*.ingest.us.sentry.io https://app.chatwoot.com https://*.cloudinary.com;
         frame-src https://app.chatwoot.com https://upload-widget.cloudinary.com;
         worker-src 'self';
