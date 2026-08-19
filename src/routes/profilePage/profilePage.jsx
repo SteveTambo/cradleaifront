@@ -640,11 +640,6 @@ function ProfilePage() {
                 </>
               )}
             </p>
-            {(isMobile || isMobileWeb || isPWA) && (
-              <p className="mobileModalNotice">
-                💡 <strong>Desktop Notice:</strong> Tokens can also be purchased on desktop web at <strong>cradlebeta.habixgroup.top</strong> if your mobile wallet experiences connection issues.
-              </p>
-            )}
             <label>
               Token amount
               <div className="tokenStepper">
@@ -685,26 +680,22 @@ function ProfilePage() {
             </label>
 
             <div className="purchasePriceBreakdown" aria-live="polite">
-              <div>
+              <div className="purchasePriceBreakdown__item">
                 <span>Token price</span>
-                <strong>${usdcDisplay} USDC</strong>
+                <strong>${usdcDisplay}</strong>
               </div>
-              <div>
-                <span>VAT (16%)</span>
-                <strong>${vatDisplay} USDC</strong>
+              <div className="purchasePriceBreakdown__item">
+                <span>VAT <small>16%</small></span>
+                <strong>${vatDisplay}</strong>
               </div>
-              <div>
-                <span>Payment processing fee (1%)</span>
-                <strong>${processingFeeDisplay} USDC</strong>
+              <div className="purchasePriceBreakdown__item">
+                <span>Processing <small>1%</small></span>
+                <strong>${processingFeeDisplay}</strong>
               </div>
               <div className="purchasePriceBreakdown__total">
                 <span>Total payable</span>
                 <strong>${totalPayableDisplay} USDC</strong>
               </div>
-              <p>
-                VAT and the payment processing fee are included in the total
-                shown above before you approve the transaction.
-              </p>
             </div>
 
             <button
