@@ -18,5 +18,16 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <!-- Edge-to-edge (see MainActivity's setDecorFitsSystemWindows call):
+             without these, the status/navigation bars keep rendering as
+             solid colorPrimaryDark bars on top of the WebView content that
+             now draws underneath them. Transparent lets the page's own
+             background show through instead of a jarring solid-color strip;
+             "light" bars keep their icons dark, matching the app's white
+             background/theme-color. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>
