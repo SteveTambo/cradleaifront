@@ -18,11 +18,25 @@
          during manual testing — Phantom/Solflare/Solscan URLs elsewhere
          in the app are plain navigation links (location.href / <a
          target="_blank">), not resource loads, so they don't need an
-         entry here. A meta CSP can't use report-uri/report-to (that's
-         HTTP-header only), so there's no way to get violation reports
-         from a real user's device — if a future third-party integration
-         gets added, this needs a matching entry or it'll be silently
-         blocked. -->
+         entry here.
+         NOTE — SocketContext.jsx already wires up socket.io via
+         VITE_SOCKET_URL, but that var is unset in .env (see comment
+         there), so it's a no-op today and has no connect-src entry. The
+         moment that var gets set for a real socket server, add its
+         origin (https:// and wss:// both resolve to the same connect-src
+         entry — CSP doesn't distinguish scheme upgrades for WebSocket)
+         here or the connection will silently fail exactly like the two
+         bugs below did.
+         A meta CSP can't use report-uri/report-to or frame-ancestors
+         (HTTP-header only) and multiple policies (this tag + the
+         equivalent header set in netlify.toml/vercel.json) are enforced
+         as an intersection, not an override — the header carries
+         frame-ancestors, HSTS, and the other headers a meta tag can't
+         express, and this tag stays as a second, redundant layer since
+         it can't hurt and covers hosts that ever serve the build without
+         picking up custom headers. If a future third-party integration
+         gets added, both this tag and the header config need a matching
+         entry or it'll be silently blocked. -->
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self';
@@ -34,7 +48,8 @@
         frame-src https://app.chatwoot.com https://upload-widget.cloudinary.com;
         worker-src 'self';
         object-src 'none';
-        base-uri 'self';"
+        base-uri 'self';
+        form-action 'self';"
     />
     <link rel="icon" type="image/svg+xml" href="/standalone.png" />
     <meta
