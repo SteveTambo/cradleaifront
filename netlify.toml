@@ -9,3 +9,20 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Security headers. index.html carries an equivalent CSP as a <meta> tag
+# (it has to — that's the only way Capacitor's local file:// load of the
+# same build gets any CSP at all), but a meta tag can't express
+# frame-ancestors, HSTS, or report-to, and can be edited by anything that
+# can inject a later <meta> into <head>. This header set is the real
+# enforcement point for the actual web deployment; keep both in sync when
+# adding a new external origin (see the comment on the meta tag).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://app.chatwoot.com https://upload-widget.cloudinary.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.cloudinary.com https://*.tile.openstreetmap.org https://images.pexels.com; connect-src 'self' https://cradleaiback.habixgroup.top https://ivanaservertenant.onrender.com https://mainnet.helius-rpc.com https://*.ingest.us.sentry.io https://app.chatwoot.com https://*.cloudinary.com; frame-src https://app.chatwoot.com https://upload-widget.cloudinary.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), microphone=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
