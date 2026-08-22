@@ -58,13 +58,6 @@ function App() {
         },
 
         {
-          path: "/:id",
-          element: <SinglePage />,
-          loader: singlePageLoader,
-          errorElement: <RouteError />,
-        },
-
-        {
           path: "/login",
           element: <Login />,
         },
@@ -91,6 +84,12 @@ function App() {
           path: "/list",
           element: <ListPage />,
           loader: listPageLoader,
+          errorElement: <RouteError />,
+        },
+        {
+          path: "/:id",
+          element: <SinglePage />,
+          loader: singlePageLoader,
           errorElement: <RouteError />,
         },
         {
