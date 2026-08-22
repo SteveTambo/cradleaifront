@@ -791,7 +791,36 @@
   }
 
   .noReviews {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+    padding: 32px 20px;
+    border-radius: 16px;
+    background-color: rgba(254, 206, 81, 0.08);
+    border: 1px dashed rgba(254, 206, 81, 0.45);
+  }
+
+  .noReviewsIcon {
+    width: 30px;
+    height: 30px;
+    color: #fece51;
+    margin-bottom: 6px;
+  }
+
+  .noReviewsTitle {
+    font-size: 14px;
+    font-weight: 700;
+    color: #333;
+    margin: 0;
+  }
+
+  .noReviewsMessage {
     font-size: 13px;
-    color: #999;
+    color: #888;
+    max-width: 280px;
+    line-height: 1.5;
+    margin: 0;
   }
 }
