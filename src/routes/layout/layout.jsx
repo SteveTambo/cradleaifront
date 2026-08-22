@@ -25,7 +25,13 @@ function RequireAuth() {
   const { currentUser } = useContext(AuthContext);
   const location = useLocation();
 
-  if (!currentUser) return <Navigate to="/login" />;
+  // Carries the page the user was actually trying to reach (e.g. a
+  // specific listing from a shared/ad link) through the login redirect —
+  // see Login.jsx, which reads this back via location.state.from to land
+  // the user where they meant to go instead of always dropping them on
+  // the homepage.
+  if (!currentUser)
+    return <Navigate to="/login" state={{ from: location }} replace />;
   else {
     return (
       <div className="layout">
