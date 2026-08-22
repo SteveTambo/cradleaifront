@@ -501,9 +501,6 @@ function SinglePage() {
                 >
                   {isSubmittingReview ? "Submitting..." : "Submit Review"}
                 </button>
-                <p className="reviewHint">
-                  You can review a listing after messaging its host.
-                </p>
               </form>
             )}
 
