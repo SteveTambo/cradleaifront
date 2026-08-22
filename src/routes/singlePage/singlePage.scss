@@ -726,17 +726,25 @@
       border: 1px solid #e5e5e5;
       border-radius: 8px;
       font-family: inherit;
-      font-size: 13px;
+      // Must stay >=16px -- iOS Safari/WebView auto-zooms the page on
+      // focus for any input/textarea below that size.
+      font-size: 16px;
     }
 
     button {
       align-self: flex-start;
       padding: 10px 20px;
-      background-color: white;
-      border: 1px solid #fece51;
+      // Solid fill instead of the white/gold-outline style used by the
+      // Buy Tokens / Message Host buttons -- that pattern was reported as
+      // hard to see on mobile (blends into light backgrounds), so this
+      // uses the app's other primary-action color (see profileUpdatePage's
+      // save button) for a clearly visible, unambiguous CTA.
+      background-color: $color-brand-purple;
+      border: none;
       border-radius: 12px;
+      color: white;
       font-weight: 550;
-      font-size: 12px;
+      font-size: 13px;
       cursor: pointer;
 
       &:disabled {
