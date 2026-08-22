@@ -520,7 +520,21 @@ function SinglePage() {
                 ))}
               </ul>
             ) : (
-              <p className="noReviews">No reviews yet for this listing.</p>
+              <div className="noReviews">
+                <svg
+                  className="noReviewsIcon"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                >
+                  <path d="M12 2L14.9 8.3L21.8 9.1L16.7 13.8L18.1 20.6L12 17.1L5.9 20.6L7.3 13.8L2.2 9.1L9.1 8.3L12 2Z" />
+                </svg>
+                <p className="noReviewsTitle">No reviews yet</p>
+                <p className="noReviewsMessage">
+                  Be the first to share your experience with this listing.
+                </p>
+              </div>
             )}
           </div>
         </div>
