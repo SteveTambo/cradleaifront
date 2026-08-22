@@ -11,6 +11,7 @@ import VerifiedBadge from "../../components/verifiedBadge/VerifiedBadge";
 import RankBadge from "../../components/rankBadge/RankBadge";
 import MostSoughtBadge from "../../components/mostSoughtBadge/MostSoughtBadge";
 import StarRating from "../../components/starRating/StarRating";
+import Pagination from "../../components/pagination/Pagination";
 import { getCurrencyAbbr } from "../../lib/currency";
 import {
   UtilitiesIcon,
@@ -76,6 +77,8 @@ function SinglePage() {
   const [reviews, setReviews] = useState([]);
   const [averageRating, setAverageRating] = useState(post.averageRating);
   const [reviewCount, setReviewCount] = useState(post.reviewCount || 0);
+  const [reviewsPage, setReviewsPage] = useState(1);
+  const [reviewsTotalPages, setReviewsTotalPages] = useState(1);
   const [myRating, setMyRating] = useState(0);
   const [myComment, setMyComment] = useState("");
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
@@ -87,16 +90,32 @@ function SinglePage() {
     return () => document.removeEventListener("click", closeMenu);
   }, [showMenu]);
 
-  useEffect(() => {
+  const fetchReviews = (page) => {
     apiRequest
-      .get(`/reviews/${post.id}`)
+      .get(`/reviews/${post.id}`, { params: { page } })
       .then((res) => {
         setReviews(res.data.reviews || []);
         setAverageRating(res.data.averageRating);
         setReviewCount(res.data.reviewCount || 0);
+        setReviewsTotalPages(res.data.pagination?.totalPages || 1);
       })
       .catch((err) => console.log(err));
-  }, [post.id]);
+  };
+
+  useEffect(() => {
+    fetchReviews(reviewsPage);
+    // fetchReviews is redefined every render (it closes over post.id, which
+    // never changes after mount) — including it here would refetch on every
+    // render instead of just when the page actually changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [post.id, reviewsPage]);
+
+  const handleReviewsPageChange = (page) => {
+    setReviewsPage(page);
+    document
+      .querySelector(".reviewsSection")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const handleSubmitReview = async (e) => {
     e.preventDefault();
@@ -111,10 +130,7 @@ function SinglePage() {
         rating: myRating,
         comment: myComment.trim() || undefined,
       });
-      const res = await apiRequest.get(`/reviews/${post.id}`);
-      setReviews(res.data.reviews || []);
-      setAverageRating(res.data.averageRating);
-      setReviewCount(res.data.reviewCount || 0);
+      fetchReviews(reviewsPage);
       setMyRating(0);
       setMyComment("");
       showToast("Review submitted!");
@@ -536,6 +552,12 @@ function SinglePage() {
                 </p>
               </div>
             )}
+
+            <Pagination
+              currentPage={reviewsPage}
+              totalPages={reviewsTotalPages}
+              onPageChange={handleReviewsPageChange}
+            />
           </div>
         </div>
       </div>
