@@ -11,12 +11,25 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!-- windowSoftInputMode="adjustResize": without this, the platform
+             default leaves the WebView's viewport unaware the on-screen
+             keyboard opened, so content past the fold (e.g. the "Submit
+             Review" button below a focused textarea) ends up hidden behind
+             the keyboard instead of the layout shrinking to make room for
+             it — several stylesheets already use dvh units expecting
+             exactly this kind of keyboard-aware resize (see layout.scss),
+             which only actually happens with this set. Matters more now
+             that edge-to-edge is enabled in MainActivity.java — that
+             changes how the system computes available space when the
+             keyboard appears, and edge-to-edge without an explicit
+             windowSoftInputMode is a known source of this exact bug. -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
             android:exported="true">
 
             <intent-filter>
