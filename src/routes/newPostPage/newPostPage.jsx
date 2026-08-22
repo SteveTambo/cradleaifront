@@ -36,6 +36,15 @@ function NewPostPage() {
   const [descError, setDescError] = useState(false);
   const [imagesError, setImagesError] = useState(false);
 
+  // Generated once per mount (lazy initializer, not regenerated on
+  // re-render) and reused across every submit attempt on this page load —
+  // the backend's addPost dedupes on this key (see post.controller.js), so
+  // if a request's response is lost to a flaky connection after the
+  // server already charged and created the post, retrying with the SAME
+  // key returns the existing post instead of charging a second time.
+  // Only relevant in create mode; updatePost doesn't charge anything.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
+
   // Only relevant in edit mode: the form below isn't rendered until this
   // is false, so every uncontrolled input's defaultValue is correct on its
   // first (and only) real mount instead of racing the fetch.
@@ -182,7 +191,11 @@ function NewPostPage() {
         showToast("Post updated successfully!");
         navigate("/" + id);
       } else {
-        const res = await apiRequest.post("/posts", { postData, postDetail });
+        const res = await apiRequest.post("/posts", {
+          postData,
+          postDetail,
+          idempotencyKey,
+        });
         // The server may have just spent this post's creation cost out of the
         // sender's reward balance. currentUser is only ever updated via
         // updateUser (see AuthContext) — without this, the profile page would
