@@ -1,5 +1,5 @@
 import "./login.scss";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import apiRequest from "../../lib/apiRequest";
 import { useContext } from "react";
@@ -16,6 +16,13 @@ function Login() {
   const showToast = useToastStore((state) => state.showToast);
 
   const navigate = useNavigate();
+  const location = useLocation();
+  // Set by RequireAuth's redirect (see layout.jsx) when the user was
+  // bounced here from a page they needed to be logged in for — e.g. a
+  // specific listing shared/ad link. Falls back to home for a direct
+  // visit to /login, which has no such state.
+  const from = location.state?.from;
+  const redirectTo = from ? `${from.pathname}${from.search || ""}` : "/";
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -34,7 +41,7 @@ function Login() {
 
       updateUser(res.data);
       showToast("Signed in successfully!");
-      navigate("/");
+      navigate(redirectTo);
     } catch (err) {
       const message = err.response?.data?.message || "Unable to sign in.";
       // FormAlert below already shows this right next to the fields it's
