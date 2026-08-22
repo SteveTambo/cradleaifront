@@ -6,6 +6,7 @@ import { useToastStore } from "../../lib/toastStore";
 import { getCurrencyAbbr } from "../../lib/currency";
 import RankBadge from "../rankBadge/RankBadge";
 import MostSoughtBadge from "../mostSoughtBadge/MostSoughtBadge";
+import StarRating from "../starRating/StarRating";
 
 const DEFAULT_IMAGE = "https://images.pexels.com/photos/1918291/pexels-photo-1918291.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2";
 
@@ -110,6 +111,7 @@ function Card({
           <img src="/pin.png" alt="" />
           <span>{item.suburb}</span>
         </p>
+        <StarRating value={item.averageRating} count={item.reviewCount} />
         <p className="price">
           <span aria-hidden="true" style={{ color: "#8b8f96", fontSize: "1rem" }}>💳</span> {item.price} {getCurrencyAbbr(item.city)}
         </p>
