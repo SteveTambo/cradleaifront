@@ -696,3 +696,108 @@
     opacity: 1;
   }
 }
+
+// Fully-scoped rather than nested inside .singlePage's existing rule block
+// above, to add this section without touching that block's brace nesting.
+.singlePage .features .wrapper .reviewsSection {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #eee;
+
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .reviewForm {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 12px 0 20px;
+    padding: 16px;
+    background-color: #fcf5f3;
+    border-radius: 12px;
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+      padding: 10px;
+      border: 1px solid #e5e5e5;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    button {
+      align-self: flex-start;
+      padding: 10px 20px;
+      background-color: white;
+      border: 1px solid #fece51;
+      border-radius: 12px;
+      font-weight: 550;
+      font-size: 12px;
+      cursor: pointer;
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+    }
+
+    .reviewHint {
+      margin: 0;
+      font-size: 11px;
+      color: #999;
+    }
+  }
+
+  .reviewList {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .reviewItem {
+    display: flex;
+    gap: 10px;
+
+    img {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .reviewItemBody {
+      flex: 1;
+      min-width: 0;
+
+      p {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: #444;
+      }
+    }
+
+    .reviewItemHeader {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .reviewItemUsername {
+      font-weight: 600;
+      font-size: 13px;
+    }
+  }
+
+  .noReviews {
+    font-size: 13px;
+    color: #999;
+  }
+}

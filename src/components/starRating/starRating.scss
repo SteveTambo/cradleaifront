@@ -1,0 +1,41 @@
+.starRating {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  .starRatingStars {
+    display: inline-flex;
+    gap: 2px;
+  }
+
+  .starRatingMeta {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  .star {
+    flex-shrink: 0;
+
+    &--filled {
+      color: #f59e0b;
+    }
+
+    &--empty {
+      color: #e2e8f0;
+    }
+
+    &--interactive {
+      cursor: pointer;
+      transition: transform 0.1s ease;
+
+      &:hover {
+        transform: scale(1.15);
+      }
+    }
+  }
+
+  &--interactive .starRatingStars {
+    gap: 4px;
+  }
+}

@@ -10,6 +10,7 @@ import { useToastStore } from "../../lib/toastStore";
 import VerifiedBadge from "../../components/verifiedBadge/VerifiedBadge";
 import RankBadge from "../../components/rankBadge/RankBadge";
 import MostSoughtBadge from "../../components/mostSoughtBadge/MostSoughtBadge";
+import StarRating from "../../components/starRating/StarRating";
 import { getCurrencyAbbr } from "../../lib/currency";
 import {
   UtilitiesIcon,
@@ -72,12 +73,61 @@ function SinglePage() {
   const [reportReason, setReportReason] = useState("");
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
 
+  const [reviews, setReviews] = useState([]);
+  const [averageRating, setAverageRating] = useState(post.averageRating);
+  const [reviewCount, setReviewCount] = useState(post.reviewCount || 0);
+  const [myRating, setMyRating] = useState(0);
+  const [myComment, setMyComment] = useState("");
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+
   useEffect(() => {
     if (!showMenu) return;
     const closeMenu = () => setShowMenu(false);
     document.addEventListener("click", closeMenu);
     return () => document.removeEventListener("click", closeMenu);
   }, [showMenu]);
+
+  useEffect(() => {
+    apiRequest
+      .get(`/reviews/${post.id}`)
+      .then((res) => {
+        setReviews(res.data.reviews || []);
+        setAverageRating(res.data.averageRating);
+        setReviewCount(res.data.reviewCount || 0);
+      })
+      .catch((err) => console.log(err));
+  }, [post.id]);
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!myRating) {
+      showToast("Pick a star rating first.", "error");
+      return;
+    }
+    setIsSubmittingReview(true);
+    try {
+      await apiRequest.post("/reviews", {
+        postId: post.id,
+        rating: myRating,
+        comment: myComment.trim() || undefined,
+      });
+      const res = await apiRequest.get(`/reviews/${post.id}`);
+      setReviews(res.data.reviews || []);
+      setAverageRating(res.data.averageRating);
+      setReviewCount(res.data.reviewCount || 0);
+      setMyRating(0);
+      setMyComment("");
+      showToast("Review submitted!");
+    } catch (err) {
+      console.log(err);
+      showToast(
+        err.response?.data?.message || "Unable to submit review. Please try again.",
+        "error",
+      );
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
 
   const handleReportClick = () => {
     setShowMenu(false);
@@ -262,6 +312,7 @@ function SinglePage() {
                   <img src="/pin.png" alt="" />
                   <span>{post.suburb}</span>
                 </div>
+                <StarRating value={averageRating} count={reviewCount} size={18} />
                 <div className="price">
                   <span aria-hidden="true" style={{ color: "#8b8f96", marginRight: "0.35rem" }}>💳</span>
                   {post.price} {getCurrencyAbbr(post.city)}
@@ -396,7 +447,7 @@ function SinglePage() {
           <div className="mapContainer">
             <Map items={[post]} />
           </div>
-          {post.userId !== currentUser.id && (
+          {(!currentUser || post.userId !== currentUser.id) && (
             <div className="buttons">
               <button onClick={handleChatClick} disabled={isSending}>
                 <img src="/chat.png" alt="" />
@@ -420,6 +471,61 @@ function SinglePage() {
               </button>
             </div>
           )}
+
+          <div className="reviewsSection">
+            <p className="title">
+              Reviews
+              {reviewCount > 0 && (
+                <StarRating value={averageRating} count={reviewCount} size={18} />
+              )}
+            </p>
+
+            {currentUser && post.userId !== currentUser.id && (
+              <form className="reviewForm" onSubmit={handleSubmitReview}>
+                <StarRating
+                  interactive
+                  value={myRating}
+                  size={26}
+                  onChange={setMyRating}
+                />
+                <textarea
+                  value={myComment}
+                  onChange={(e) => setMyComment(e.target.value.slice(0, 2000))}
+                  placeholder="Share how your experience with this host went (optional)"
+                  disabled={isSubmittingReview}
+                  maxLength={2000}
+                />
+                <button
+                  type="submit"
+                  disabled={isSubmittingReview || !myRating}
+                >
+                  {isSubmittingReview ? "Submitting..." : "Submit Review"}
+                </button>
+                <p className="reviewHint">
+                  You can review a listing after messaging its host.
+                </p>
+              </form>
+            )}
+
+            {reviews.length > 0 ? (
+              <ul className="reviewList">
+                {reviews.map((r) => (
+                  <li key={r.id} className="reviewItem">
+                    <img src={r.user?.avatar || "/noavatar.jpg"} alt="" />
+                    <div className="reviewItemBody">
+                      <div className="reviewItemHeader">
+                        <span className="reviewItemUsername">{r.user?.username}</span>
+                        <StarRating value={r.rating} size={14} />
+                      </div>
+                      {r.comment && <p>{r.comment}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="noReviews">No reviews yet for this listing.</p>
+            )}
+          </div>
         </div>
       </div>
 
