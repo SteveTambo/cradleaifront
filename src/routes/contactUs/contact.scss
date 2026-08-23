@@ -60,6 +60,10 @@
     flex: 3;
     min-width: 0;
     display: flex;
+    // Stacks <form> above .socialLinksSection -- without this, adding a
+    // second flex child here would sit it beside the form instead of
+    // below it, since row is flex's default direction.
+    flex-direction: column;
     // See homePage.scss for why "safe" is needed: without it, a form
     // taller than a short viewport gets vertically centered with its top
     // pushed unreachable above the scroll container.
@@ -73,6 +77,27 @@
     // No separate background -- transparent so both halves read as one
     // consistent card surface (.authShell's off-white) rather than
     // introducing another color zone.
+
+    .socialLinksSection {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 24px;
+      padding-top: 20px;
+      width: 100%;
+      max-width: 380px;
+      box-sizing: border-box;
+      border-top: 1px solid rgba(17, 24, 39, 0.08);
+    }
+
+    .socialLinksLabel {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #888;
+    }
 
     form {
       display: flex;

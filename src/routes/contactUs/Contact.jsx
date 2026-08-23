@@ -4,6 +4,7 @@ import { useState } from "react";
 import apiRequest from "../../lib/apiRequest";
 import { useToastStore } from "../../lib/toastStore";
 import FormAlert from "../../components/formAlert/FormAlert";
+import SocialLinks from "../../components/socialLinks/SocialLinks";
 
 function Contact() {
   const showToast = useToastStore((state) => state.showToast);
@@ -80,6 +81,10 @@ function Contact() {
             Go back to Home
           </Link>
         </form>
+        <div className="socialLinksSection">
+          <span className="socialLinksLabel">Follow us</span>
+          <SocialLinks />
+        </div>
       </div>
       <div className="imgContainer">
         <img src="/bg2.png" alt="Background" />
