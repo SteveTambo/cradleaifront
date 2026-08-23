@@ -31,6 +31,13 @@
     align-items: center;
     align-items: safe center;
     justify-content: center;
+    // Faint tint so the white card below actually reads as a card resting
+    // on the page rather than blending into an equally-white background.
+    background: $color-surface-alt;
+
+    @include md {
+      width: 100%;
+    }
 
     form {
       display: flex;
@@ -38,13 +45,25 @@
       gap: 16px;
       width: 100%;
       max-width: 420px;
+      box-sizing: border-box;
+      // The card itself -- header through the submit button/link all sit
+      // inside this one bordered, shadowed surface instead of floating
+      // loose on the page, matching the profile card's border/shadow
+      // values for visual consistency across the app.
+      background: $color-surface;
+      border: 1px solid rgba(17, 24, 39, 0.06);
+      border-radius: 24px;
+      box-shadow: 0 12px 32px rgba(31, 20, 90, 0.08);
+      padding: 40px 36px;
 
       @include sm {
         gap: 12px;
-        padding: 0 24px;
+        padding: 28px 22px;
+        border-radius: 20px;
       }
 
       h1 {
+        margin: 0;
         padding: 0 0 24px;
         text-align: center;
 
