@@ -504,49 +504,65 @@ function ProfilePage() {
                 <CoinIcon />
                 Buy Tokens
               </button>
-            <span>
-              Username: <b>{currentUser.username}</b>
-            </span>
-            <span>
-              Role: <b>{currentUser.role}</b>
-            </span>
 
-            <div
-              className="tokenBalanceButton"
-              role="group"
-              aria-label={`Token balance: ${tokenBalance}`}
-            >
-              <span className="tokenBalanceLabelRow">
-                <span className="tokenBalanceLabel">Token Balance</span>
-                <InfoTooltip
-                  label="About buying tokens"
-                  variant="dot"
-                >
-                  <strong>Buying tokens</strong>
-                  <ul>
-                    <li>1 USDC = {rewardsPerUsdc} tokens</li>
-                    <li>Minimum purchase: {effectiveMinTokens} tokens</li>
-                    <li>Paid on-chain with USDC from a connected wallet</li>
-                  </ul>
-                </InfoTooltip>
-              </span>
-              <span className="tokenBalanceValue">{tokenBalance}</span>
-              <LinearProgress
-                variant="determinate"
-                value={tokenProgressPercent}
-                className="tokenBalanceProgress"
-                sx={{
-                  width: "100%",
-                  height: 8,
-                  borderRadius: 8,
-                  backgroundColor: "rgba(255,255,255,0.35)",
-                  "& .MuiLinearProgress-bar": {
+            <div className="tokenAndReferralRow">
+              <div
+                className="tokenBalanceButton"
+                role="group"
+                aria-label={`Token balance: ${tokenBalance}`}
+              >
+                <span className="tokenBalanceLabelRow">
+                  <span className="tokenBalanceLabel">Token Balance</span>
+                  <InfoTooltip
+                    label="About buying tokens"
+                    variant="dot"
+                  >
+                    <strong>Buying tokens</strong>
+                    <ul>
+                      <li>1 USDC = {rewardsPerUsdc} tokens</li>
+                      <li>Minimum purchase: {effectiveMinTokens} tokens</li>
+                      <li>Paid on-chain with USDC from a connected wallet</li>
+                    </ul>
+                  </InfoTooltip>
+                </span>
+                <span className="tokenBalanceValue">{tokenBalance}</span>
+                <LinearProgress
+                  variant="determinate"
+                  value={tokenProgressPercent}
+                  className="tokenBalanceProgress"
+                  sx={{
+                    width: "100%",
+                    height: 8,
                     borderRadius: 8,
-                    background:
-                      "linear-gradient(90deg, #ffffff 0%, #d8f3ff 100%)",
-                  },
-                }}
-              />
+                    backgroundColor: "rgba(255,255,255,0.35)",
+                    "& .MuiLinearProgress-bar": {
+                      borderRadius: 8,
+                      background:
+                        "linear-gradient(90deg, #ffffff 0%, #d8f3ff 100%)",
+                    },
+                  }}
+                />
+              </div>
+              {referral && (
+                <div className="referralCard">
+                  <div className="referralCardHeader">
+                    <span className="referralCardIcon">🎁</span>
+                    <h3>Invite a friend</h3>
+                  </div>
+                  <p>
+                    You both get {referral.rewardAmount} bonus points once
+                    they send their first message, listing, or review.
+                  </p>
+                  <div className="referralCodeRow">
+                    <span className="referralCode">
+                      {referral.referralCode}
+                    </span>
+                    <button type="button" onClick={handleCopyReferral}>
+                      {referralCopied ? "Copied!" : "Share"}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
             {(isMobile || isMobileWeb || isPWA) && (
               <div className="mobileTokenNotice">
@@ -568,24 +584,6 @@ function ProfilePage() {
               </div>
             )}
           </div>
-          {referral && (
-            <div className="referralCard">
-              <div className="referralCardHeader">
-                <span className="referralCardIcon">🎁</span>
-                <h3>Invite a friend</h3>
-              </div>
-              <p>
-                You both get {referral.rewardAmount} bonus points once they
-                send their first message, listing, or review.
-              </p>
-              <div className="referralCodeRow">
-                <span className="referralCode">{referral.referralCode}</span>
-                <button type="button" onClick={handleCopyReferral}>
-                  {referralCopied ? "Copied!" : "Share"}
-                </button>
-              </div>
-            </div>
-          )}
           <div className="title">
             <h1>My Listings</h1>
             <Link to="/add">
