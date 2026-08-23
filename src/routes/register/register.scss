@@ -36,6 +36,18 @@
     border-radius: 28px;
     box-shadow: 0 24px 60px rgba(31, 20, 90, 0.14);
     overflow: hidden;
+
+    // .imgContainer hides at this width (see below), so .authShell has
+    // only the form as a child -- height: 100% then forced the WHOLE
+    // card to match the full mobile viewport height regardless of how
+    // short the actual form is, splitting the leftover space as dead
+    // whitespace above and below it. height: auto lets the card hug its
+    // content instead; .register2's own align-items: center above still
+    // centers that content-sized card in the viewport.
+    @include sm {
+      height: auto;
+      max-height: none;
+    }
   }
 
   .formContainer {
