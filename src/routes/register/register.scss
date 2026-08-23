@@ -11,7 +11,18 @@
   // as a distinct surface.
   background: #ffffff;
 
+  // Without a real (non-auto) height here, align-items: center above has
+  // nothing to center within on mobile -- .content switches to height:
+  // auto at this breakpoint (see layout.scss), so .register2's own
+  // height: 100% collapses to exactly match its content's height,
+  // leaving zero space on either side. login.scss/forgotPassword.scss/
+  // resetPassword.scss already have this override; register/contact
+  // didn't, so their cards sit flush at the top of the page on mobile
+  // instead of centered like every other auth-adjacent page.
   @include sm {
+    height: calc(
+      100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
     padding: 0;
   }
 

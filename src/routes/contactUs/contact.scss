@@ -17,7 +17,14 @@
   // as a distinct surface.
   background: #ffffff;
 
+  // Same missing-mobile-height gap as register.scss had -- see its
+  // comment. Without this, .content's height:auto at this breakpoint
+  // (layout.scss) collapses .contactPage to exactly its content's
+  // height, leaving align-items: center nothing to center within.
   @include sm {
+    height: calc(
+      100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
     padding: 0;
   }
 

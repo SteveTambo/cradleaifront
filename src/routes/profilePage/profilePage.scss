@@ -58,9 +58,16 @@
       // (visible padding on one side only, none on the other) -- barely
       // noticeable against a flat white background before, but glaring
       // once .info became a bordered/shadowed card. Same fix singlePage's
-      // .wrapper already uses for the identical pattern.
-      @include md {
+      // .wrapper already uses for the identical pattern -- this previously
+      // only had the md/sm tiers and used 20px at md instead of 0px,
+      // missing the lg tier entirely (so 1025-1366px viewports still got
+      // the un-reduced 50px) and disagreeing with singlePage at md. Now
+      // matches singlePage's three tiers exactly.
+      @include lg {
         padding-right: 20px;
+      }
+      @include md {
+        padding-right: 0px;
       }
       @include sm {
         padding-right: 0;
