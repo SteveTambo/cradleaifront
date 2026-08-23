@@ -53,6 +53,19 @@
       flex-direction: column;
       gap: 50px;
 
+      // Pre-existing gap: padding-right had no responsive reduction, so on
+      // a narrow screen the whole column sat shifted left by that 50px
+      // (visible padding on one side only, none on the other) -- barely
+      // noticeable against a flat white background before, but glaring
+      // once .info became a bordered/shadowed card. Same fix singlePage's
+      // .wrapper already uses for the identical pattern.
+      @include md {
+        padding-right: 20px;
+      }
+      @include sm {
+        padding-right: 0;
+      }
+
       .title {
         display: flex;
         align-items: center;
@@ -135,15 +148,58 @@
       .info {
         position: relative;
         z-index: 2;
+        overflow: hidden;
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 20px;
         padding: 32px 28px;
         border-radius: 24px;
-        background: linear-gradient(180deg, #ffffff 0%, #fcfbff 100%);
+        // Two soft radial glows (brand gold top-left, brand purple bottom-
+        // right) over a near-white base, plus a diagonal sheen swept across
+        // via ::before -- same glossy-highlight language as
+        // .tokenBalanceButton below, just far more subtle since this is a
+        // whole card rather than a small pill.
+        background: radial-gradient(
+              circle at 12% 8%,
+              rgba(254, 206, 81, 0.16),
+              transparent 55%
+            ),
+            radial-gradient(
+              circle at 88% 92%,
+              rgba(108, 92, 231, 0.14),
+              transparent 55%
+            ),
+            linear-gradient(180deg, #ffffff 0%, #fcfbff 100%);
         border: 1px solid rgba(17, 24, 39, 0.06);
-        box-shadow: 0 12px 32px rgba(31, 20, 90, 0.08);
+        box-shadow: 0 12px 32px rgba(31, 20, 90, 0.1);
+
+        // Diagonal sheen streak, clipped to the card's rounded corners by
+        // overflow: hidden above. Sits behind the real content (z-index 0)
+        // -- everything else in this card gets z-index: 1 below so it
+        // isn't accidentally covered.
+        &::before {
+          content: "";
+          position: absolute;
+          top: -60%;
+          left: -25%;
+          width: 65%;
+          height: 220%;
+          background: linear-gradient(
+            115deg,
+            rgba(255, 255, 255, 0) 0%,
+            rgba(255, 255, 255, 0.5) 45%,
+            rgba(255, 255, 255, 0) 65%
+          );
+          transform: rotate(8deg);
+          pointer-events: none;
+          z-index: 0;
+        }
+
+        > * {
+          position: relative;
+          z-index: 1;
+        }
 
         .profileIdentity {
           display: flex;
