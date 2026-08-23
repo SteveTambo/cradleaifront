@@ -64,12 +64,21 @@
     // second flex child here would sit it beside the form instead of
     // below it, since row is flex's default direction.
     flex-direction: column;
-    // See homePage.scss for why "safe" is needed: without it, a form
-    // taller than a short viewport gets vertically centered with its top
-    // pushed unreachable above the scroll container.
+    // Column direction flips which axis is "main" vs "cross" compared to
+    // login.scss/register.scss's formContainer (row, single child): here
+    // justify-content is the VERTICAL axis and align-items is horizontal.
+    // The "safe" fallback -- without it, content taller than available
+    // height gets centered with its top pushed above the scrollable
+    // area's reachable range, clipped and unscrollable-to (see
+    // homePage.scss) -- has to go on justify-content now, not
+    // align-items, or it silently does nothing for the axis that
+    // actually overflows. This was on align-items when .formContainer
+    // was still row-direction (pre social-links section); adding a
+    // second child and switching to column moved the overflow risk to
+    // the other axis without updating which property "safe" was on.
     align-items: center;
-    align-items: safe center;
     justify-content: center;
+    justify-content: safe center;
     // If the form ever IS taller than the shell's capped height, this
     // scrolls internally within the card instead of showing a page-level
     // scrollbar spanning the whole screen.
@@ -82,9 +91,9 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
-      margin-top: 24px;
-      padding-top: 20px;
+      gap: 8px;
+      margin-top: 18px;
+      padding-top: 16px;
       width: 100%;
       max-width: 380px;
       box-sizing: border-box;
@@ -102,20 +111,26 @@
     form {
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      // Tighter than login/register's forms on purpose -- this page also
+      // carries .socialLinksSection below it now, so the same generous
+      // spacing they use pushed the combined content past what a normal
+      // ~720px-tall browser window leaves inside the shell (same
+      // reasoning/fix as register.scss's form needed for its own extra
+      // fields).
+      gap: 14px;
       width: 100%; /* Ensure form takes full width */
       max-width: 380px; /* Adjust as needed for max width */
       box-sizing: border-box;
-      padding: 48px 40px;
+      padding: 36px 40px;
 
       @include sm {
         gap: 12px;
-        padding: 40px 24px;
+        padding: 32px 24px;
       }
 
       h1 {
         margin: 0;
-        padding: 0 0 24px;
+        padding: 0 0 16px;
         text-align: center; /* Center the heading */
 
         @include sm {
@@ -154,7 +169,7 @@
 
       textarea {
         resize: none;
-        height: 150px; /* Adjust the height as needed */
+        height: 110px;
       }
 
       button {
