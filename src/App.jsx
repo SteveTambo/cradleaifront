@@ -6,6 +6,8 @@ import SinglePage from "./routes/singlePage/SinglePage.jsx";
 import ProfilePage from "./routes/profilePage/profilePage.jsx";
 import Login from "./routes/login/login";
 import Register from "./routes/register/register";
+import ForgotPassword from "./routes/forgotPassword/ForgotPassword.jsx";
+import ResetPassword from "./routes/resetPassword/ResetPassword.jsx";
 import ProfileUpdatePage from "./routes/profileUpdatePage/profileUpdatePage.jsx";
 import NewPostPage from "./routes/newPostPage/newPostPage";
 import Contact from "./routes/contactUs/Contact.jsx";
@@ -64,6 +66,14 @@ function App() {
         {
           path: "/register",
           element: <Register />,
+        },
+        {
+          path: "/forgot-password",
+          element: <ForgotPassword />,
+        },
+        {
+          path: "/reset-password",
+          element: <ResetPassword />,
         },
         {
           // Catch-all for any URL that matches nothing above — without

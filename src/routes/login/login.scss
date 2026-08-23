@@ -257,6 +257,16 @@
         width: max-content;
         align-self: center;
       }
+
+      // Right-aligned and pulled up against the password field above it
+      // (negative margin cancels the form's own gap) -- the conventional
+      // spot for this link, distinct from the centered "Don't have an
+      // account?" link below the submit button.
+      .forgotPasswordLink {
+        align-self: flex-end;
+        margin-top: -6px;
+        font-size: 13px;
+      }
     }
   }
 

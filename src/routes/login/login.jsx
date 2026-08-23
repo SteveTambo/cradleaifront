@@ -119,6 +119,10 @@ function Login() {
             </div>
           </div>
 
+          <Link to="/forgot-password" className="link forgotPasswordLink">
+            Forgot your password?
+          </Link>
+
           <FormAlert>{error}</FormAlert>
 
           <button disabled={isLoading} aria-busy={isLoading}>
