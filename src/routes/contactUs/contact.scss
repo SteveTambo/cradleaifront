@@ -92,12 +92,25 @@
       flex-direction: column;
       align-items: center;
       gap: 8px;
-      margin-top: 18px;
+      // form's own bottom padding was shrunk to near-zero below (see its
+      // comment) specifically so this margin-top is the real gap between
+      // "Go back to Home" and the divider line, instead of stacking on
+      // top of form's full padding and pushing the two much further
+      // apart than every other gap in this card.
+      margin-top: 10px;
       padding-top: 16px;
+      // Space before the card's own bottom edge -- previously zero, so
+      // the icons sat flush against the rounded corner with nothing
+      // beneath them.
+      padding-bottom: 28px;
       width: 100%;
       max-width: 380px;
       box-sizing: border-box;
       border-top: 1px solid rgba(17, 24, 39, 0.08);
+
+      @include sm {
+        padding-bottom: 24px;
+      }
     }
 
     .socialLinksLabel {
@@ -121,11 +134,16 @@
       width: 100%; /* Ensure form takes full width */
       max-width: 380px; /* Adjust as needed for max width */
       box-sizing: border-box;
-      padding: 36px 40px;
+      // Bottom padding is intentionally near-zero -- .socialLinksSection
+      // right after it supplies its own margin-top instead. With both
+      // padding this small a set here AND a full margin-top there, "Go
+      // back to Home" ended up much further from the divider line above
+      // "Follow us" than any other gap in the card.
+      padding: 36px 40px 4px;
 
       @include sm {
         gap: 12px;
-        padding: 32px 24px;
+        padding: 32px 24px 4px;
       }
 
       h1 {
