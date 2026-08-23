@@ -255,15 +255,23 @@
     position: relative;
     display: flex;
     align-items: center;
+    justify-content: center;
+    // Was `width: 35%; position: absolute; right: 0` -- an arbitrary
+    // fraction with no height limit, showing only a small uncontained
+    // corner of bg2.png's 800x1000 collage instead of the whole graphic.
+    // object-fit: contain scales it proportionally to fit both
+    // dimensions, same fix as login/contact use for the identical image.
+    overflow: hidden;
 
     @include md {
       display: none;
     }
 
     img {
-      width: 35%;
-      position: absolute;
-      right: 0;
+      width: 100%;
+      height: 100%;
+      max-width: 480px;
+      object-fit: contain;
     }
   }
 }
