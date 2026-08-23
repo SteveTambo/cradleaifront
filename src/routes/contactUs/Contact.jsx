@@ -47,7 +47,7 @@ function Contact() {
   };
 
   return (
-    <div className="register2">
+    <div className="contactPage">
       <div className="formContainer">
         <form onSubmit={handleSubmit}>
           <h1>Contact Us</h1>
