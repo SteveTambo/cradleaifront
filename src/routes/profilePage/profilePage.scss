@@ -151,57 +151,97 @@
         overflow: hidden;
         display: flex;
         flex-direction: column;
-        align-items: center;
-        gap: 20px;
-        padding: 32px 28px;
+        padding: 0 0 32px;
         border-radius: 24px;
-        // Two soft radial glows (brand gold top-left, brand purple bottom-
-        // right) over a near-white base, plus a diagonal sheen swept across
-        // via ::before -- same glossy-highlight language as
-        // .tokenBalanceButton below, just far more subtle since this is a
-        // whole card rather than a small pill.
-        background: radial-gradient(
-              circle at 12% 8%,
-              rgba(254, 206, 81, 0.16),
-              transparent 55%
-            ),
-            radial-gradient(
-              circle at 88% 92%,
-              rgba(108, 92, 231, 0.14),
-              transparent 55%
-            ),
-            linear-gradient(180deg, #ffffff 0%, #fcfbff 100%);
+        background: linear-gradient(180deg, #ffffff 0%, #fcfbff 100%);
         border: 1px solid rgba(17, 24, 39, 0.06);
         box-shadow: 0 12px 32px rgba(31, 20, 90, 0.1);
-
-        // Diagonal sheen streak, clipped to the card's rounded corners by
-        // overflow: hidden above. Sits behind the real content (z-index 0)
-        // -- everything else in this card gets z-index: 1 below so it
-        // isn't accidentally covered.
-        &::before {
-          content: "";
-          position: absolute;
-          top: -60%;
-          left: -25%;
-          width: 65%;
-          height: 220%;
-          background: linear-gradient(
-            115deg,
-            rgba(255, 255, 255, 0) 0%,
-            rgba(255, 255, 255, 0.5) 45%,
-            rgba(255, 255, 255, 0) 65%
-          );
-          transform: rotate(8deg);
-          pointer-events: none;
-          z-index: 0;
-        }
 
         > * {
           position: relative;
           z-index: 1;
         }
 
+        // Colored "cover" strip the avatar overlaps -- the classic profile-
+        // card pattern, and a much bigger color/graphics upgrade than
+        // tinting the flat card ever could be. Bleeds edge to edge since
+        // .info itself now carries no side padding (.profileBody below
+        // does instead); overflow: hidden on .info clips its square corners
+        // to the card's own 24px radius.
+        .profileBanner {
+          position: relative;
+          height: 118px;
+          background: linear-gradient(
+            120deg,
+            #fece51 0%,
+            #ff9d6c 45%,
+            #6c5ce7 100%
+          );
+          overflow: hidden;
+        }
+
+        .profileBannerDots {
+          position: absolute;
+          inset: 0;
+          background-image: radial-gradient(
+            rgba(255, 255, 255, 0.4) 1.5px,
+            transparent 1.5px
+          );
+          background-size: 20px 20px;
+          opacity: 0.55;
+        }
+
+        .profileBannerBlob {
+          position: absolute;
+          border-radius: 50%;
+          pointer-events: none;
+
+          &--one {
+            width: 140px;
+            height: 140px;
+            top: -60px;
+            right: -20px;
+            background: rgba(255, 255, 255, 0.16);
+          }
+
+          &--two {
+            width: 90px;
+            height: 90px;
+            bottom: -50px;
+            left: 12%;
+            background: rgba(255, 255, 255, 0.12);
+          }
+        }
+
+        .profileBody {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 20px;
+          width: 100%;
+          box-sizing: border-box;
+          padding: 0 28px;
+          // Same brand gold/purple radial-glow pairing the card used
+          // before the banner existed, repositioned to the lower corners
+          // now that the banner owns the top of the card.
+          background: radial-gradient(
+                circle at 92% 100%,
+                rgba(108, 92, 231, 0.1),
+                transparent 55%
+              ),
+              radial-gradient(
+                circle at 6% 100%,
+                rgba(254, 206, 81, 0.12),
+                transparent 50%
+              );
+        }
+
         .profileIdentity {
+          // Pulls the avatar up to straddle the banner/body seam exactly
+          // half-and-half: .profileBody starts right where .profileBanner
+          // ends (no gap between them), and -56px is precisely half of
+          // .profileAvatarWrap's 112px height.
+          margin-top: -56px;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -216,7 +256,7 @@
           border-radius: 50%;
           padding: 4px;
           background: linear-gradient(135deg, #fece51 0%, #6c5ce7 100%);
-          box-shadow: 0 8px 20px rgba(108, 92, 231, 0.25);
+          box-shadow: 0 10px 24px rgba(108, 92, 231, 0.35);
         }
 
         .profileAvatar {
@@ -225,7 +265,7 @@
           height: 100%;
           border-radius: 50%;
           object-fit: cover;
-          border: 3px solid #ffffff;
+          border: 4px solid #ffffff;
         }
 
         .profileVerifiedBadge {

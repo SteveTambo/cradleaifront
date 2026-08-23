@@ -491,6 +491,12 @@ function ProfilePage() {
             </div>
           </div>
           <div className="info">
+            <div className="profileBanner" aria-hidden="true">
+              <span className="profileBannerBlob profileBannerBlob--one" />
+              <span className="profileBannerBlob profileBannerBlob--two" />
+              <span className="profileBannerDots" />
+            </div>
+            <div className="profileBody">
             <div className="profileIdentity">
               <div className="profileAvatarWrap">
                 <img
@@ -596,6 +602,7 @@ function ProfilePage() {
                 </p>
               </div>
             )}
+            </div>
           </div>
           <div className="title">
             <h1>My Listings</h1>
