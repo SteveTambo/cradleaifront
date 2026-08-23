@@ -91,9 +91,14 @@
       box-sizing: border-box;
       padding: 48px 40px;
 
+      // Login only ever has two fields -- nowhere near tall enough to risk
+      // overflow (unlike register/contact's forms) -- so this can afford
+      // to be a little more generous than the bare-minimum spacing,
+      // rather than feeling cramped against how much empty page space
+      // surrounds the card on mobile.
       @include sm {
-        gap: 12px;
-        padding: 40px 24px;
+        gap: 16px;
+        padding: 44px 26px;
       }
 
       h1 {
@@ -258,13 +263,15 @@
         align-self: center;
       }
 
-      // Right-aligned and pulled up against the password field above it
-      // (negative margin cancels the form's own gap) -- the conventional
-      // spot for this link, distinct from the centered "Don't have an
-      // account?" link below the submit button.
+      // Right-aligned -- the conventional spot for this link, distinct
+      // from the centered "Don't have an account?" link below the submit
+      // button. No negative margin (this used to pull it up against the
+      // password field, cancelling most of the form's own gap) -- that
+      // left it with barely any breathing room above while everything
+      // else in the form got the full gap, reading as visually squeezed
+      // against the field above it. Same gap as every other element now.
       .forgotPasswordLink {
         align-self: flex-end;
-        margin-top: -6px;
         font-size: 13px;
       }
     }
