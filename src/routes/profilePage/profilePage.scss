@@ -213,6 +213,14 @@
           }
         }
 
+        .tokenAndReferralRow {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: stretch;
+          gap: 16px;
+          width: 100%;
+        }
+
         .tokenBalanceButton {
           position: relative;
           display: flex;
@@ -220,7 +228,12 @@
           align-items: flex-start;
           justify-content: center;
           gap: 10px;
-          width: 100%;
+          // Was width:100%/max-width:320px when this stood alone; now it
+          // shares .tokenAndReferralRow with .referralCard, so it needs to
+          // size itself against its sibling instead of the row's full
+          // width — flex-basis 280 lets both wrap to their own line on
+          // narrow screens instead of squeezing side by side.
+          flex: 1 1 280px;
           max-width: 320px;
           padding: 16px 22px;
           border: 1px solid rgba(255, 255, 255, 0.5);
@@ -302,6 +315,84 @@
           }
         }
 
+        .referralCard {
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          flex: 1 1 280px;
+          max-width: 320px;
+          padding: 16px 20px;
+          border-radius: 18px;
+          background: $gradient-warning;
+          color: #78350f;
+          box-shadow: 0 8px 18px rgba(217, 119, 6, 0.2),
+            inset 0 1px 1px rgba(255, 255, 255, 0.5);
+
+          .referralCardHeader {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            .referralCardIcon {
+              font-size: 18px;
+              line-height: 1;
+            }
+
+            h3 {
+              margin: 0;
+              font-size: 15px;
+              font-weight: 700;
+            }
+          }
+
+          p {
+            margin: 0;
+            font-size: 12px;
+            line-height: 1.4;
+            color: #78350f;
+          }
+
+          .referralCodeRow {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 4px;
+
+            .referralCode {
+              flex: 1;
+              padding: 8px 12px;
+              border-radius: 10px;
+              background: rgba(255, 255, 255, 0.55);
+              font-weight: 700;
+              font-size: 14px;
+              letter-spacing: 1px;
+              text-align: center;
+            }
+
+            button {
+              // .info's generic `button { width: 100px }` rule above
+              // otherwise wins (it doesn't set width, so nothing here
+              // beats it by specificity alone) and squashes "Copied!" --
+              // same override buyHbxButton needs for the same reason.
+              width: auto;
+              padding: 8px 16px;
+              border: none;
+              border-radius: 10px;
+              background: #78350f;
+              color: white;
+              font-weight: 600;
+              font-size: 13px;
+              cursor: pointer;
+              transition: opacity 0.15s ease;
+
+              &:hover {
+                opacity: 0.9;
+              }
+            }
+          }
+        }
+
         .mobileTokenNotice {
           position: relative;
           display: flex;
@@ -342,6 +433,7 @@
 
         @include md {
           .tokenBalanceButton,
+          .referralCard,
           .mobileTokenNotice {
             max-width: 100%;
           }
@@ -352,87 +444,6 @@
           height: 80px;
           border-radius: 50%;
           object-fit: cover;
-        }
-      }
-
-      // Sibling of .info above, not nested inside it -- ProfilePage.jsx
-      // renders this card after .info's closing tag (between the account
-      // details block and "My Listings"), so its rule has to live at .info's
-      // level too, not inside it, or the selector never matches the DOM.
-      .referralCard {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        width: 100%;
-        max-width: 320px;
-        padding: 16px 20px;
-        border-radius: 18px;
-        background: $gradient-warning;
-        color: #78350f;
-        box-shadow: 0 8px 18px rgba(217, 119, 6, 0.2),
-          inset 0 1px 1px rgba(255, 255, 255, 0.5);
-
-        .referralCardHeader {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-
-          .referralCardIcon {
-            font-size: 18px;
-            line-height: 1;
-          }
-
-          h3 {
-            margin: 0;
-            font-size: 15px;
-            font-weight: 700;
-          }
-        }
-
-        p {
-          margin: 0;
-          font-size: 12px;
-          line-height: 1.4;
-          color: #78350f;
-        }
-
-        .referralCodeRow {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          margin-top: 4px;
-
-          .referralCode {
-            flex: 1;
-            padding: 8px 12px;
-            border-radius: 10px;
-            background: rgba(255, 255, 255, 0.55);
-            font-weight: 700;
-            font-size: 14px;
-            letter-spacing: 1px;
-            text-align: center;
-          }
-
-          button {
-            padding: 8px 16px;
-            border: none;
-            border-radius: 10px;
-            background: #78350f;
-            color: white;
-            font-weight: 600;
-            font-size: 13px;
-            cursor: pointer;
-            transition: opacity 0.15s ease;
-
-            &:hover {
-              opacity: 0.9;
-            }
-          }
-        }
-
-        @include md {
-          max-width: 100%;
         }
       }
     }
