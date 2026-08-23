@@ -127,17 +127,75 @@
         }
       }
 
+      // Wraps everything from the avatar through the token-balance/referral
+      // row as one cohesive "profile card" -- align-items: center so the
+      // identity block and Buy Tokens button sit centered, while the full-
+      // width children (.tokenAndReferralRow, .mobileTokenNotice) still
+      // stretch edge to edge since they set their own width: 100%.
       .info {
         position: relative;
         z-index: 2;
         display: flex;
         flex-direction: column;
+        align-items: center;
         gap: 20px;
+        padding: 32px 28px;
+        border-radius: 24px;
+        background: linear-gradient(180deg, #ffffff 0%, #fcfbff 100%);
+        border: 1px solid rgba(17, 24, 39, 0.06);
+        box-shadow: 0 12px 32px rgba(31, 20, 90, 0.08);
 
-        span {
+        .profileIdentity {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 12px;
+          text-align: center;
+        }
+
+        .profileAvatarWrap {
+          position: relative;
+          width: 112px;
+          height: 112px;
+          border-radius: 50%;
+          padding: 4px;
+          background: linear-gradient(135deg, #fece51 0%, #6c5ce7 100%);
+          box-shadow: 0 8px 20px rgba(108, 92, 231, 0.25);
+        }
+
+        .profileAvatar {
+          display: block;
+          width: 100%;
+          height: 100%;
+          border-radius: 50%;
+          object-fit: cover;
+          border: 3px solid #ffffff;
+        }
+
+        .profileVerifiedBadge {
+          position: absolute;
+          bottom: 0;
+          right: 0;
+          width: 28px;
+          height: 28px;
+          border-radius: 50%;
+          background: #ffffff;
           display: flex;
           align-items: center;
-          gap: 20px;
+          justify-content: center;
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+
+          .profileVerifiedBadgeIcon {
+            width: 18px;
+            height: 18px;
+          }
+        }
+
+        .profileUsername {
+          margin: 0;
+          font-size: 20px;
+          font-weight: 700;
+          color: #1a1a1a;
         }
 
         button {
@@ -439,12 +497,6 @@
           }
         }
 
-        img {
-          width: 80px;
-          height: 80px;
-          border-radius: 50%;
-          object-fit: cover;
-        }
       }
     }
   }

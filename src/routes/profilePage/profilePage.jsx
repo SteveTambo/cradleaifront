@@ -12,6 +12,7 @@ import InfoTooltip from "../../components/infoTooltip/InfoTooltip";
 import { getStoredWalletId, WALLET_PROVIDERS } from "../../walletProviders";
 import ErrorState from "../../components/errorState/ErrorState";
 import { buyHbxTokens, HBX_PURCHASE_STATUS } from "../../lib/hbxPurchase";
+import VerifiedBadge from "../../components/verifiedBadge/VerifiedBadge";
 
 // Cap used purely to render the token balance as a progress bar. It does not
 // represent an account limit — values above it simply render as a full bar.
@@ -490,9 +491,21 @@ function ProfilePage() {
             </div>
           </div>
           <div className="info">
-            <span>
-              <img src={currentUser.avatar || "noavatar.jpg"} alt="" />
-            </span>
+            <div className="profileIdentity">
+              <div className="profileAvatarWrap">
+                <img
+                  className="profileAvatar"
+                  src={currentUser.avatar || "noavatar.jpg"}
+                  alt=""
+                />
+                {currentUser.isVerified && (
+                  <span className="profileVerifiedBadge">
+                    <VerifiedBadge className="profileVerifiedBadgeIcon" />
+                  </span>
+                )}
+              </div>
+              <h2 className="profileUsername">{currentUser.username}</h2>
+            </div>
             <button
                 type="button"
                 className="buyHbxButton"
