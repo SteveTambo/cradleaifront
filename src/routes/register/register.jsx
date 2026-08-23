@@ -304,7 +304,7 @@ function Register() {
             {referralCode && (
               <div className="fieldStatus">
                 <small className="fieldHint success">
-                  ✓ You and your friend both get bonus points once you send
+                  ✓ You and your friend both get bonus tokens once you send
                   your first message, listing, or review.
                 </small>
               </div>

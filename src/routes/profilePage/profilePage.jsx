@@ -569,7 +569,7 @@ function ProfilePage() {
                     <h3>Invite a friend</h3>
                   </div>
                   <p>
-                    You both get {referral.rewardAmount} bonus points once
+                    You both get {referral.rewardAmount} bonus tokens once
                     they send their first message, listing, or review.
                   </p>
                   <div className="referralCodeRow">
