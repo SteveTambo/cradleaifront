@@ -61,20 +61,29 @@
     form {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      // Slightly tighter than login/contact's forms on purpose -- this
+      // page has more fields (username, email, password, referral code,
+      // consent checkbox) than either of them, so the same generous
+      // spacing they use pushed this form's height past what a normal
+      // ~720px-tall browser window leaves inside the shell, triggering
+      // .formContainer's internal-scroll fallback for a case that should
+      // just fit. Trimmed padding/gaps here instead of loosening that
+      // fallback, so it stays a genuine safety net rather than the normal
+      // path.
+      gap: 10px;
       width: 100%;
       max-width: 380px;
       box-sizing: border-box;
-      padding: 48px 40px;
+      padding: 36px 40px;
 
       @include sm {
         gap: 10px;
-        padding: 40px 24px;
+        padding: 32px 24px;
       }
 
       h1 {
         margin: 0;
-        padding: 0 0 24px;
+        padding: 0 0 16px;
         text-align: center;
 
         @include sm {
