@@ -3,11 +3,44 @@
 .register2 {
   height: 100%;
   display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 0;
+  box-sizing: border-box;
+  // Plain white page -- the card below is the only thing that should read
+  // as a distinct surface.
+  background: #ffffff;
+
+  @include sm {
+    padding: 0;
+  }
+
+  // One contained, bounded card instead of two panels stretched edge to
+  // edge across the full viewport height -- that full-bleed stretch was
+  // making the actual content (a fairly small form) feel lost in a huge
+  // expanse. max-height caps how tall this gets on a big monitor; height:
+  // 100% (of the centered flex parent above) lets it shrink gracefully on
+  // a shorter one instead of overflowing it. Background is a slightly
+  // different shade of white than the page behind it ($color-surface-alt,
+  // not pure #fff) -- that's what actually makes it read as a card instead
+  // of disappearing into an equally-white page; the border/shadow alone
+  // were too subtle to carry that on their own.
+  .authShell {
+    display: flex;
+    width: 100%;
+    max-width: 1080px;
+    height: 100%;
+    max-height: 720px;
+    background: $color-surface-alt;
+    border: 1px solid rgba(17, 24, 39, 0.06);
+    border-radius: 28px;
+    box-shadow: 0 24px 60px rgba(31, 20, 90, 0.14);
+    overflow: hidden;
+  }
 
   .formContainer {
     flex: 3;
     min-width: 0;
-    height: 100%;
     display: flex;
     // See homePage.scss for why "safe" is needed: without it, a form
     // taller than a short viewport gets vertically centered with its top
@@ -15,35 +48,28 @@
     align-items: center;
     align-items: safe center;
     justify-content: center;
-    // Faint tint so the white card below actually reads as a card resting
-    // on the page rather than blending into an equally-white background.
-    background: $color-surface-alt;
-
-    @include md {
-      width: 100%;
-    }
+    // If the form ever IS taller than the shell's capped height (a lot of
+    // fields on a short viewport), this scrolls internally within the
+    // card instead of either clipping the submit button (overflow:
+    // hidden on .authShell above only clips the image's corners, not
+    // this) or showing a page-level scrollbar spanning the whole screen.
+    overflow-y: auto;
+    // No separate background -- transparent so both halves read as one
+    // consistent card surface (.authShell's off-white) rather than
+    // introducing another color zone.
 
     form {
       display: flex;
       flex-direction: column;
       gap: 14px;
       width: 100%;
-      max-width: 420px;
+      max-width: 380px;
       box-sizing: border-box;
-      // The card itself -- header through the submit button/link all sit
-      // inside this one bordered, shadowed surface instead of floating
-      // loose on the page, matching the profile card's border/shadow
-      // values for visual consistency across the app.
-      background: $color-surface;
-      border: 1px solid rgba(17, 24, 39, 0.06);
-      border-radius: 24px;
-      box-shadow: 0 12px 32px rgba(31, 20, 90, 0.08);
-      padding: 40px 36px;
+      padding: 48px 40px;
 
       @include sm {
         gap: 10px;
-        padding: 28px 22px;
-        border-radius: 20px;
+        padding: 40px 24px;
       }
 
       h1 {
@@ -59,10 +85,11 @@
       }
 
       input {
-        padding: 22px;
-        border: 1px solid gray;
-        border-radius: 35px;
+        padding: 14px 18px;
+        border: 1px solid rgba(17, 24, 39, 0.14);
+        border-radius: 14px;
         font-size: 15px;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
         // iOS Safari auto-zooms the page on focus if a form field's
         // font-size is under 16px. The global 767px-and-below rule in
@@ -73,7 +100,15 @@
         @include sm {
           font-size: 16px;
           padding: 13px 16px;
-          border-radius: 22px;
+        }
+
+        // This page previously had no focus treatment at all on inputs --
+        // only login.scss did. Same blue used there, now with a soft glow
+        // ring to actually read as a focus state, not just a color swap.
+        &:focus {
+          outline: none;
+          border-color: rgb(80, 180, 220);
+          box-shadow: 0 0 0 3px rgba(80, 180, 220, 0.15);
         }
 
         // Neutralizes the browser's own autofill tint (Chrome's default
@@ -89,13 +124,14 @@
       }
 
       button {
-        padding: 20px;
-        border-radius: 15px;
+        padding: 16px;
+        border-radius: 14px;
         border: none;
         background-color: rgb(153, 227, 251);
         color: white;
         font-weight: bold;
         cursor: pointer;
+        transition: background-color 0.2s ease, scale 0.15s ease;
 
         @include sm {
           padding: 13px;
@@ -140,7 +176,7 @@
 
       .fieldStatus {
         min-height: 18px;
-        padding: 5px 22px 0;
+        padding: 5px 18px 0;
         line-height: 1.2;
 
         @include sm {
@@ -251,11 +287,12 @@
   .imgContainer {
     flex: 2;
     min-width: 0;
-    background-color: white;
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
+    // No separate background -- same reasoning as .formContainer above,
+    // this reads as the image half of one consistent off-white card.
     // Was `width: 35%; position: absolute; right: 0` -- an arbitrary
     // fraction with no height limit, showing only a small uncontained
     // corner of bg2.png's 800x1000 collage instead of the whole graphic.
@@ -270,7 +307,7 @@
     img {
       width: 100%;
       height: 100%;
-      max-width: 480px;
+      max-width: 420px;
       object-fit: contain;
     }
   }

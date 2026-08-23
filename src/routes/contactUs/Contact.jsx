@@ -48,6 +48,7 @@ function Contact() {
 
   return (
     <div className="contactPage">
+      <div className="authShell">
       <div className="formContainer">
         <form onSubmit={handleSubmit}>
           <h1>Contact Us</h1>
@@ -82,6 +83,7 @@ function Contact() {
       </div>
       <div className="imgContainer">
         <img src="/bg2.png" alt="Background" />
+      </div>
       </div>
     </div>
   );
