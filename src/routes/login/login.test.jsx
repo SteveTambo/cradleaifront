@@ -38,8 +38,8 @@ function renderLogin(updateUser = vi.fn()) {
   return { updateUser };
 }
 
-async function fillAndSubmit(user, { username = "breezy", password = "hunter2" } = {}) {
-  await user.type(screen.getByPlaceholderText("Username"), username);
+async function fillAndSubmit(user, { identifier = "breezy", password = "hunter2" } = {}) {
+  await user.type(screen.getByPlaceholderText("Username or email"), identifier);
   await user.type(screen.getByPlaceholderText("Password"), password);
   await user.click(screen.getByRole("button", { name: /login|signing in/i }));
 }
@@ -95,7 +95,7 @@ describe("Login", () => {
     await fillAndSubmit(user);
     await screen.findByRole("alert");
 
-    await user.type(screen.getByPlaceholderText("Username"), "x");
+    await user.type(screen.getByPlaceholderText("Username or email"), "x");
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -108,10 +108,30 @@ describe("Login", () => {
 
     await fillAndSubmit(user);
 
+    // Sent as "identifier", not "username" -- this one field now accepts
+    // either, matched against both columns server-side (see
+    // auth.controller.js's login).
+    expect(apiRequest.post).toHaveBeenCalledWith("/auth/login", {
+      identifier: "breezy",
+      password: "hunter2",
+    });
     await waitFor(() => expect(updateUser).toHaveBeenCalledWith(userData));
     expect(navigateMock).toHaveBeenCalledWith("/");
     expect(useToastStore.getState().message).toBe("Signed in successfully!");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  test("the same field accepts an email address, not just a username", async () => {
+    apiRequest.post.mockResolvedValueOnce({ data: { id: "u1" } });
+    const user = userEvent.setup();
+    renderLogin();
+
+    await fillAndSubmit(user, { identifier: "breezy@example.com" });
+
+    expect(apiRequest.post).toHaveBeenCalledWith("/auth/login", {
+      identifier: "breezy@example.com",
+      password: "hunter2",
+    });
   });
 
   test("the eye icon toggles the password field between masked and visible", async () => {

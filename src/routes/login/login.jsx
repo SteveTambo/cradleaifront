@@ -30,12 +30,12 @@ function Login() {
     setError("");
     const formData = new FormData(e.target);
 
-    const username = formData.get("username");
+    const identifier = formData.get("identifier");
     const password = formData.get("password");
 
     try {
       const res = await apiRequest.post("/auth/login", {
-        username,
+        identifier,
         password,
       });
 
@@ -62,12 +62,10 @@ function Login() {
 
           <div className="fieldGroup">
             <input
-              name="username"
+              name="identifier"
               required
-              minLength={3}
-              maxLength={20}
               type="text"
-              placeholder="Username"
+              placeholder="Username or email"
               autoComplete="username"
               autoFocus
               aria-invalid={!!error}
