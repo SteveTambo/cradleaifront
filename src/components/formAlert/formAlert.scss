@@ -35,6 +35,12 @@
     background-color: rgba(245, 158, 11, 0.1);
     border: 1px solid rgba(245, 158, 11, 0.22);
   }
+
+  &--success {
+    color: #15803d;
+    background-color: rgba(70, 180, 110, 0.12);
+    border: 1px solid rgba(70, 180, 110, 0.25);
+  }
 }
 
 @keyframes formAlert-in {
