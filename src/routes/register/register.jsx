@@ -254,7 +254,7 @@ function Register() {
                 placeholder="Password"
                 autoComplete="new-password"
                 required
-                minLength={6}
+                minLength={8}
               />
               <button
                 type="button"
@@ -288,7 +288,7 @@ function Register() {
               </button>
             </div>
             <div className="fieldStatus">
-              <small className="fieldHint">At least 6 characters.</small>
+              <small className="fieldHint">At least 8 characters.</small>
             </div>
           </div>
 

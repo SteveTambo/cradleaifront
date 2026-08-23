@@ -231,9 +231,15 @@ function ProfilePage() {
         await navigator.share({ title: "Join Cradle", text: shareText });
         return;
       }
-    } catch {
-      // User cancelled the native share sheet, or it's unsupported here —
-      // fall through to clipboard so the button still does something.
+    } catch (err) {
+      // AbortError specifically means the user saw the share sheet and
+      // dismissed it -- that's a deliberate "no thanks", not a failure,
+      // so respect it instead of silently copying to their clipboard
+      // anyway and telling them "Copied!" for something they just
+      // declined to share. Any OTHER error (share API present but
+      // genuinely failed) still falls through to the clipboard fallback
+      // below so the button does something rather than nothing.
+      if (err?.name === "AbortError") return;
     }
     try {
       await navigator.clipboard.writeText(shareText);
