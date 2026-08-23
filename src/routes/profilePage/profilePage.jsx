@@ -175,6 +175,8 @@ function ProfilePage() {
   );
   const [deletedPostIds, setDeletedPostIds] = useState([]);
   const [unsavedPostIds, setUnsavedPostIds] = useState([]);
+  const [referral, setReferral] = useState(null);
+  const [referralCopied, setReferralCopied] = useState(false);
 
   const handlePostDeleted = (postId) => {
     setDeletedPostIds((prev) => [...prev, postId]);
@@ -201,6 +203,45 @@ function ProfilePage() {
       cancelled = true;
     };
   }, []);
+
+  // Referral code is generated lazily server-side on first request (see
+  // getOrCreateReferralCode) rather than shipped with currentUser, so it's
+  // fetched here instead of read off the auth context.
+  useEffect(() => {
+    let cancelled = false;
+    apiRequest
+      .get("/users/referral")
+      .then((res) => {
+        if (!cancelled) setReferral(res.data);
+      })
+      .catch(() => {
+        // Nothing to show if this fails — the share card just stays hidden.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleCopyReferral = async () => {
+    if (!referral) return;
+    const shareText = `Join Cradle and get bonus reward points! Use my referral code ${referral.referralCode} when you sign up${referral.referralUrl ? `: ${referral.referralUrl}` : "."}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Join Cradle", text: shareText });
+        return;
+      }
+    } catch {
+      // User cancelled the native share sheet, or it's unsupported here —
+      // fall through to clipboard so the button still does something.
+    }
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setReferralCopied(true);
+      setTimeout(() => setReferralCopied(false), 2000);
+    } catch {
+      // Clipboard API unavailable — nothing more we can do silently.
+    }
+  };
 
   const handlePostUnsaved = (postId) => {
     setUnsavedPostIds((prev) => [...prev, postId]);
@@ -527,6 +568,24 @@ function ProfilePage() {
               </div>
             )}
           </div>
+          {referral && (
+            <div className="referralCard">
+              <div className="referralCardHeader">
+                <span className="referralCardIcon">🎁</span>
+                <h3>Invite a friend</h3>
+              </div>
+              <p>
+                You both get {referral.rewardAmount} bonus points once they
+                send their first message, listing, or review.
+              </p>
+              <div className="referralCodeRow">
+                <span className="referralCode">{referral.referralCode}</span>
+                <button type="button" onClick={handleCopyReferral}>
+                  {referralCopied ? "Copied!" : "Share"}
+                </button>
+              </div>
+            </div>
+          )}
           <div className="title">
             <h1>My Listings</h1>
             <Link to="/add">

@@ -1,5 +1,5 @@
 import "./register.scss";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import apiRequest from "../../lib/apiRequest";
 import { useToastStore } from "../../lib/toastStore";
@@ -34,6 +34,13 @@ function Register() {
 
   const navigate = useNavigate();
   const showToast = useToastStore((state) => state.showToast);
+  const [searchParams] = useSearchParams();
+  // Pre-filled when the link was opened via a referral share (?ref=CODE),
+  // but always left editable -- someone who was just told a code out loud
+  // by a friend needs somewhere to type it too.
+  const [referralCode, setReferralCode] = useState(
+    () => searchParams.get("ref")?.trim().toUpperCase() || "",
+  );
 
   // Clear any pending debounce timers if the user navigates away mid-check.
   useEffect(() => {
@@ -161,6 +168,7 @@ function Register() {
         username,
         email,
         password,
+        referralCode: referralCode.trim() || undefined,
       });
 
       showToast("Account created! Please sign in.");
@@ -281,6 +289,25 @@ function Register() {
             <div className="fieldStatus">
               <small className="fieldHint">At least 6 characters.</small>
             </div>
+          </div>
+
+          <div className="fieldGroup">
+            <input
+              name="referralCode"
+              type="text"
+              placeholder="Referral code (optional)"
+              value={referralCode}
+              onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+              maxLength={20}
+            />
+            {referralCode && (
+              <div className="fieldStatus">
+                <small className="fieldHint success">
+                  ✓ You and your friend both get bonus points once you send
+                  your first message, listing, or review.
+                </small>
+              </div>
+            )}
           </div>
 
           <label className="consentCheckbox">
