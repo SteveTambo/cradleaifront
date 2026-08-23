@@ -71,13 +71,19 @@
   }
 }
 
+// Opacity-only on purpose -- a translateY here used to slide the page in,
+// but .content's overflow-y: auto computes its scrollable-overflow region
+// from the POST-transform paint bounds (per the CSS Transforms spec), so
+// for any page whose content is exactly viewport-height (the auth pages'
+// split-screen layout, for one), the translated starting position briefly
+// pushed content past the bottom edge and flashed a scrollbar into view
+// for the animation's duration -- visible even after content had nothing
+// left to actually scroll.
 @keyframes page-enter {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }

@@ -55,6 +55,7 @@ function Login() {
 
   return (
     <div className={`login ${isLoading ? "isSubmitting" : ""}`}>
+      <div className="authShell">
       <div className="formContainer">
         <form onSubmit={handleSubmit} noValidate>
           <h1>Welcome back.</h1>
@@ -131,6 +132,7 @@ function Login() {
       </div>
       <div className="imgContainer">
         <img src="/bg2.png" alt="" />
+      </div>
       </div>
     </div>
   );

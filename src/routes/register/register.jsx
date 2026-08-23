@@ -188,6 +188,7 @@ function Register() {
 
   return (
     <div className="register2">
+      <div className="authShell">
       <div className="formContainer">
         <form onSubmit={handleSubmit} noValidate>
           <h1>Create an account.</h1>
@@ -343,6 +344,7 @@ function Register() {
       </div>
       <div className="imgContainer">
         <img src="/bg2.png" alt="" />
+      </div>
       </div>
     </div>
   );
