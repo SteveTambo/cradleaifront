@@ -16,11 +16,14 @@ function Card({
   onDeleted,
   showUnsaveButton = false,
   onUnsaved,
+  showAvailabilityToggle = false,
 }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isUnsaving, setIsUnsaving] = useState(false);
   const unsaveLockRef = useRef(false);
+  const [isAvailable, setIsAvailable] = useState(item.available !== false);
+  const [isTogglingAvailability, setIsTogglingAvailability] = useState(false);
   const showToast = useToastStore((state) => state.showToast);
   const displayImage = (item.images && item.images.length > 0 && item.images[0]) ? item.images[0] : DEFAULT_IMAGE;
 
@@ -57,6 +60,34 @@ function Card({
         "error",
       );
       setIsDeleting(false);
+    }
+  };
+
+  const handleToggleAvailability = async (e) => {
+    // This card's image/title are wrapped in <Link>s to the post's own
+    // page, so stop the click from bubbling into a navigation.
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (isTogglingAvailability) return;
+    const nextValue = !isAvailable;
+    setIsTogglingAvailability(true);
+    try {
+      await apiRequest.put(`/posts/availability/${item.id}`, {
+        available: nextValue,
+      });
+      setIsAvailable(nextValue);
+      showToast(
+        nextValue ? "Listing marked as available." : "Listing marked as unavailable.",
+      );
+    } catch (err) {
+      console.log(err);
+      showToast(
+        err.response?.data?.message || "Unable to update availability. Please try again.",
+        "error",
+      );
+    } finally {
+      setIsTogglingAvailability(false);
     }
   };
 
@@ -126,38 +157,61 @@ function Card({
               <span>{item.bathroom} bathroom</span>
             </div>
           </div>
-          {showDeleteButton && (
+          {(showDeleteButton || showAvailabilityToggle || showUnsaveButton) && (
             <div className="postActions">
-              <Link
-                to={`/edit/${item.id}`}
-                className="editButton"
-                onClick={(e) => e.stopPropagation()}
-                aria-label={`Edit ${item.title}`}
-              >
-                Edit
-              </Link>
-              <button
-                type="button"
-                className="deleteButton"
-                onClick={openDeleteConfirm}
-                disabled={isDeleting}
-                aria-label={`Delete ${item.title}`}
-              >
-                {isDeleting ? "Deleting..." : "Delete"}
-              </button>
-            </div>
-          )}
-          {showUnsaveButton && (
-            <div className="postActions">
-              <button
-                type="button"
-                className="unsaveButton"
-                onClick={handleUnsave}
-                disabled={isUnsaving}
-                aria-label={`Unsave ${item.title}`}
-              >
-                {isUnsaving ? "Removing..." : "Unsave"}
-              </button>
+              {showDeleteButton && (
+                <>
+                  <Link
+                    to={`/edit/${item.id}`}
+                    className="editButton"
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label={`Edit ${item.title}`}
+                  >
+                    Edit
+                  </Link>
+                  <button
+                    type="button"
+                    className="deleteButton"
+                    onClick={openDeleteConfirm}
+                    disabled={isDeleting}
+                    aria-label={`Delete ${item.title}`}
+                  >
+                    {isDeleting ? "Deleting..." : "Delete"}
+                  </button>
+                </>
+              )}
+              {showAvailabilityToggle && (
+                <button
+                  type="button"
+                  className={`availabilityToggleButton${isAvailable ? " isAvailable" : " isUnavailable"}`}
+                  onClick={handleToggleAvailability}
+                  disabled={isTogglingAvailability}
+                  aria-pressed={isAvailable}
+                  aria-label={
+                    isAvailable
+                      ? `Mark ${item.title} as unavailable`
+                      : `Mark ${item.title} as available`
+                  }
+                >
+                  <span className="availabilityToggleDot" aria-hidden="true" />
+                  {isTogglingAvailability
+                    ? "Updating..."
+                    : isAvailable
+                      ? "Available"
+                      : "Unavailable"}
+                </button>
+              )}
+              {showUnsaveButton && (
+                <button
+                  type="button"
+                  className="unsaveButton"
+                  onClick={handleUnsave}
+                  disabled={isUnsaving}
+                  aria-label={`Unsave ${item.title}`}
+                >
+                  {isUnsaving ? "Removing..." : "Unsave"}
+                </button>
+              )}
             </div>
           )}
           {/* <div className="icons">

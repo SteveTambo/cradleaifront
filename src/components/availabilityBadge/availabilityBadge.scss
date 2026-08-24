@@ -1,0 +1,40 @@
+.availabilityBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+  margin-left: 6px;
+
+  .availabilityDot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  &--available {
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+    box-shadow: 0 1px 3px rgba(21, 128, 61, 0.12);
+
+    .availabilityDot {
+      background: #22c55e;
+    }
+  }
+
+  &--unavailable {
+    background: linear-gradient(135deg, #fafafa 0%, #f1f1f1 100%);
+    color: #6b7280;
+    border: 1px solid #e5e7eb;
+
+    .availabilityDot {
+      background: #9ca3af;
+    }
+  }
+}

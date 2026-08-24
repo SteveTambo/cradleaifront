@@ -10,6 +10,7 @@ function List({
   onDeleted,
   showUnsaveButton = false,
   onUnsaved,
+  showAvailabilityToggle = false,
   // Controlled/server-pagination mode: pass `page` + `totalPages` +
   // `onPageChange` when `posts` is already just the current page's worth
   // of items (e.g. fetched from a paginated API). When `page` is provided,
@@ -71,6 +72,7 @@ function List({
             onDeleted={onDeleted}
             showUnsaveButton={showUnsaveButton}
             onUnsaved={onUnsaved}
+            showAvailabilityToggle={showAvailabilityToggle}
           />
         ))}
       </div>

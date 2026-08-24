@@ -10,6 +10,7 @@ import { useToastStore } from "../../lib/toastStore";
 import VerifiedBadge from "../../components/verifiedBadge/VerifiedBadge";
 import RankBadge from "../../components/rankBadge/RankBadge";
 import MostSoughtBadge from "../../components/mostSoughtBadge/MostSoughtBadge";
+import AvailabilityBadge from "../../components/availabilityBadge/AvailabilityBadge";
 import StarRating from "../../components/starRating/StarRating";
 import Pagination from "../../components/pagination/Pagination";
 import { getCurrencyAbbr } from "../../lib/currency";
@@ -323,6 +324,7 @@ function SinglePage() {
                   {post.isMostSought && (
                     <MostSoughtBadge city={post.city} />
                   )}
+                  <AvailabilityBadge available={post.available !== false} />
                 </h1>
                 <div className="address">
                   <img src="/pin.png" alt="" />

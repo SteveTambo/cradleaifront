@@ -634,6 +634,7 @@ function ProfilePage() {
                   perPage={2}
                   showDeleteButton
                   onDeleted={handlePostDeleted}
+                  showAvailabilityToggle
                 />
               )}
             </Await>
