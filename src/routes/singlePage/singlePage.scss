@@ -122,7 +122,13 @@
               display: none;
 
               @include sm {
+                // .post is a flex column with the default align-items:
+                // stretch, so without this the badge (a direct flex child)
+                // stretches to the full row width instead of staying a
+                // compact pill — same reason .price above needs its own
+                // width: max-content.
                 display: inline-flex;
+                width: max-content;
                 margin-left: 0;
               }
             }
