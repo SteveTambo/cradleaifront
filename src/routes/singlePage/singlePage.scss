@@ -81,6 +81,18 @@
                 width: 16px;
                 height: 16px;
               }
+
+              // The title row already carries the verified check, rank
+              // badge, and most-sought badge with no wrap — a 5th inline
+              // item (availability) pushed the row past the viewport width
+              // on mobile instead of wrapping. Moved below .price there
+              // instead (see .availabilityBadgeBelowPrice) rather than
+              // trying to fit five badges in one unwrapped row.
+              @include sm {
+                .availabilityBadgeInline {
+                  display: none;
+                }
+              }
             }
             .address {
               display: flex;
@@ -101,6 +113,18 @@
               width: max-content;
               font-size: 20px;
               font-weight: 300;
+            }
+            // Desktop keeps the availability badge inline in the title
+            // (.availabilityBadgeInline) — this one only renders on mobile,
+            // see the @include sm rule below and the h1 rule above that
+            // hides the inline copy there.
+            .availabilityBadgeBelowPrice {
+              display: none;
+
+              @include sm {
+                display: inline-flex;
+                margin-left: 0;
+              }
             }
             .verifyToggleButton {
               align-self: flex-start;

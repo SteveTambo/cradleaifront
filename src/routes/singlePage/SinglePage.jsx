@@ -324,7 +324,10 @@ function SinglePage() {
                   {post.isMostSought && (
                     <MostSoughtBadge city={post.city} />
                   )}
-                  <AvailabilityBadge available={post.available !== false} />
+                  <AvailabilityBadge
+                    available={post.available !== false}
+                    className="availabilityBadgeInline"
+                  />
                 </h1>
                 <div className="address">
                   <img src="/pin.png" alt="" />
@@ -335,6 +338,10 @@ function SinglePage() {
                   <span aria-hidden="true" style={{ color: "#8b8f96", marginRight: "0.35rem" }}>💳</span>
                   {post.price} {getCurrencyAbbr(post.city)}
                 </div>
+                <AvailabilityBadge
+                  available={post.available !== false}
+                  className="availabilityBadgeBelowPrice"
+                />
                 {currentUser?.role === "ADMIN" && (
                   <button
                     type="button"
