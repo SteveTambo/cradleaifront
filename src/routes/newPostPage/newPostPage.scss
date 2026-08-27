@@ -18,7 +18,9 @@
   .formContainer {
     flex: 3;
     min-width: 0;
+    position: relative;
     overflow-y: auto;
+    overflow-x: hidden;
     background-color: #ffffff;
     border-radius: 24px;
     border: 1px solid rgba(0, 0, 0, 0.06);
@@ -42,37 +44,177 @@
       border-radius: 5px; /* Rounded corners of the scrollbar thumb */
     }
 
-    h1 {
-      font-size: 28px;
-      margin: 0 0 32px;
+    // Soft decorative glow in the top-right corner. Purely cosmetic — kept
+    // as a pseudo-element so it never affects layout or intercepts clicks.
+    &::before {
+      content: "";
+      position: absolute;
+      top: -90px;
+      right: -90px;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle,
+        rgba(108, 60, 233, 0.1),
+        transparent 70%
+      );
+      pointer-events: none;
+      animation: blobFloat 11s ease-in-out infinite;
+    }
+
+    .formHeader {
+      position: relative;
+      margin-bottom: 32px;
 
       @include sm {
-        font-size: 22px;
         margin-bottom: 20px;
+      }
+
+      &__badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px 6px 10px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #6c3ce9, #9b6bff);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+        box-shadow: 0 8px 20px rgba(108, 60, 233, 0.28);
+
+        svg {
+          width: 13px;
+          height: 13px;
+        }
+      }
+
+      h1 {
+        font-size: 28px;
+        margin: 0 0 8px;
+        font-weight: 800;
+        background: linear-gradient(135deg, #1a1a1a, #55505f);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+
+        @include sm {
+          font-size: 22px;
+        }
+      }
+
+      &__subtitle {
+        margin: 0;
+        font-size: 14px;
+        color: #8a8a94;
+        max-width: 46ch;
       }
     }
 
     .wrapper {
       margin: 0;
+      position: relative;
 
       form {
         display: flex;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 18px 30px;
+        flex-direction: column;
+        gap: 34px;
 
         @include sm {
-          gap: 14px;
+          gap: 22px;
+        }
+
+        .formSection {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          opacity: 0;
+          animation: sectionEnter 0.5s ease forwards;
+
+          &:nth-of-type(1) {
+            animation-delay: 0.02s;
+          }
+          &:nth-of-type(2) {
+            animation-delay: 0.08s;
+          }
+          &:nth-of-type(3) {
+            animation-delay: 0.14s;
+          }
+          &:nth-of-type(4) {
+            animation-delay: 0.2s;
+          }
+          &:nth-of-type(5) {
+            animation-delay: 0.26s;
+          }
+          &:nth-of-type(6) {
+            animation-delay: 0.32s;
+          }
+
+          &__header {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+          }
+
+          &__icon {
+            flex-shrink: 0;
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(
+              135deg,
+              rgba(108, 60, 233, 0.12),
+              rgba(108, 60, 233, 0.04)
+            );
+            color: #6c3ce9;
+
+            svg {
+              width: 18px;
+              height: 18px;
+            }
+          }
+
+          &__title {
+            display: block;
+            font-size: 15px;
+            font-weight: 700;
+            color: #1a1a1a;
+          }
+
+          &__caption {
+            display: block;
+            font-size: 12.5px;
+            color: #8a8a94;
+            margin-top: 2px;
+          }
+
+          &__grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px 24px;
+
+            @include sm {
+              gap: 14px;
+            }
+          }
         }
 
         .item {
-          width: 30%;
+          flex: 1 1 200px;
+          max-width: 320px;
           display: flex;
           flex-direction: column;
           gap: 6px;
 
           @include sm {
             width: 100%;
+            max-width: none;
           }
 
           label {
@@ -132,6 +274,7 @@
 
           &.description {
             width: 100%;
+            max-width: none;
             height: 320px;
 
             @include sm {
@@ -182,21 +325,57 @@
           padding: 16px;
           border-radius: 14px;
           border: none;
-          background-color: #6c3ce9;
+          background: linear-gradient(135deg, #6c3ce9, #8b5cf6);
           color: #fff;
           font-weight: bold;
           font-size: 15px;
           cursor: pointer;
+          position: relative;
+          overflow: hidden;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
           transition:
             opacity 0.2s ease,
             transform 0.15s ease;
+
+          svg {
+            width: 16px;
+            height: 16px;
+            transition: transform 0.2s ease;
+          }
+
+          // Diagonal light sweep on hover — purely decorative, sits above
+          // the gradient background and below the button's own content.
+          &::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+              120deg,
+              transparent,
+              rgba(255, 255, 255, 0.28),
+              transparent
+            );
+            transform: translateX(-120%);
+            transition: transform 0.6s ease;
+          }
 
           @include sm {
             width: 100%;
           }
 
           &:hover:not(:disabled) {
-            opacity: 0.92;
+            opacity: 0.96;
+
+            svg {
+              transform: translateX(3px);
+            }
+
+            &::before {
+              transform: translateX(120%);
+            }
           }
 
           &:active:not(:disabled) {
@@ -204,7 +383,7 @@
           }
 
           &:disabled {
-            background-color: #c9b8f5;
+            background: #c9b8f5;
             cursor: not-allowed;
             opacity: 1;
           }
@@ -223,7 +402,8 @@
   .sideContainer {
     flex: 2;
     min-width: 0;
-    background-color: #dcfdff;
+    position: relative;
+    background: linear-gradient(160deg, #dcfdff 0%, #eafcff 55%, #f5fbff 100%);
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -249,6 +429,56 @@
       max-height: 420px;
     }
 
+    // Two soft floating glows for visual interest. Absolutely positioned
+    // and z-index 0 so they sit behind every real (statically positioned)
+    // child without needing z-index on each one individually.
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    &::before {
+      width: 170px;
+      height: 170px;
+      top: -40px;
+      left: -40px;
+      background: radial-gradient(
+        circle,
+        rgba(108, 60, 233, 0.12),
+        transparent 70%
+      );
+      animation: blobFloat 12s ease-in-out infinite;
+    }
+
+    &::after {
+      width: 130px;
+      height: 130px;
+      bottom: -30px;
+      right: -30px;
+      background: radial-gradient(
+        circle,
+        rgba(255, 255, 255, 0.7),
+        transparent 70%
+      );
+      animation: blobFloat 9s ease-in-out infinite reverse;
+    }
+
+    // Note: deliberately NOT touching .cloudinaryCloseOverride here — it
+    // relies on position: fixed (see uploadWidget.scss) to stay pinned to
+    // the real viewport regardless of any ancestor's stacking context, and
+    // setting position: relative on it here would break that.
+    img,
+    .emptyPhotos,
+    .fieldError,
+    .cloudinary-button {
+      position: relative;
+      z-index: 1;
+    }
+
     img {
       width: 100%;
       max-width: 220px;
@@ -257,10 +487,71 @@
       border-radius: 14px;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
       flex-shrink: 0;
+      opacity: 0;
+      animation: photoPop 0.4s ease forwards;
+      transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease;
+
+      &:hover {
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+      }
+
+      @for $i from 1 through 10 {
+        &:nth-of-type(#{$i}) {
+          animation-delay: #{$i * 0.06}s;
+        }
+      }
 
       @include sm {
         max-width: 100%;
         height: 160px;
+      }
+    }
+
+    .emptyPhotos {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 4px;
+      padding: 40px 20px;
+      border-radius: 16px;
+      border: 1.5px dashed rgba(108, 60, 233, 0.3);
+      background: rgba(255, 255, 255, 0.55);
+
+      &__icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(108, 60, 233, 0.1);
+        color: #6c3ce9;
+        margin-bottom: 8px;
+        animation: emptyPhotosPulse 2.4s ease-in-out infinite;
+
+        svg {
+          width: 20px;
+          height: 20px;
+        }
+      }
+
+      p {
+        margin: 0;
+        font-weight: 700;
+        font-size: 14px;
+        color: #444;
+      }
+
+      span {
+        font-size: 12.5px;
+        color: #8a8a94;
+        max-width: 220px;
       }
     }
 
@@ -276,16 +567,19 @@
       padding: 10px 22px;
       border-radius: 999px;
       border: none;
-      background-color: #6c3ce9;
+      background: linear-gradient(135deg, #6c3ce9, #8b5cf6);
       color: #fff;
       font-weight: 600;
       font-size: 13px;
       font-family: inherit;
       cursor: pointer;
-      transition: opacity 0.2s ease;
+      transition:
+        opacity 0.2s ease,
+        transform 0.15s ease;
 
       &:hover {
         opacity: 0.9;
+        transform: translateY(-1px);
       }
     }
   }
@@ -299,6 +593,162 @@
   50% {
     transform: scale(0.98);
     opacity: 0.75;
+  }
+}
+
+@keyframes blobFloat {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(10px, -14px) scale(1.08);
+  }
+}
+
+@keyframes sectionEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes photoPop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes emptyPhotosPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .newPostPage {
+    .formContainer::before,
+    .sideContainer::before,
+    .sideContainer::after {
+      animation: none;
+    }
+
+    .formSection {
+      opacity: 1;
+      animation: none;
+    }
+
+    .sideContainer img {
+      opacity: 1;
+      animation: none;
+    }
+
+    .emptyPhotos__icon {
+      animation: none;
+    }
+
+    .sendButton::before {
+      transition: none;
+    }
+  }
+}
+
+// Full-screen "your submit is in flight" dialog, shown for the same
+// isSubmitting window as the .sendButton pulse above. Same overlay +
+// backdrop + centered white card treatment as OnboardingWalkthrough
+// (onboardingWalkthrough.scss) — blurred dark backdrop, 24px-radius card,
+// pop-in animation, #6c3ce9 brand purple — kept local to this page rather
+// than sharing those classes since the two dialogs have nothing else in
+// common (no steps/dots/swipe here).
+.postSubmitOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000; // Same stacking level as the onboarding tour.
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.postSubmitBackdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 15, 20, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.postSubmitDialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 20px;
+  background: #fff;
+  border-radius: 24px;
+  padding: 36px 28px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  animation: postSubmitPopIn 0.25s ease;
+
+  h2 {
+    font-size: 17px;
+    font-weight: 800;
+    margin: 18px 0 6px;
+    color: #1a1a1a;
+  }
+
+  p {
+    font-size: 13px;
+    color: #8a8a94;
+    margin: 0;
+  }
+}
+
+.postSubmitSpinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid rgba(108, 60, 233, 0.18);
+  border-top-color: #6c3ce9;
+  border-radius: 50%;
+  animation: post-submit-spin 0.7s linear infinite;
+}
+
+@keyframes post-submit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes postSubmitPopIn {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .postSubmitDialog {
+    animation: none;
   }
 }
 
