@@ -17,6 +17,62 @@ import { toTokenWording } from "../../lib/textHelpers";
 const isDescriptionEmpty = (html) =>
   !html || html.replace(/<(.|\n)*?>/g, "").trim().length === 0;
 
+// Small inline line-icons used to give each form section a visual anchor.
+// Kept as tiny local components (rather than an icon library dependency)
+// since this is the only place in the app that needs this specific set.
+const IconSparkle = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18" />
+  </svg>
+);
+const IconHome = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 11.5 12 4l9 7.5" />
+    <path d="M5.5 10v9a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-9" />
+    <path d="M9.5 20v-6h5v6" />
+  </svg>
+);
+const IconMapPin = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21Z" />
+    <circle cx="12" cy="9.5" r="2.3" />
+  </svg>
+);
+const IconAlignLeft = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 6h16M4 12h11M4 18h14" />
+  </svg>
+);
+const IconRuler = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 15.5 8.5 20 20 8.5 15.5 4Z" />
+    <path d="m8 12 2 2M11 9l2 2M14 6l2 2" />
+  </svg>
+);
+const IconShield = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 3.5 5 6v5.5c0 4.6 3 8 7 9 4-1 7-4.4 7-9V6Z" />
+    <path d="m9 12 2 2 4-4.5" />
+  </svg>
+);
+const IconCompass = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="9" />
+    <path d="m14.5 9.5-2 5-5 2 2-5Z" />
+  </svg>
+);
+const IconCamera = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
+    <circle cx="12" cy="13.5" r="3.3" />
+  </svg>
+);
+const IconArrowRight = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+
 function NewPostPage() {
   // When this page is reached via /edit/:id, `id` is set and we're editing
   // an existing post instead of creating a new one — same form, same
@@ -255,292 +311,417 @@ function NewPostPage() {
   return (
     <div className={`newPostPage ${isSubmitting ? "isSubmitting" : ""}`}>
       <div className="formContainer">
-        <h1>{isEditMode ? "Edit Post" : "Add New Post"}</h1>
+        <div className="formHeader">
+          <span className="formHeader__badge">
+            <IconSparkle />
+            {isEditMode ? "Edit listing" : "New listing"}
+          </span>
+          <h1>{isEditMode ? "Edit Post" : "Add New Post"}</h1>
+          <p className="formHeader__subtitle">
+            {isEditMode
+              ? "Update the details below — changes go live as soon as you save."
+              : "Share the details renters care about most. It takes about two minutes."}
+          </p>
+        </div>
         <div className="wrapper">
           <form onSubmit={handleSubmit}>
-            <div className="item">
-              <label htmlFor="title">
-                Title <span className="required">*</span>
-              </label>
-              <input
-                id="title"
-                name="title"
-                type="text"
-                placeholder="e.g. Bright 2-bed apartment in Kilimani"
-                defaultValue={initialData?.title}
-                required
-              />
-            </div>
-            <div className="item">
-              <label htmlFor="price">
-                Price <span className="required">*</span>
-              </label>
-              <input
-                id="price"
-                name="price"
-                type="number"
-                min={1}
-                placeholder="Monthly rent"
-                defaultValue={initialData?.price}
-                required
-              />
-            </div>
-            <div className="item">
-              <label htmlFor="location">
-                Location <span className="required">*</span>
-              </label>
-              <select
-                id="location"
-                name="city"
-                value={location}
-                onChange={handleLocationChange}
-                required
-              >
-                <option value="">Select location</option>
-                <option value="Nairobi">Nairobi</option>
-                <option value="Cape Town">Cape Town</option>
-                <option value="Lagos">Lagos</option>
-                <option value="San Francisco">San Francisco</option>
-                <option value="Dubai">Dubai</option>
-              </select>
-            </div>
-            <div className={`item description ${descError ? "invalid" : ""}`}>
-              <label htmlFor="desc">
-                Description <span className="required">*</span>
-              </label>
-              <ReactQuill
-                theme="snow"
-                onChange={(html) => {
-                  setValue(html);
-                  if (descError && !isDescriptionEmpty(html)) {
-                    setDescError(false);
-                  }
-                }}
-                value={value}
-              />
-              {descError && (
-                <span className="fieldError">Description is required.</span>
-              )}
-            </div>
-            <div className="item">
-              <label htmlFor="suburb">
-                Suburb <span className="required">*</span>
-              </label>
-              <select
-                id="suburb"
-                name="suburb"
-                value={suburb}
-                onChange={handleSuburbChange}
-                required
-                disabled={!location}
-              >
-                <option value="">
-                  {location ? "Select suburb" : "Select a location first"}
-                </option>
-                {suburbs.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="item">
-              <label htmlFor="bedroom">
-                Bedroom Number <span className="required">*</span>
-              </label>
-              <input
-                min={1}
-                id="bedroom"
-                name="bedroom"
-                type="number"
-                defaultValue={initialData?.bedroom}
-                required
-              />
-            </div>
-            <div className="item">
-              <label htmlFor="bathroom">
-                Bathroom Number <span className="required">*</span>
-              </label>
-              <input
-                min={1}
-                id="bathroom"
-                name="bathroom"
-                type="number"
-                defaultValue={initialData?.bathroom}
-                required
-              />
-            </div>
-            <input
-              id="latitude"
-              name="latitude"
-              type="hidden"
-              value={latitude}
-            />
-            <input
-              id="longitude"
-              name="longitude"
-              type="hidden"
-              value={longitude}
-            />
-            <div className="item">
-              <label htmlFor="type">
-                Type <span className="required">*</span>
-              </label>
-              <select
-                id="type"
-                name="type"
-                defaultValue={initialData?.type || ""}
-                required
-              >
-                <option value="" disabled>
-                  Select type
-                </option>
-                <option value="furnished">Furnished</option>
-                <option value="unfurnished">Unfurnished</option>
-              </select>
-            </div>
-            <div className="item">
-              <label htmlFor="property">
-                Property <span className="required">*</span>
-              </label>
-              <select
-                id="property"
-                name="property"
-                defaultValue={initialData?.property || ""}
-                required
-              >
-                <option value="" disabled>
-                  Select property type
-                </option>
-                <option value="apartment">Apartment</option>
-                <option value="house">House</option>
-                <option value="condo">Condo</option>
-                <option value="land">Land</option>
-              </select>
+            <div className="formSection">
+              <div className="formSection__header">
+                <span className="formSection__icon">
+                  <IconHome />
+                </span>
+                <span>
+                  <span className="formSection__title">The basics</span>
+                  <span className="formSection__caption">
+                    What renters see first
+                  </span>
+                </span>
+              </div>
+              <div className="formSection__grid">
+                <div className="item">
+                  <label htmlFor="title">
+                    Title <span className="required">*</span>
+                  </label>
+                  <input
+                    id="title"
+                    name="title"
+                    type="text"
+                    placeholder="e.g. Bright 2-bed apartment in Kilimani"
+                    defaultValue={initialData?.title}
+                    required
+                  />
+                </div>
+                <div className="item">
+                  <label htmlFor="price">
+                    Price <span className="required">*</span>
+                  </label>
+                  <input
+                    id="price"
+                    name="price"
+                    type="number"
+                    min={1}
+                    placeholder="Monthly rent"
+                    defaultValue={initialData?.price}
+                    required
+                  />
+                </div>
+                <div className="item">
+                  <label htmlFor="type">
+                    Type <span className="required">*</span>
+                  </label>
+                  <select
+                    id="type"
+                    name="type"
+                    defaultValue={initialData?.type || ""}
+                    required
+                  >
+                    <option value="" disabled>
+                      Select type
+                    </option>
+                    <option value="furnished">Furnished</option>
+                    <option value="unfurnished">Unfurnished</option>
+                  </select>
+                </div>
+                <div className="item">
+                  <label htmlFor="property">
+                    Property <span className="required">*</span>
+                  </label>
+                  <select
+                    id="property"
+                    name="property"
+                    defaultValue={initialData?.property || ""}
+                    required
+                  >
+                    <option value="" disabled>
+                      Select property type
+                    </option>
+                    <option value="apartment">Apartment</option>
+                    <option value="house">House</option>
+                    <option value="condo">Condo</option>
+                    <option value="land">Land</option>
+                  </select>
+                </div>
+              </div>
             </div>
 
-            <div className="item">
-              <label htmlFor="utilities">
-                Utilities Policy <span className="required">*</span>
-              </label>
-              <select
-                id="utilities"
-                name="utilities"
-                defaultValue={initialData?.postDetail?.utilities || ""}
-                required
-              >
-                <option value="" disabled>
-                  Select utilities policy
-                </option>
-                <option value="owner">Owner is responsible</option>
-                <option value="tenant">Tenant is responsible</option>
-                <option value="shared">Shared</option>
-              </select>
+            <div className="formSection">
+              <div className="formSection__header">
+                <span className="formSection__icon">
+                  <IconMapPin />
+                </span>
+                <span>
+                  <span className="formSection__title">Location</span>
+                  <span className="formSection__caption">
+                    Where is this listing
+                  </span>
+                </span>
+              </div>
+              <div className="formSection__grid">
+                <div className="item">
+                  <label htmlFor="location">
+                    Location <span className="required">*</span>
+                  </label>
+                  <select
+                    id="location"
+                    name="city"
+                    value={location}
+                    onChange={handleLocationChange}
+                    required
+                  >
+                    <option value="">Select location</option>
+                    <option value="Nairobi">Nairobi</option>
+                    <option value="Cape Town">Cape Town</option>
+                    <option value="Lagos">Lagos</option>
+                    <option value="San Francisco">San Francisco</option>
+                    <option value="Dubai">Dubai</option>
+                  </select>
+                </div>
+                <div className="item">
+                  <label htmlFor="suburb">
+                    Suburb <span className="required">*</span>
+                  </label>
+                  <select
+                    id="suburb"
+                    name="suburb"
+                    value={suburb}
+                    onChange={handleSuburbChange}
+                    required
+                    disabled={!location}
+                  >
+                    <option value="">
+                      {location ? "Select suburb" : "Select a location first"}
+                    </option>
+                    {suburbs.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <input
+                  id="latitude"
+                  name="latitude"
+                  type="hidden"
+                  value={latitude}
+                />
+                <input
+                  id="longitude"
+                  name="longitude"
+                  type="hidden"
+                  value={longitude}
+                />
+              </div>
             </div>
-            <div className="item">
-              <label htmlFor="pet">
-                Pet Policy <span className="required">*</span>
-              </label>
-              <select
-                id="pet"
-                name="pet"
-                defaultValue={initialData?.postDetail?.pet || ""}
-                required
-              >
-                <option value="" disabled>
-                  Select pet policy
-                </option>
-                <option value="allowed">Allowed</option>
-                <option value="not-allowed">Not Allowed</option>
-              </select>
+
+            <div className="formSection">
+              <div className="formSection__header">
+                <span className="formSection__icon">
+                  <IconAlignLeft />
+                </span>
+                <span>
+                  <span className="formSection__title">Description</span>
+                  <span className="formSection__caption">
+                    Sell the space
+                  </span>
+                </span>
+              </div>
+              <div className="formSection__grid">
+                <div
+                  className={`item description ${descError ? "invalid" : ""}`}
+                >
+                  <label htmlFor="desc">
+                    Description <span className="required">*</span>
+                  </label>
+                  <ReactQuill
+                    theme="snow"
+                    onChange={(html) => {
+                      setValue(html);
+                      if (descError && !isDescriptionEmpty(html)) {
+                        setDescError(false);
+                      }
+                    }}
+                    value={value}
+                  />
+                  {descError && (
+                    <span className="fieldError">
+                      Description is required.
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
-            <div className="item">
-              <label htmlFor="income">
-                Income Policy <span className="required">*</span>
-              </label>
-              <input
-                id="income"
-                name="income"
-                type="text"
-                placeholder="e.g. 2x monthly rent"
-                defaultValue={initialData?.postDetail?.income}
-                required
-              />
+
+            <div className="formSection">
+              <div className="formSection__header">
+                <span className="formSection__icon">
+                  <IconRuler />
+                </span>
+                <span>
+                  <span className="formSection__title">Specs & size</span>
+                  <span className="formSection__caption">
+                    Rooms and square footage
+                  </span>
+                </span>
+              </div>
+              <div className="formSection__grid">
+                <div className="item">
+                  <label htmlFor="bedroom">
+                    Bedroom Number <span className="required">*</span>
+                  </label>
+                  <input
+                    min={1}
+                    id="bedroom"
+                    name="bedroom"
+                    type="number"
+                    defaultValue={initialData?.bedroom}
+                    required
+                  />
+                </div>
+                <div className="item">
+                  <label htmlFor="bathroom">
+                    Bathroom Number <span className="required">*</span>
+                  </label>
+                  <input
+                    min={1}
+                    id="bathroom"
+                    name="bathroom"
+                    type="number"
+                    defaultValue={initialData?.bathroom}
+                    required
+                  />
+                </div>
+                <div className="item">
+                  <label htmlFor="size">
+                    Total Size (sqft) <span className="required">*</span>
+                  </label>
+                  <input
+                    min={1}
+                    id="size"
+                    name="size"
+                    type="number"
+                    defaultValue={initialData?.postDetail?.size}
+                    required
+                  />
+                </div>
+              </div>
             </div>
-            <div className="item">
-              <label htmlFor="size">
-                Total Size (sqft) <span className="required">*</span>
-              </label>
-              <input
-                min={1}
-                id="size"
-                name="size"
-                type="number"
-                defaultValue={initialData?.postDetail?.size}
-                required
-              />
+
+            <div className="formSection">
+              <div className="formSection__header">
+                <span className="formSection__icon">
+                  <IconShield />
+                </span>
+                <span>
+                  <span className="formSection__title">Policies</span>
+                  <span className="formSection__caption">
+                    Rules for renters
+                  </span>
+                </span>
+              </div>
+              <div className="formSection__grid">
+                <div className="item">
+                  <label htmlFor="utilities">
+                    Utilities Policy <span className="required">*</span>
+                  </label>
+                  <select
+                    id="utilities"
+                    name="utilities"
+                    defaultValue={initialData?.postDetail?.utilities || ""}
+                    required
+                  >
+                    <option value="" disabled>
+                      Select utilities policy
+                    </option>
+                    <option value="owner">Owner is responsible</option>
+                    <option value="tenant">Tenant is responsible</option>
+                    <option value="shared">Shared</option>
+                  </select>
+                </div>
+                <div className="item">
+                  <label htmlFor="pet">
+                    Pet Policy <span className="required">*</span>
+                  </label>
+                  <select
+                    id="pet"
+                    name="pet"
+                    defaultValue={initialData?.postDetail?.pet || ""}
+                    required
+                  >
+                    <option value="" disabled>
+                      Select pet policy
+                    </option>
+                    <option value="allowed">Allowed</option>
+                    <option value="not-allowed">Not Allowed</option>
+                  </select>
+                </div>
+                <div className="item">
+                  <label htmlFor="income">
+                    Income Policy <span className="required">*</span>
+                  </label>
+                  <input
+                    id="income"
+                    name="income"
+                    type="text"
+                    placeholder="e.g. 2x monthly rent"
+                    defaultValue={initialData?.postDetail?.income}
+                    required
+                  />
+                </div>
+              </div>
             </div>
-            <div className="item">
-              <label htmlFor="school">
-                Distance to School (km) <span className="required">*</span>
-              </label>
-              <input
-                min={0}
-                id="school"
-                name="school"
-                type="number"
-                defaultValue={initialData?.postDetail?.school}
-                required
-              />
+
+            <div className="formSection">
+              <div className="formSection__header">
+                <span className="formSection__icon">
+                  <IconCompass />
+                </span>
+                <span>
+                  <span className="formSection__title">Nearby</span>
+                  <span className="formSection__caption">
+                    Distance to essentials (km)
+                  </span>
+                </span>
+              </div>
+              <div className="formSection__grid">
+                <div className="item">
+                  <label htmlFor="school">
+                    Distance to School (km){" "}
+                    <span className="required">*</span>
+                  </label>
+                  <input
+                    min={0}
+                    id="school"
+                    name="school"
+                    type="number"
+                    defaultValue={initialData?.postDetail?.school}
+                    required
+                  />
+                </div>
+                <div className="item">
+                  <label htmlFor="bus">
+                    Distance to Bus Stop (km){" "}
+                    <span className="required">*</span>
+                  </label>
+                  <input
+                    min={0}
+                    id="bus"
+                    name="bus"
+                    type="number"
+                    defaultValue={initialData?.postDetail?.bus}
+                    required
+                  />
+                </div>
+                <div className="item">
+                  <label htmlFor="restaurant">
+                    Distance to Restaurant (km){" "}
+                    <span className="required">*</span>
+                  </label>
+                  <input
+                    min={0}
+                    id="restaurant"
+                    name="restaurant"
+                    type="number"
+                    defaultValue={initialData?.postDetail?.restaurant}
+                    required
+                  />
+                </div>
+              </div>
             </div>
-            <div className="item">
-              <label htmlFor="bus">
-                Distance to Bus Stop (km) <span className="required">*</span>
-              </label>
-              <input
-                min={0}
-                id="bus"
-                name="bus"
-                type="number"
-                defaultValue={initialData?.postDetail?.bus}
-                required
-              />
-            </div>
-            <div className="item">
-              <label htmlFor="restaurant">
-                Distance to Restaurant (km){" "}
-                <span className="required">*</span>
-              </label>
-              <input
-                min={0}
-                id="restaurant"
-                name="restaurant"
-                type="number"
-                defaultValue={initialData?.postDetail?.restaurant}
-                required
-              />
-            </div>
+
             <button
               className="sendButton"
               type="submit"
               disabled={isSubmitting}
             >
-              {isSubmitting
-                ? isEditMode
-                  ? "Saving..."
-                  : "Posting..."
-                : isEditMode
-                  ? "Save Changes"
-                  : "Add"}
+              <span>
+                {isSubmitting
+                  ? isEditMode
+                    ? "Saving..."
+                    : "Posting..."
+                  : isEditMode
+                    ? "Save Changes"
+                    : "Add"}
+              </span>
+              {!isSubmitting && <IconArrowRight />}
             </button>
             {error && <span className="error">{error}</span>}
           </form>
         </div>
       </div>
       <div className="sideContainer">
-        {images.map((image, index) => (
-          <img src={image} key={index} alt="" />
-        ))}
+        {images.length === 0 ? (
+          <div className="emptyPhotos">
+            <span className="emptyPhotos__icon">
+              <IconCamera />
+            </span>
+            <p>No photos yet</p>
+            <span>
+              Add a few clear shots to help renters picture the place.
+            </span>
+          </div>
+        ) : (
+          images.map((image, index) => <img src={image} key={index} alt="" />)
+        )}
         <UploadWidget
           uwConfig={{
             multiple: true,
@@ -563,6 +744,24 @@ function NewPostPage() {
           </span>
         )}
       </div>
+
+      {isSubmitting && (
+        <div className="postSubmitOverlay">
+          <div className="postSubmitBackdrop" aria-hidden="true" />
+          <div
+            className="postSubmitDialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="post-submit-title"
+          >
+            <span className="postSubmitSpinner" aria-hidden="true" />
+            <h2 id="post-submit-title">
+              {isEditMode ? "Saving changes…" : "Adding your listing…"}
+            </h2>
+            <p>Don&apos;t close this tab.</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
