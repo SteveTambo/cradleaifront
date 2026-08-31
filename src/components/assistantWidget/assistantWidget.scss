@@ -56,14 +56,22 @@
   }
 
   .assistantPanel {
-    position: absolute;
-    left: 0;
-    bottom: 68px;
+    // Anchored between the site's own <nav> (76px tall on desktop — see
+    // navbar.scss) and the launcher below, rather than sized from one
+    // edge with a max-height fallback. A fixed height could still grow
+    // tall enough on a short (not just narrow/mobile) browser window to
+    // reach up underneath the navbar and get clipped by it (navbar's
+    // z-index: 999 beats this widget's 900) — anchoring both edges is
+    // robust to any viewport height without needing to keep pixel math
+    // in sync with the navbar's own dimensions. position: fixed (not
+    // absolute relative to .assistantWidget above) so top/bottom read
+    // against the real viewport regardless of the launcher's own size.
+    position: fixed;
+    top: calc(76px + 20px + env(safe-area-inset-top));
+    bottom: calc(68px + max(20px, env(safe-area-inset-bottom)));
+    left: max(20px, env(safe-area-inset-left));
     width: 340px;
     max-width: calc(100vw - 40px);
-    height: 460px;
-    max-height: calc(100vh - 140px);
-    max-height: calc(100dvh - 140px);
     background: #fff;
     border-radius: 16px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 20px 48px rgba(0, 0, 0, 0.18);
@@ -393,24 +401,21 @@
   }
 
   // Matches navbar.scss's `sm` breakpoint (responsive.scss, 767px) --
-  // where the site's own <nav> grows to its 100px mobile height. Below
-  // that width, the panel switches from "float above the launcher at its
-  // own height" to "pinned between safe top/bottom anchors": the fixed
-  // height/max-height used above could grow tall enough on a short
-  // viewport to reach up underneath the navbar (z-index: 999, vs this
-  // widget's 900) and get visually clipped by it. Anchoring both edges
-  // instead of sizing from one is robust to any viewport height without
-  // needing to keep pixel math in sync with the navbar's own dimensions.
+  // where the site's own <nav> grows to its 100px mobile height, so the
+  // top anchor needs the taller offset. left/right (not the desktop
+  // rule's fixed width + max-width) so the panel actually stretches
+  // edge-to-edge with even padding — max-width alone, still in scope
+  // here, would otherwise cap the width below what `right` implies and
+  // leave lopsided padding (12px on the left, whatever's left over on
+  // the right).
   @media (max-width: 767px) {
     .assistantPanel {
-      position: fixed;
+      top: calc(100px + 12px + env(safe-area-inset-top));
+      bottom: calc(68px + 12px + env(safe-area-inset-bottom));
       left: 12px;
       right: 12px;
-      top: calc(112px + env(safe-area-inset-top));
-      bottom: calc(84px + env(safe-area-inset-bottom));
       width: auto;
-      height: auto;
-      max-height: none;
+      max-width: none;
     }
   }
 
