@@ -392,13 +392,31 @@
     }
   }
 
+  // Matches navbar.scss's `sm` breakpoint (responsive.scss, 767px) --
+  // where the site's own <nav> grows to its 100px mobile height. Below
+  // that width, the panel switches from "float above the launcher at its
+  // own height" to "pinned between safe top/bottom anchors": the fixed
+  // height/max-height used above could grow tall enough on a short
+  // viewport to reach up underneath the navbar (z-index: 999, vs this
+  // widget's 900) and get visually clipped by it. Anchoring both edges
+  // instead of sizing from one is robust to any viewport height without
+  // needing to keep pixel math in sync with the navbar's own dimensions.
+  @media (max-width: 767px) {
+    .assistantPanel {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      top: calc(112px + env(safe-area-inset-top));
+      bottom: calc(84px + env(safe-area-inset-bottom));
+      width: auto;
+      height: auto;
+      max-height: none;
+    }
+  }
+
   @media (max-width: 480px) {
     left: max(12px, env(safe-area-inset-left));
     bottom: max(12px, env(safe-area-inset-bottom));
-
-    .assistantPanel {
-      width: calc(100vw - 24px);
-    }
   }
 }
 
