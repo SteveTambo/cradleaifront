@@ -1,5 +1,4 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import "./chat.scss";
 import { AuthContext } from "../../context/AuthContext";
 import apiRequest from "../../lib/apiRequest";
@@ -11,6 +10,7 @@ import InfoTooltip from "../infoTooltip/InfoTooltip";
 import VerifiedBadge from "../verifiedBadge/VerifiedBadge";
 import BlockedBadge from "../blockedBadge/BlockedBadge";
 import Pagination from "../pagination/Pagination";
+import { renderMessageText } from "../../lib/renderChatMessage.jsx";
 
 // How many conversation threads are shown per page in the messages list —
 // keeps a long inbox from turning into one giant scroll of rows.
@@ -76,83 +76,6 @@ function CloseIcon() {
       <line x1="18" y1="6" x2="6" y2="18" />
     </svg>
   );
-}
-
-// Renders one "chunk" of text — either a plain sentence, or a single
-// listing entry (text + optional "View Property Details" button).
-function renderChunk(chunk, key) {
-  const trimmed = chunk.trim();
-  if (!trimmed) return null;
-
-  if (trimmed.includes("— View listing:")) {
-    const [listingText, rest] = trimmed.split("— View listing:");
-    const urlMatch = rest?.match(/(\/(?:c[a-z0-9]+|[a-z0-9-]+))/i);
-    const url = urlMatch ? urlMatch[1] : null;
-
-    return (
-      <div key={key} className="messageChunk">
-        <span>{listingText.trim()}</span>
-        {url && (
-          <div style={{ marginTop: "6px" }}>
-            <Link to={url} className="listingLinkBtn">
-              <span>🏠 View Property Details</span>
-              <span>➔</span>
-            </Link>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div key={key} className="messageChunk">
-      {trimmed}
-    </div>
-  );
-}
-
-function renderMessageText(text) {
-  if (!text) return null;
-  const lines = text.split("\n");
-  const nodes = [];
-  let key = 0;
-
-  lines.forEach((line) => {
-    // 1. Long filter URL button replacement — its own line, own button.
-    if (line.includes("/list")) {
-      const listMatch = line.match(/(\/list\?[^\s]+|\/list\b)/);
-      if (listMatch) {
-        const url = listMatch[1];
-        nodes.push(
-          <div key={key++} className="filterLinkWrap">
-            <Link to={url} className="filterLinkBtn">
-              <span>🔍 Open Filtered Listings Page</span>
-              <span>➔</span>
-            </Link>
-          </div>,
-        );
-        return;
-      }
-    }
-
-    // 2. Break a line into bullet items — handles both "• a • b" all on
-    // one line, and a line that's just one bullet already.
-    const bulletParts = line.split("•").filter((p) => p.trim());
-
-    if (bulletParts.length > 1) {
-      nodes.push(
-        <ul key={key++} className="messageList">
-          {bulletParts.map((part, i) => (
-            <li key={i}>{renderChunk(part, `${key}-${i}`)}</li>
-          ))}
-        </ul>,
-      );
-    } else if (bulletParts.length === 1) {
-      nodes.push(renderChunk(bulletParts[0], key++));
-    }
-  });
-
-  return nodes;
 }
 
 const FOCUSABLE_SELECTOR =

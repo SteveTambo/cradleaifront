@@ -3,6 +3,7 @@ import Navbar from "../../components/navbar/Navbar";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useContext } from "react";
 import { AuthContext } from "../../context/AuthContext";
+import AssistantWidget from "../../components/assistantWidget/AssistantWidget.jsx";
 
 function Layout() {
   const location = useLocation();
@@ -17,6 +18,7 @@ function Layout() {
           <Outlet />
         </div>
       </div>
+      <AssistantWidget />
     </div>
   );
 }
@@ -43,6 +45,7 @@ function RequireAuth() {
             <Outlet />
           </div>
         </div>
+        <AssistantWidget />
       </div>
     );
   }

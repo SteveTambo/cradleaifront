@@ -25,8 +25,8 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     {/* Wraps everything, including the context providers below — the
         router's own errorElement (RouteError) only catches crashes
         inside a route's element, not in AuthContextProvider,
-        SocketContextProvider, or the Toast/ChatwootWidget siblings
-        rendered alongside the router in App.jsx. */}
+        SocketContextProvider, or the Toast sibling rendered alongside
+        the router in App.jsx. */}
     <ErrorBoundary>
       <AuthContextProvider>
         <SocketContextProvider>

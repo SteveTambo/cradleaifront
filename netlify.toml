@@ -20,7 +20,7 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' https://app.chatwoot.com https://upload-widget.cloudinary.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.cloudinary.com https://*.tile.openstreetmap.org https://images.pexels.com; connect-src 'self' https://cradleaiback.habixgroup.top https://ivanaservertenant.onrender.com https://solana-mainnet.g.alchemy.com https://*.ingest.us.sentry.io https://app.chatwoot.com https://*.cloudinary.com; frame-src https://app.chatwoot.com https://upload-widget.cloudinary.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://upload-widget.cloudinary.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.cloudinary.com https://*.tile.openstreetmap.org https://images.pexels.com; connect-src 'self' https://cradleaiback.habixgroup.top https://ivanaservertenant.onrender.com https://solana-mainnet.g.alchemy.com https://*.ingest.us.sentry.io https://*.cloudinary.com; frame-src https://upload-widget.cloudinary.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"

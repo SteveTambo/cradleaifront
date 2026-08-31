@@ -16,7 +16,6 @@ import Terms from "./routes/termsOfService/Terms.jsx";
 import Eula from "./routes/eula/Eula.jsx";
 import CopyrightNotice from "./routes/copyrightNotice/CopyrightNotice.jsx";
 import Toast from "./components/toast/Toast.jsx";
-import ChatwootWidget from "./components/chatwootWidget/ChatwootWidget.jsx";
 import RouteError from "./components/routeError/RouteError.jsx";
 
 import {
@@ -128,7 +127,6 @@ function App() {
     <>
       <RouterProvider router={router} />
       <Toast />
-      <ChatwootWidget />
     </>
   );
 }
