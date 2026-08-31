@@ -7,9 +7,9 @@
          (SinglePage's postDetail.desc) is already sanitized with
          DOMPurify — this is a second layer, not a fix for a known gap.
          Domains here are every external origin the app actually talks to:
-         Chatwoot (widget script + its iframe), Cloudinary (upload widget
-         + hosted listing images), the API, the payments API, Helius
-         (Solana RPC), Sentry (error reporting), Google Fonts, the
+         Cloudinary (upload widget + hosted listing images), the API, the
+         payments API, Helius (Solana RPC), Sentry (error reporting),
+         Google Fonts, the
          OpenStreetMap tile servers Leaflet/Map.jsx loads (a/b/c
          subdomains — the {s} placeholder in its TileLayer url), and
          Pexels (Card.jsx's DEFAULT_IMAGE fallback for any listing with
@@ -40,12 +40,12 @@
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self';
-        script-src 'self' https://app.chatwoot.com https://upload-widget.cloudinary.com;
+        script-src 'self' https://upload-widget.cloudinary.com;
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
         img-src 'self' data: blob: https://*.cloudinary.com https://*.tile.openstreetmap.org https://images.pexels.com;
-        connect-src 'self' https://cradleaiback.habixgroup.top https://ivanaservertenant.onrender.com https://solana-mainnet.g.alchemy.com https://*.ingest.us.sentry.io https://app.chatwoot.com https://*.cloudinary.com;
-        frame-src https://app.chatwoot.com https://upload-widget.cloudinary.com;
+        connect-src 'self' https://cradleaiback.habixgroup.top https://ivanaservertenant.onrender.com https://solana-mainnet.g.alchemy.com https://*.ingest.us.sentry.io https://*.cloudinary.com;
+        frame-src https://upload-widget.cloudinary.com;
         worker-src 'self';
         object-src 'none';
         base-uri 'self';

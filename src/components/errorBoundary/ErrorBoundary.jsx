@@ -7,8 +7,8 @@ import { captureError } from "../../lib/monitoring.js";
 
 // RouteError (routeError/RouteError.jsx) already covers render errors
 // thrown *inside* a route's element via react-router's errorElement —
-// but AuthContextProvider, SocketContextProvider, Toast, and
-// ChatwootWidget in main.jsx/App.jsx all render outside the router, so a
+// but AuthContextProvider, SocketContextProvider, and Toast in
+// main.jsx/App.jsx all render outside the router, so a
 // crash in any of them was previously uncaught and white-screened the
 // entire app. This wraps the whole tree (see main.jsx) as the last line
 // of defense.

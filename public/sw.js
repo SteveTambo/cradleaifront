@@ -90,9 +90,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Don't try to cache third-party requests (Google Fonts, Chatwoot,
-  // Solana RPC endpoints, the API host if it's on a different origin,
-  // etc.) — only same-origin static assets get runtime-cached below.
+  // Don't try to cache third-party requests (Google Fonts, Solana RPC
+  // endpoints, the API host if it's on a different origin, etc.) — only
+  // same-origin static assets get runtime-cached below.
   if (!isSameOrigin) return;
 
   event.respondWith(

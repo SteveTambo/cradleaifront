@@ -49,11 +49,9 @@ function PrivacyPolicy() {
             We store messages you exchange with other users for example, between
             a property owner and a prospective tenant for as long as your
             account is active, so both sides can refer back to the conversation.
-            If you use our chatbot and ask something it cannot answer, we log
-            the text of that question so we can review it and improve the bot's
-            answers. If you use the live chat/support widget, your name, email,
-            and messages are sent to our support platform, Chatwoot, so a human
-            can follow up with you.
+            This includes conversations with Urus, our in-app assistant — if you
+            ask it something it cannot answer, we log the text of that question
+            so we can review it and improve its answers.
           </p>
 
           <h3>Automatically collected information</h3>
@@ -89,11 +87,6 @@ function PrivacyPolicy() {
             providers who help us run Cradle, and only for the purposes below:
           </p>
           <ul>
-            <li>
-              <strong>Chatwoot</strong> (support/live chat) - receives your name
-              and email so your conversation history can be linked to you across
-              sessions.
-            </li>
             <li>
               <strong>Cloudinary</strong> (image hosting) - receives images you
               choose to upload.
