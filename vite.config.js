@@ -42,5 +42,20 @@ export default defineConfig({
     // users never fetch or expose them — only Sentry (via the upload
     // above) and anyone manually attaching them can read the real source.
     sourcemap: 'hidden',
+    rollupOptions: {
+      output: {
+        // Routes are already split on demand (see App.jsx); this splits
+        // what's left of the entry by how often it changes. React and the
+        // Solana SDK move maybe twice a year, app code moves every deploy
+        // — bundled together, one typo invalidates ~400kB of unchanged
+        // library code in every returning visitor's cache. Apart they
+        // keep their hashes, so a redeploy re-downloads only what was
+        // actually edited.
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          solana: ['@solana/web3.js', '@solana/spl-token'],
+        },
+      },
+    },
   },
 })

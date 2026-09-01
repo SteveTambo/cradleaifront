@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import apiRequest from "../../lib/apiRequest";
 import { useToastStore } from "../../lib/toastStore";
 import { getCurrencyAbbr } from "../../lib/currency";
+import { cloudinaryImage } from "../../lib/imageUrl";
 import RankBadge from "../rankBadge/RankBadge";
 import MostSoughtBadge from "../mostSoughtBadge/MostSoughtBadge";
 import StarRating from "../starRating/StarRating";
@@ -126,7 +127,17 @@ function Card({
   return (
     <div className="card">
       <Link to={`/${item.id}`} className="imageContainer">
-        <img src={displayImage} alt={item.title} />
+        {/* A list page paints twelve of these. Straight off Cloudinary
+            they're whatever the owner's phone shot -- several MB each --
+            for a 200px-tall box, so ask for a rendition that fits it.
+            loading="lazy" leaves everything below the fold unfetched
+            until it's scrolled towards. */}
+        <img
+          src={cloudinaryImage(displayImage, 600)}
+          alt={item.title}
+          loading="lazy"
+          decoding="async"
+        />
       </Link>
       <div className="textContainer">
         <h2 className="title">
