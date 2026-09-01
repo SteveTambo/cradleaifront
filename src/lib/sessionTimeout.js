@@ -13,6 +13,16 @@ export const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 // events at all, so something has to notice the deadline passing on its own.
 export const IDLE_CHECK_INTERVAL_MS = 15 * 1000;
 
+// The backend enforces the same 30-minute window on the auth cookie itself
+// (cradleaiback: lib/authToken.js), sliding it forward on every
+// authenticated request. But it only sees API calls -- someone reading a
+// listing or scrolling for half an hour is active to this file and silent to
+// the server -- so activity that doesn't otherwise hit the API pings
+// /auth/refresh this often to keep the two windows aligned. Matches the
+// server's own refresh threshold, below which a ping is a no-op there
+// anyway.
+export const SESSION_PING_INTERVAL_MS = 5 * 60 * 1000;
+
 // Activity is only written to storage this often. Without a throttle every
 // mousemove would be a synchronous localStorage write; the cost is that the
 // recorded timestamp can lag real activity by up to this much, so a session
