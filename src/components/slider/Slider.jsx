@@ -5,6 +5,7 @@ import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/thumbnails.css";
 import "./slider.scss";
+import { cloudinaryImage } from "../../lib/imageUrl";
 
 function Slider({ images }) {
   const [activeIndex, setActiveIndex] = useState(null);
@@ -21,7 +22,10 @@ function Slider({ images }) {
     <div className="slider">
       <div className="gallery">
         <div className="gallery__hero" onClick={() => setActiveIndex(0)}>
-          <img src={images[0]} alt="" />
+          {/* The gallery is a preview -- the lightbox below is what
+              actually needs full resolution, so the hero and thumbs ask
+              for renditions matching the size they're drawn at. */}
+          <img src={cloudinaryImage(images[0], 1200)} alt="" decoding="async" />
         </div>
 
         {thumbs.length > 0 && (
@@ -34,7 +38,12 @@ function Slider({ images }) {
                   key={index}
                   onClick={() => setActiveIndex(index + 1)}
                 >
-                  <img src={image} alt="" />
+                  <img
+                    src={cloudinaryImage(image, 500)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
                   {isLastVisible && (
                     <div className="gallery__more">+{extraCount}</div>
                   )}
