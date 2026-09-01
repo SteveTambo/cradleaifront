@@ -2,6 +2,16 @@
 // treatment exactly (gradient ring avatar, glassy header, sky-blue "own"
 // bubbles) so the floating launcher and the full Messages-page assistant
 // read as the same feature, not two different chat UIs.
+
+// Vertical room the panel has to live in: clear of the site's own <nav>
+// above (76px desktop / 100px mobile — see navbar.scss) and the launcher
+// below. Kept as variables because the panel needs them twice — once to sit
+// against the bottom one, once to work out how tall it's allowed to grow.
+$panel-top-offset: calc(76px + 20px + env(safe-area-inset-top));
+$panel-bottom-offset: calc(68px + max(20px, env(safe-area-inset-bottom)));
+$panel-top-offset-sm: calc(100px + 12px + env(safe-area-inset-top));
+$panel-bottom-offset-sm: calc(68px + 12px + env(safe-area-inset-bottom));
+
 .assistantWidget {
   position: fixed;
   // Left, not right — replaces Chatwoot, which was configured
@@ -56,22 +66,30 @@
   }
 
   .assistantPanel {
-    // Anchored between the site's own <nav> (76px tall on desktop — see
-    // navbar.scss) and the launcher below, rather than sized from one
-    // edge with a max-height fallback. A fixed height could still grow
-    // tall enough on a short (not just narrow/mobile) browser window to
-    // reach up underneath the navbar and get clipped by it (navbar's
-    // z-index: 999 beats this widget's 900) — anchoring both edges is
-    // robust to any viewport height without needing to keep pixel math
-    // in sync with the navbar's own dimensions. position: fixed (not
-    // absolute relative to .assistantWidget above) so top/bottom read
+    // Anchored to the launcher and grown upward from there, rather than
+    // pinned to both edges: pinning top AND bottom made the panel as tall
+    // as the gap between them, which on a phone is very nearly the whole
+    // screen — a three-line greeting sat in a column of empty space with
+    // the page behind it hidden. Height is left to the content, so the
+    // panel is only as tall as the conversation in it.
+    //
+    // The two caps below are what the old top anchor was really for: the
+    // panel must never grow up under the navbar, which would clip it
+    // (navbar's z-index: 999 beats this widget's 900). Expressing that as
+    // a max-height keeps the guarantee at any viewport height without
+    // forcing the panel to actually be that tall. position: fixed (not
+    // absolute relative to .assistantWidget above) so those offsets read
     // against the real viewport regardless of the launcher's own size.
     position: fixed;
-    top: calc(76px + 20px + env(safe-area-inset-top));
-    bottom: calc(68px + max(20px, env(safe-area-inset-bottom)));
+    bottom: $panel-bottom-offset;
     left: max(20px, env(safe-area-inset-left));
     width: 340px;
     max-width: calc(100vw - 40px);
+    // vh first as the fallback: dvh (viewport minus the mobile browser's
+    // own collapsing chrome) is what's actually wanted here, and browsers
+    // too old for it simply keep the line above.
+    max-height: min(520px, calc(100vh - #{$panel-top-offset} - #{$panel-bottom-offset}));
+    max-height: min(520px, calc(100dvh - #{$panel-top-offset} - #{$panel-bottom-offset}));
     background: #fff;
     border-radius: 16px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 20px 48px rgba(0, 0, 0, 0.18);
@@ -402,20 +420,26 @@
 
   // Matches navbar.scss's `sm` breakpoint (responsive.scss, 767px) --
   // where the site's own <nav> grows to its 100px mobile height, so the
-  // top anchor needs the taller offset. left/right (not the desktop
-  // rule's fixed width + max-width) so the panel actually stretches
-  // edge-to-edge with even padding — max-width alone, still in scope
-  // here, would otherwise cap the width below what `right` implies and
-  // leave lopsided padding (12px on the left, whatever's left over on
-  // the right).
+  // headroom cap needs the taller offset.
+  //
+  // Width tracks the viewport up to a cap instead of stretching to both
+  // edges: on a phone that's the same edge-to-edge panel as before (the
+  // cap is above any phone's width, so it's 100vw minus even 12px
+  // gutters), but on the wide end of this breakpoint — a small tablet or
+  // a half-width desktop window — a full-bleed chat panel is far wider
+  // than it needs to be, so it stops growing and stays by its launcher.
   @media (max-width: 767px) {
     .assistantPanel {
-      top: calc(100px + 12px + env(safe-area-inset-top));
-      bottom: calc(68px + 12px + env(safe-area-inset-bottom));
+      bottom: $panel-bottom-offset-sm;
       left: 12px;
-      right: 12px;
-      width: auto;
+      right: auto;
+      width: min(400px, calc(100vw - 24px));
       max-width: none;
+      // Shorter cap than desktop: the room between a taller mobile navbar
+      // and the launcher is most of a phone screen, and filling it is
+      // exactly what made this feel like a takeover rather than a widget.
+      max-height: min(440px, calc(100vh - #{$panel-top-offset-sm} - #{$panel-bottom-offset-sm}));
+      max-height: min(440px, calc(100dvh - #{$panel-top-offset-sm} - #{$panel-bottom-offset-sm}));
     }
   }
 
