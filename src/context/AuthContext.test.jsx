@@ -84,7 +84,26 @@ describe("idle session timeout", () => {
     }
 
     expect(user()).toBe("me");
-    expect(apiRequest.post).not.toHaveBeenCalled();
+    expect(apiRequest.post).not.toHaveBeenCalledWith("/auth/logout");
+    // Scrolling and typing are invisible to the server, so the session it
+    // holds has to be kept alive explicitly.
+    expect(apiRequest.post).toHaveBeenCalledWith("/auth/refresh");
+  });
+
+  test("signs out when the server says the session is already gone", async () => {
+    localStorage.setItem("user", JSON.stringify(USER));
+    localStorage.setItem("lastActivity", String(Date.now()));
+    apiRequest.post.mockRejectedValueOnce({ response: { status: 403 } });
+
+    renderProvider();
+
+    await act(async () => {
+      vi.advanceTimersByTime(5 * 60 * 1000);
+      window.dispatchEvent(new Event("keydown"));
+    });
+
+    expect(apiRequest.post).toHaveBeenCalledWith("/auth/refresh");
+    expect(user()).toBe("none");
   });
 
   test("starts signed out when the stored session was already idle", () => {
@@ -127,6 +146,9 @@ describe("idle session timeout", () => {
     });
 
     expect(user()).toBe("me");
-    expect(Number(localStorage.getItem("lastActivity"))).toBe(Date.now());
+    const recorded = Number(localStorage.getItem("lastActivity"));
+    // shouldAdvanceTime keeps the clock ticking between the write and this
+    // read, so assert freshness rather than an exact millisecond.
+    expect(Date.now() - recorded).toBeLessThan(1000);
   });
 });

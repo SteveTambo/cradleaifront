@@ -5,6 +5,7 @@ import {
   ACTIVITY_EVENTS,
   ACTIVITY_WRITE_INTERVAL_MS,
   IDLE_CHECK_INTERVAL_MS,
+  SESSION_PING_INTERVAL_MS,
   clearLastActivity,
   isIdleExpired,
   readLastActivity,
@@ -73,6 +74,7 @@ export const AuthContextProvider = ({ children }) => {
 
     let expired = false;
     let lastWriteAt = 0;
+    let lastPingAt = Date.now();
 
     const expire = () => {
       if (expired) return;
@@ -108,6 +110,19 @@ export const AuthContextProvider = ({ children }) => {
         return;
       }
       writeLastActivity(now);
+
+      // Activity the server can't see (reading, scrolling, typing into a
+      // form) still has to slide its copy of the window, or the cookie
+      // could expire under a user this tab considers perfectly active.
+      if (now - lastPingAt >= SESSION_PING_INTERVAL_MS) {
+        lastPingAt = now;
+        apiRequest.post("/auth/refresh").catch((err) => {
+          // The session is already gone server-side -- match it here
+          // rather than leaving the UI signed in against a dead cookie.
+          const status = err.response?.status;
+          if (status === 401 || status === 403) expire();
+        });
+      }
     };
 
     // Backgrounded tabs get their timers throttled hard (and mobile
