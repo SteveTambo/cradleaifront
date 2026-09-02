@@ -56,6 +56,11 @@
     @include sm {
       height: auto;
       overflow-y: visible;
+      // The assistant's ask bar is fixed across the bottom of the screen on
+      // mobile (assistantWidget.scss), so every page ends this far above
+      // its own last pixel -- otherwise the end of a listing, the last chat
+      // message, or a form's submit button sits permanently underneath it.
+      padding-bottom: calc(#{$assistant-dock-height} + env(safe-area-inset-bottom));
     }
 
     .pageTransition {

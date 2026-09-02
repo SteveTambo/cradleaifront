@@ -388,20 +388,21 @@
     border-radius: $radius-lg;
     // Deepened version of the same cyan already used for the search
     // affordance on mobile (rgb(164, 227, 248)) — a new CTA color here
-    // would teach two different colors for the same action.
-    background: linear-gradient(135deg, #bdeefd 0%, #6cc9ec 100%);
-    color: #0b3a4a;
+    // would teach two different colors for the same action. Now a token,
+    // since the assistant panel's send button follows the same rule.
+    background: $gradient-search-cta;
+    color: $color-cta-ink;
     font-size: 15px;
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
     transition: transform $transition-fast, box-shadow $transition-base;
-    box-shadow: 0 6px 16px rgba(108, 201, 236, 0.35);
+    box-shadow: $shadow-cta;
 
     svg {
       width: 18px;
       height: 18px;
-      color: #0b3a4a;
+      color: $color-cta-ink;
       opacity: 1;
     }
 
@@ -412,7 +413,7 @@
 
     &:focus-visible {
       outline: none;
-      box-shadow: $shadow-focus-brand, 0 6px 16px rgba(108, 201, 236, 0.35);
+      box-shadow: $shadow-focus-brand, $shadow-cta;
     }
 
     @include md {

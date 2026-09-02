@@ -1,98 +1,62 @@
-// Urus brand palette, matching components/chat/chat.scss's assistant
-// treatment exactly (gradient ring avatar, glassy header, sky-blue "own"
-// bubbles) so the floating launcher and the full Messages-page assistant
-// read as the same feature, not two different chat UIs.
+@import "../../responsive.scss";
 
-// Vertical room the panel has to live in: clear of the site's own <nav>
-// above (76px desktop / 100px mobile — see navbar.scss) and the launcher
-// below. Kept as variables because the panel needs them twice — once to sit
-// against the bottom one, once to work out how tall it's allowed to grow.
-$panel-top-offset: calc(76px + 20px + env(safe-area-inset-top));
-$panel-bottom-offset: calc(68px + max(20px, env(safe-area-inset-bottom)));
-$panel-top-offset-sm: calc(100px + 12px + env(safe-area-inset-top));
-$panel-bottom-offset-sm: calc(68px + 12px + env(safe-area-inset-bottom));
+// Urus keeps its own accent (the AI badge's gradient) but otherwise wears
+// the same clothes as the homepage search card: white surfaces, hairline
+// rules, small-caps labels, and the cyan CTA. See components/chat/chat.scss
+// for the Messages-page copy of this assistant, which still has the older
+// treatment.
 
+// How far below the top of the screen the panel may start: clear of the
+// site's own <nav> (76px desktop / 100px mobile — see navbar.scss).
+$assistant-headroom: calc(76px + 20px + env(safe-area-inset-top));
+$assistant-headroom-sm: calc(100px + 12px + env(safe-area-inset-top));
+
+// The whole assistant is one bottom-anchored column: conversation on top,
+// the ask bar docked underneath it. There's no floating launcher any more —
+// the bar itself is the way in, so there's nothing to hunt for and nothing
+// that turns into something else when tapped.
 .assistantWidget {
   position: fixed;
-  // Left, not right — replaces Chatwoot, which was configured
-  // `position: "left"` (see the removed ChatwootWidget.jsx).
-  left: max(20px, env(safe-area-inset-left));
-  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  // Inset from the screen edges and from each other: the panel and the bar
+  // are two things floating over the page, not a tray bolted to the bottom
+  // of it. Nothing behind them is opaque, so the page shows through the
+  // gaps and they read as hovering.
+  padding: 0 12px calc(12px + env(safe-area-inset-bottom));
+  gap: 10px;
+  // Only as tall as it needs to be, and never up under the navbar (whose
+  // z-index: 999 beats this) — the panel inside shrinks to fit whatever is
+  // left. dvh accounts for a mobile browser's collapsing chrome; the vh
+  // line above is the fallback for browsers without it.
+  max-height: calc(100vh - #{$assistant-headroom-sm});
+  max-height: calc(100dvh - #{$assistant-headroom-sm});
+  // The column spans the screen, but only its two children should catch
+  // clicks — the gap beside them belongs to the page underneath.
+  pointer-events: none;
 
-  .assistantLauncher {
-    position: relative;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    border: none;
-    padding: 3px;
-    background: #fff;
-    color: #0b4a5e;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 10px 28px rgba(90, 140, 255, 0.35);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-    font-size: 26px;
-    line-height: 1;
-
-    // The spinning gradient ring lives on its own layer behind the icon —
-    // spinning the whole button (its "×" toggle glyph included) would
-    // look broken rather than lively.
-    &::before {
-      content: "";
-      position: absolute;
-      inset: -3px;
-      border-radius: 50%;
-      background: conic-gradient(from 0deg, #7ee1ff, #7ea8ff, #b98bff, #7ee1ff);
-      animation: assistantRingSpin 6s linear infinite;
-      z-index: -1;
-    }
-
-    &:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 14px 32px rgba(90, 140, 255, 0.45);
-    }
-
-    img {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      object-fit: cover;
-      background: #fff;
-    }
+  > * {
+    pointer-events: auto;
   }
 
   .assistantPanel {
-    // Anchored to the launcher and grown upward from there, rather than
-    // pinned to both edges: pinning top AND bottom made the panel as tall
-    // as the gap between them, which on a phone is very nearly the whole
-    // screen — a three-line greeting sat in a column of empty space with
-    // the page behind it hidden. Height is left to the content, so the
-    // panel is only as tall as the conversation in it.
-    //
-    // The two caps below are what the old top anchor was really for: the
-    // panel must never grow up under the navbar, which would clip it
-    // (navbar's z-index: 999 beats this widget's 900). Expressing that as
-    // a max-height keeps the guarantee at any viewport height without
-    // forcing the panel to actually be that tall. position: fixed (not
-    // absolute relative to .assistantWidget above) so those offsets read
-    // against the real viewport regardless of the launcher's own size.
-    position: fixed;
-    bottom: $panel-bottom-offset;
-    left: max(20px, env(safe-area-inset-left));
-    width: 340px;
-    max-width: calc(100vw - 40px);
-    // vh first as the fallback: dvh (viewport minus the mobile browser's
-    // own collapsing chrome) is what's actually wanted here, and browsers
-    // too old for it simply keep the line above.
-    max-height: min(520px, calc(100vh - #{$panel-top-offset} - #{$panel-bottom-offset}));
-    max-height: min(520px, calc(100dvh - #{$panel-top-offset} - #{$panel-bottom-offset}));
-    background: #fff;
-    border-radius: 16px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 20px 48px rgba(0, 0, 0, 0.18);
+    // A sheet that rises off the dock, sized by its content: a two-line
+    // greeting gets a short panel, a long conversation stops at the cap and
+    // scrolls. min-height: 0 lets it actually shrink inside the flex column
+    // when the viewport is short.
+    min-height: 0;
+    max-height: 440px;
+    background: $color-surface;
+    // Rounded all the way round and shadowed on every side — it's hovering
+    // above the page, not docked to an edge of it.
+    border-radius: $radius-xl;
+    border: 1px solid rgba(17, 24, 39, 0.08);
+    box-shadow: $shadow-card, 0 18px 44px rgba(16, 24, 40, 0.18);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -109,22 +73,52 @@ $panel-bottom-offset-sm: calc(68px + 12px + env(safe-area-inset-bottom));
     align-items: center;
     justify-content: space-between;
     padding: 14px 16px;
-    background: linear-gradient(135deg, #dff6ff, #c3ecff);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-    font-weight: 700;
-    font-size: 14px;
-    color: #0b4a5e;
+    // Plain white with a hairline rule, like the search card -- the blue
+    // gradient that used to fill this bar is what made the panel read as a
+    // separate widget pasted onto the page rather than part of it.
+    background: $color-surface;
+    border-bottom: 1px solid $color-border-subtle;
+    color: $color-text-primary;
     flex-shrink: 0;
 
     .assistantHeaderTitle {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .assistantHeaderText {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .assistantHeaderName {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      // The search card's field-label treatment (12.5px / 800 / uppercase),
+      // so the two components are visibly speaking the same language.
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: $color-text-primary;
+    }
+
+    .assistantHeaderHint {
+      font-size: 12px;
+      font-weight: 500;
+      color: $color-text-muted;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .assistantHeaderAvatar {
-      width: 24px;
-      height: 24px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       overflow: hidden;
       flex-shrink: 0;
@@ -137,15 +131,16 @@ $panel-bottom-offset-sm: calc(68px + 12px + env(safe-area-inset-bottom));
       }
     }
 
+    // Kept on the assistant gradient: it's the one cue tying this panel to
+    // the Urus thread on the Messages page and to the launcher's ring.
     .assistantBadge {
-      font-size: 9px;
-      font-weight: 700;
+      font-size: 8.5px;
+      font-weight: 800;
       letter-spacing: 0.5px;
       padding: 2px 6px;
-      border-radius: 20px;
+      border-radius: $radius-pill;
       color: #fff;
-      background: linear-gradient(135deg, #7ea8ff, #b98bff);
-      box-shadow: 0 2px 6px rgba(120, 140, 255, 0.5);
+      background: $gradient-assistant;
     }
 
     .assistantClose {
@@ -157,14 +152,15 @@ $panel-bottom-offset-sm: calc(68px + 12px + env(safe-area-inset-bottom));
       border-radius: 50%;
       border: none;
       background: none;
-      color: #0b4a5e;
+      color: $color-text-muted;
       cursor: pointer;
       font-size: 20px;
       line-height: 1;
-      transition: background-color 0.15s ease;
+      transition: background-color $transition-fast, color $transition-fast;
 
       &:hover:not(:disabled) {
-        background-color: rgba(0, 0, 0, 0.08);
+        background-color: #f1f2f4;
+        color: $color-text-primary;
       }
 
       &:disabled {
@@ -175,7 +171,7 @@ $panel-bottom-offset-sm: calc(68px + 12px + env(safe-area-inset-bottom));
       .assistantCloseSpinner {
         width: 14px;
         height: 14px;
-        border: 2px solid rgba(11, 74, 94, 0.25);
+        border: 2px solid rgba(17, 24, 39, 0.2);
         border-top-color: currentColor;
         border-radius: 50%;
         animation: assistantSpin 0.7s linear infinite;
@@ -186,11 +182,11 @@ $panel-bottom-offset-sm: calc(68px + 12px + env(safe-area-inset-bottom));
   .assistantMessages {
     flex: 1;
     overflow-y: auto;
-    padding: 16px 18px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    background: #fafbfc;
+    background: $color-surface;
   }
 
   .assistantLoginPrompt {
@@ -209,12 +205,12 @@ $panel-bottom-offset-sm: calc(68px + 12px + env(safe-area-inset-bottom));
       justify-content: center;
       padding: 9px 20px;
       border-radius: 999px;
-      background: linear-gradient(135deg, #7ea8ff, #b98bff);
-      color: #fff;
+      background: $gradient-search-cta;
+      color: $color-cta-ink;
       font-weight: 700;
       font-size: 13px;
       text-decoration: none;
-      box-shadow: 0 4px 12px rgba(120, 140, 255, 0.4);
+      box-shadow: $shadow-cta;
       transition: transform 0.15s ease;
 
       &:hover {
@@ -225,25 +221,29 @@ $panel-bottom-offset-sm: calc(68px + 12px + env(safe-area-inset-bottom));
 
   .assistantBubble {
     max-width: 84%;
-    padding: 10px 14px;
-    border-radius: 14px;
+    padding: 11px 14px;
+    border-radius: $radius-lg;
     font-size: 13.5px;
     line-height: 1.5;
     white-space: pre-wrap;
     animation: assistantBubbleIn 0.15s ease;
 
+    // The assistant's own turns are the same soft-grey outlined surface the
+    // search card uses for a field; the user's are the search CTA's cyan.
+    // Between them the panel only spends two colors, both borrowed.
     &.assistant {
       align-self: flex-start;
-      background: #f2f4f6;
-      color: #1a1a1a;
-      border-bottom-left-radius: 4px;
+      background: #f7f8fa;
+      border: 1px solid $color-border-subtle;
+      color: $color-text-primary;
+      border-bottom-left-radius: $radius-xs;
     }
 
     &.buyer {
       align-self: flex-end;
-      background: linear-gradient(135deg, #dff6ff, #cdeeff);
-      color: #0b4a5e;
-      border-bottom-right-radius: 4px;
+      background: $gradient-search-cta;
+      color: $color-cta-ink;
+      border-bottom-right-radius: $radius-xs;
     }
 
     &.typing {
@@ -285,14 +285,15 @@ $panel-bottom-offset-sm: calc(68px + 12px + env(safe-area-inset-bottom));
       display: block;
       margin-top: 6px;
       font-size: 10.5px;
-      color: #9aa3ab;
+      color: $color-text-muted;
+      opacity: 0.8;
     }
 
     .assistantTips {
       margin: 8px 0 0;
       padding-left: 16px;
       font-size: 12px;
-      color: #555;
+      color: $color-text-secondary;
 
       li {
         margin-bottom: 4px;
@@ -358,94 +359,153 @@ $panel-bottom-offset-sm: calc(68px + 12px + env(safe-area-inset-bottom));
     }
   }
 
-  .assistantInputRow {
+  // Wrapper only — no surface of its own. Anything drawn here would be the
+  // container the bar is supposed to be floating free of; the bar carries
+  // its own background and shadow instead.
+  .assistantDock {
+    flex-shrink: 0;
+    display: flex;
+  }
+
+  // One bar, two jobs: closed it's a button that opens the conversation,
+  // open it's the form you type into. Same pill either way, so opening
+  // doesn't move anything -- the label is simply replaced by a caret.
+  .assistantBar {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 12px;
-    border-top: 1px solid #f0f0f0;
-    flex-shrink: 0;
+    gap: 12px;
+    width: 100%;
+    // Tight on the right so the send button sits just inside the pill's
+    // edge, generous on the left where the glyph and text begin.
+    padding: 5px 5px 5px 18px;
+    // White and elevated rather than the grey of a field set into a
+    // surface: with nothing behind it, the bar has to look like it's
+    // hovering over whatever it happens to be passing over.
+    background: $color-surface;
+    border: 1px solid rgba(17, 24, 39, 0.08);
+    border-radius: $radius-pill;
+    box-shadow: $shadow-card, 0 12px 28px rgba(16, 24, 40, 0.14);
+    text-align: left;
+    font-family: inherit;
+    cursor: text;
+    transition: background $transition-base, border-color $transition-base,
+      box-shadow $transition-base;
 
-    input {
-      flex: 1;
-      border: 1px solid #e2e2e2;
-      border-radius: 999px;
-      padding: 10px 14px;
-      // 16px — iOS Safari zooms the page in on focus if a text input's
-      // font-size computes under 16px, and this input is reachable on
-      // mobile.
-      font-size: 16px;
-      outline: none;
-      transition: border-color 0.15s ease;
-
-      &:focus {
-        border-color: #7ea8ff;
-      }
-
-      &:disabled {
-        background: #f7f7f7;
-      }
+    // Lifts further on focus/hover — the same "picked up" cue, just from a
+    // resting state that's already off the page.
+    &:focus-within,
+    &.assistantBarClosed:hover {
+      border-color: rgba(17, 24, 39, 0.12);
+      box-shadow: $shadow-card, 0 18px 38px rgba(16, 24, 40, 0.2);
     }
 
-    button {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      border: none;
-      background: linear-gradient(135deg, #7ea8ff, #b98bff);
-      color: #fff;
+    &.assistantBarClosed {
       cursor: pointer;
-      flex-shrink: 0;
-      font-size: 15px;
-      transition: opacity 0.15s ease;
-
-      &:disabled {
-        opacity: 0.35;
-        cursor: not-allowed;
-      }
-
-      .assistantSendSpinner {
-        width: 15px;
-        height: 15px;
-        border: 2px solid rgba(255, 255, 255, 0.4);
-        border-top-color: #fff;
-        border-radius: 50%;
-        animation: assistantSpin 0.7s linear infinite;
-      }
     }
   }
 
-  // Matches navbar.scss's `sm` breakpoint (responsive.scss, 767px) --
-  // where the site's own <nav> grows to its 100px mobile height, so the
-  // headroom cap needs the taller offset.
-  //
-  // Width tracks the viewport up to a cap instead of stretching to both
-  // edges: on a phone that's the same edge-to-edge panel as before (the
-  // cap is above any phone's width, so it's 100vw minus even 12px
-  // gutters), but on the wide end of this breakpoint — a small tablet or
-  // a half-width desktop window — a full-bleed chat panel is far wider
-  // than it needs to be, so it stops growing and stays by its launcher.
-  @media (max-width: 767px) {
+  .assistantBarIcon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    color: $color-brand-purple;
+    opacity: 0.7;
+  }
+
+  .assistantBarLabel {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 400;
+    color: #b0b4bb;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .assistantBar input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    padding: 0;
+    // 16px — iOS Safari zooms the page in on focus if a text input's
+    // font-size computes under 16px, and this input is reachable on
+    // mobile.
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: $color-text-primary;
+    outline: none;
+
+    &::placeholder {
+      color: #b0b4bb;
+      font-weight: 400;
+    }
+  }
+
+  // The trailing-action slot a search bar already has. A <button> when the
+  // bar is a form, a decorative <span> when the whole bar is the button.
+  .assistantSend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: none;
+    // The same cyan as the homepage Search button: pressing this is the
+    // same kind of act, so it gets the same color.
+    background: $gradient-search-cta;
+    color: $color-cta-ink;
+    cursor: pointer;
+    box-shadow: $shadow-cta;
+    transition: transform $transition-fast, box-shadow $transition-base,
+      opacity $transition-base;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    &:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(108, 201, 236, 0.45);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .assistantSendSpinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(11, 58, 74, 0.3);
+      border-top-color: $color-cta-ink;
+      border-radius: 50%;
+      animation: assistantSpin 0.7s linear infinite;
+    }
+  }
+
+  // Above the mobile breakpoint the assistant goes back to being a card
+  // parked in the corner: a bar running the full width of a 1400px window
+  // would be a page-wide chrome element, which isn't what this is. The
+  // narrower headroom offset here matches the shorter desktop navbar.
+  @media (min-width: 768px) {
+    left: max(20px, env(safe-area-inset-left));
+    right: auto;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    width: 360px;
+    padding: 0;
+    max-height: calc(100vh - #{$assistant-headroom});
+    max-height: calc(100dvh - #{$assistant-headroom});
+
     .assistantPanel {
-      bottom: $panel-bottom-offset-sm;
-      left: 12px;
-      right: auto;
-      width: min(400px, calc(100vw - 24px));
-      max-width: none;
-      // Shorter cap than desktop: the room between a taller mobile navbar
-      // and the launcher is most of a phone screen, and filling it is
-      // exactly what made this feel like a takeover rather than a widget.
-      max-height: min(440px, calc(100vh - #{$panel-top-offset-sm} - #{$panel-bottom-offset-sm}));
-      max-height: min(440px, calc(100dvh - #{$panel-top-offset-sm} - #{$panel-bottom-offset-sm}));
+      max-height: 520px;
     }
-  }
-
-  @media (max-width: 480px) {
-    left: max(12px, env(safe-area-inset-left));
-    bottom: max(12px, env(safe-area-inset-bottom));
   }
 }
 
@@ -475,12 +535,6 @@ $panel-bottom-offset-sm: calc(68px + 12px + env(safe-area-inset-bottom));
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@keyframes assistantRingSpin {
-  to {
-    transform: rotate(360deg);
   }
 }
 
