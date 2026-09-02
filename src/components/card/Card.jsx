@@ -129,11 +129,12 @@ function Card({
       <Link to={`/${item.id}`} className="imageContainer">
         {/* A list page paints twelve of these. Straight off Cloudinary
             they're whatever the owner's phone shot -- several MB each --
-            for a 200px-tall box, so ask for a rendition that fits it.
+            so ask for a rendition that fits the box: 800px covers both the
+            ~409px desktop thumb and the full-width phone card at 2x.
             loading="lazy" leaves everything below the fold unfetched
             until it's scrolled towards. */}
         <img
-          src={cloudinaryImage(displayImage, 600)}
+          src={cloudinaryImage(displayImage, 800)}
           alt={item.title}
           loading="lazy"
           decoding="async"
