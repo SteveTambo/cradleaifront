@@ -12,8 +12,10 @@ import Pagination from "../pagination/Pagination";
 import { renderMessageText } from "../../lib/renderChatMessage.jsx";
 
 // How many conversation threads are shown per page in the messages list —
-// keeps a long inbox from turning into one giant scroll of rows.
-const CHATS_PER_PAGE = 2;
+// keeps a long inbox from turning into one giant scroll of rows. Two was
+// low enough that three conversations meant paging, which is more work than
+// the scrolling it was avoiding.
+const CHATS_PER_PAGE = 6;
 
 // Quick-select chips for the report dialog — tapping one fills the reason
 // field so most reports need zero typing; still fully editable/free-text.
@@ -58,9 +60,8 @@ function BlockIcon() {
 }
 
 // Vector close icon — replaces the old raster /closeicon.png in the chat
-// header only. Crisp at any size/DPI, themeable via currentColor, and
-// doesn't need a network round trip. (The list-row delete button keeps its
-// existing icon untouched — out of scope here.)
+// header and on the list rows' delete button. Crisp at any size/DPI,
+// themeable via currentColor, and doesn't need a network round trip.
 function CloseIcon() {
   return (
     <svg
@@ -131,6 +132,8 @@ function Chat({ chats }) {
   const [isSending, setIsSending] = useState(false);
   const sendLockRef = useRef(false);
   const [deletingChatId, setDeletingChatId] = useState(null);
+  // The row whose delete button was tapped, held until it's confirmed.
+  const [chatPendingDelete, setChatPendingDelete] = useState(null);
   const [deletedChatIds, setDeletedChatIds] = useState([]);
   // Users blocked this session, seeded from GET /api/blocks on mount and
   // updated optimistically the moment a block succeeds — drives the small
@@ -152,11 +155,14 @@ function Chat({ chats }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const reportModalRef = useRef(null);
   const blockModalRef = useRef(null);
+  const deleteChatModalRef = useRef(null);
 
   const closeReportModal = () => setShowReportModal(false);
   const closeBlockModal = () => setShowBlockModal(false);
   useModalA11y(reportModalRef, showReportModal, closeReportModal);
   useModalA11y(blockModalRef, showBlockModal, closeBlockModal);
+  const closeDeleteChatModal = () => setChatPendingDelete(null);
+  useModalA11y(deleteChatModalRef, !!chatPendingDelete, closeDeleteChatModal);
 
   // Closing the open conversation plays a brief exit animation, so the box
   // needs to stay mounted for a moment after the user taps close. This
@@ -522,23 +528,32 @@ function Chat({ chats }) {
               onClick={() => handleOpenChat(c.id, c.receiver)}
             >
               <img src={c.receiver.avatar || "/noavatar.jpg"} alt="" />
-              <span className="contactName">
-                <span className="contactNameText">{c.receiver.username}</span>
-                {c.receiver.isVerified && (
-                  <VerifiedBadge className="inlineVerifiedBadge" />
-                )}
-                {blockedUserIds.has(c.receiver.id) && <BlockedBadge />}
-              </span>
-              <p>{c.lastMessage}</p>
+              {/* Name over preview, rather than the two side by side: on a
+                  phone the row is ~375px wide, and sharing it left the
+                  preview about eight characters of "Is it sti…". */}
+              <div className="messageBody">
+                <span className="contactName">
+                  <span className="contactNameText">{c.receiver.username}</span>
+                  {c.receiver.isVerified && (
+                    <VerifiedBadge className="inlineVerifiedBadge" />
+                  )}
+                  {blockedUserIds.has(c.receiver.id) && <BlockedBadge />}
+                </span>
+                <p>{c.lastMessage}</p>
+              </div>
               <button
+                className="deleteChatBtn"
                 disabled={deletingChatId === c.id}
                 aria-label={`Delete chat with ${c.receiver.username}`}
                 onClick={(e) => {
                   e.stopPropagation(); // Prevent the click from opening the chat
-                  handleDeleteChat(c.id);
+                  // Asks first. This used to delete on the single tap of a
+                  // 14px target sitting inside the area you tap to open the
+                  // conversation — and a deleted conversation is gone.
+                  setChatPendingDelete(c);
                 }}
               >
-                <img src="/closeicon.png" alt="" />
+                <CloseIcon />
               </button>
             </div>
           ))}
@@ -780,6 +795,59 @@ function Chat({ chats }) {
                 disabled={isSubmitting}
               >
                 {isSubmitting ? "Blocking..." : "Block User"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {chatPendingDelete && (
+        <div className="deleteChatModalOverlay" onClick={closeDeleteChatModal}>
+          <div
+            className="deleteChatModal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="deleteChatModalHeading"
+            ref={deleteChatModalRef}
+            tabIndex={-1}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="deleteChatModalHeader">
+              <div className="deleteChatModalTitle">
+                <span className="deleteChatModalIcon">
+                  <CloseIcon />
+                </span>
+                <h3 id="deleteChatModalHeading">Delete conversation</h3>
+              </div>
+              <button type="button" onClick={closeDeleteChatModal} aria-label="Close">
+                ×
+              </button>
+            </div>
+            <p>
+              Delete your conversation with{" "}
+              {chatPendingDelete.receiver?.username}? The messages in it go
+              with it, and this can't be undone.
+            </p>
+            <div className="deleteChatModalButtons">
+              <button
+                type="button"
+                className="deleteChatCancelBtn"
+                onClick={closeDeleteChatModal}
+                disabled={deletingChatId === chatPendingDelete.id}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="deleteChatConfirmBtn"
+                onClick={() => {
+                  const { id } = chatPendingDelete;
+                  closeDeleteChatModal();
+                  handleDeleteChat(id);
+                }}
+                disabled={deletingChatId === chatPendingDelete.id}
+              >
+                Delete
               </button>
             </div>
           </div>
