@@ -148,6 +148,10 @@ function ProfileUpdatePage() {
                 multiple: false,
                 maxImageFileSize: 2000000,
                 folder: "avatars",
+                // Same two sources as the listing uploader — see the note
+                // there on the twelve-source default and the URL tab's
+                // page-zooming input.
+                sources: ["local", "camera"],
               }}
               setState={setAvatar}
             />

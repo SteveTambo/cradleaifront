@@ -729,6 +729,15 @@ function NewPostPage() {
             uploadPreset: "cradleapp",
             folder: "posts",
             clientAllowedFormats: ["image", "video"],
+            // Left unset, the widget offers twelve sources — Dropbox, Box,
+            // Shutterstock, Getty, iStock, Unsplash, OneDrive, SharePoint
+            // and the rest — which is a long list to scroll past on a phone
+            // for an app whose photos come off the phone itself. "Web
+            // Address" also carries the one input we can't fix: it's inside
+            // Cloudinary's cross-origin iframe, below the 16px that stops
+            // mobile browsers zooming the page on focus, and no stylesheet
+            // of ours can reach it.
+            sources: ["local", "camera"],
             text: {
               "sources.local.title": "Upload Photos",
             },
