@@ -22,6 +22,11 @@ function List({
   page,
   totalPages: controlledTotalPages,
   onPageChange,
+  // What to say when there's nothing to show. The default is written for
+  // the search results page; the profile passes its own, since "no listings
+  // matched" is the wrong sentence for a section that's simply empty.
+  emptyTitle = "No listings matched",
+  emptyMessage = "Try a different area, a wider price range, or fewer bedrooms.",
 }) {
   const isControlled = page !== undefined;
 
@@ -60,6 +65,41 @@ function List({
     // starts the user at card one, instead of leaving them mid-scroll.
     listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  // Rendering nothing at all was the old behaviour: a search with no
+  // matches left a blank page under the filter with no explanation, and the
+  // profile's empty sections were just a heading over white space.
+  if (visiblePosts.length === 0) {
+    return (
+      <div className="listWrapper">
+        <div className="listEmpty">
+          <svg
+            className="listEmpty__icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+            <path d="M9.5 14.5h5" />
+          </svg>
+          <p className="listEmpty__title">{emptyTitle}</p>
+          <p className="listEmpty__message">{emptyMessage}</p>
+        </div>
+        {/* Kept below the message: on a server-paginated list you can land
+            on a page that no longer has anything on it, and the controls
+            are the way back. Pagination hides itself at a single page. */}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="listWrapper">

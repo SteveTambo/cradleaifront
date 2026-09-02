@@ -1,3 +1,5 @@
+@import "../../responsive.scss";
+
 .listWrapper {
   display: flex;
   flex-direction: column;
@@ -7,4 +9,55 @@
   display: flex;
   flex-direction: column;
   gap: 50px;
+}
+
+// Shown in place of the cards when there's nothing to show. Same shape as
+// ErrorState (icon, title, line of guidance) minus its red and its retry
+// button — an empty result isn't a failure and there's nothing to retry.
+.listEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 40px 20px;
+  border-radius: 18px;
+  background-color: rgba(17, 24, 39, 0.02);
+  border: 1px dashed rgba(17, 24, 39, 0.12);
+
+  @include sm {
+    padding: 28px 16px;
+    border-radius: 16px;
+  }
+
+  &__icon {
+    width: 32px;
+    height: 32px;
+    color: $color-text-muted;
+    margin-bottom: 6px;
+
+    @include sm {
+      width: 28px;
+      height: 28px;
+    }
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: $color-text-primary;
+
+    @include sm {
+      font-size: 14px;
+    }
+  }
+
+  &__message {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: $color-text-secondary;
+    max-width: 34ch;
+  }
 }
