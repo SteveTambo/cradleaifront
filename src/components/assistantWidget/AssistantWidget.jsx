@@ -26,6 +26,11 @@ const GREETING_TIPS = [
   'Name an area, e.g. "2-bed apartments in Kilimani"',
   "Mention your budget or price range",
   "Ask about pricing, availability, or booking a viewing",
+  // Urus answers how-do-I questions about the app now (see cradleaiback's
+  // HOW_TO_TOPICS) and takes you to the page that does it — worth saying,
+  // since nobody would think to ask an assistant labelled "listings,
+  // pricing, availability" where their referral code lives.
+  "Ask how to do something — post a listing, change your photo, find your referral code",
 ];
 
 // Small local components so the closed bar and the open input can show the
@@ -209,7 +214,7 @@ const AssistantWidget = () => {
                   <span className="assistantBadge">AI</span>
                 </span>
                 <span className="assistantHeaderHint">
-                  Listings, pricing &amp; availability
+                  Listings, pricing &amp; how things work
                 </span>
               </span>
             </span>
@@ -239,7 +244,11 @@ const AssistantWidget = () => {
               <>
                 {!chat?.messages?.length && (
                   <div className="assistantBubble assistant">
-                    <div>Hey, I'm Urus! Ask me about listings, pricing, or availability.</div>
+                    <div>
+                      Hey, I&apos;m Urus! Ask me about listings and pricing, or
+                      how to get something done here — I&apos;ll take you
+                      straight to the right page.
+                    </div>
                     <ul className="assistantTips">
                       {GREETING_TIPS.map((tip) => (
                         <li key={tip}>{tip}</li>

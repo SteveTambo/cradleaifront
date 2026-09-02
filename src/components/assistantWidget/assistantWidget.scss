@@ -434,6 +434,15 @@ $assistant-headroom-sm: calc(100px + 12px + env(safe-area-inset-top));
     }
   }
 
+  // A touch taller than the desktop bar: a thumb has less to aim at than a
+  // cursor, and the extra 3px is the difference between comfortable and
+  // cramped next to the 38px send button inside it.
+  @media (max-width: 767px) {
+    .assistantBar {
+      min-height: 52px;
+    }
+  }
+
   .assistantBarIcon {
     width: 20px;
     height: 20px;
