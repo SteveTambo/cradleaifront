@@ -1,13 +1,22 @@
 import "./listPage.scss";
 import Filter from "../../components/filter/Filter";
 import List from "../../components/list/List";
-import Map from "../../components/map/Map";
 import { Await, useLoaderData, useSearchParams } from "react-router-dom";
-import { Suspense, useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import LinearProgress from "@mui/material/LinearProgress";
 import { matchesPostFilters } from "../../lib/searchFilters";
 import { getCityCenter } from "../../lib/locations";
 import ErrorState from "../../components/errorState/ErrorState";
+import { useMediaQuery } from "../../lib/useMediaQuery";
+
+// The map is display:none below the desktop layout (listPage.scss), but it
+// was still imported and mounted there — every phone visiting this page
+// downloaded Leaflet (~51kB gzipped) to render something it would never
+// see. Loaded on demand now, and only where it's actually shown.
+const Map = lazy(() => import("../../components/map/Map"));
+
+// Matches the `md` breakpoint the stylesheet hides .mapContainer at.
+const DESKTOP_LAYOUT = "(min-width: 1025px)";
 
 function ListPage() {
   const data = useLoaderData();
@@ -27,6 +36,8 @@ function ListPage() {
   );
 
   const currentPage = Math.max(1, parseInt(searchParams.get("page"), 10) || 1);
+
+  const showMap = useMediaQuery(DESKTOP_LAYOUT);
 
   // Changing the page updates the URL, which reruns listPageLoader and
   // fetches that page from the (now server-paginated) /posts endpoint —
@@ -90,33 +101,35 @@ function ListPage() {
           </Suspense>
         </div>
       </div>
-      <div className="mapContainer">
-        <Suspense fallback={<LinearProgress />}>
-          <Await
-            resolve={data.mapResponse}
-            errorElement={
-              <ErrorState
-                title="Map data didn't load"
-                message="We couldn't reach the server to fetch these listings."
-              />
-            }
-          >
-            {(mapResponse) => {
-              // Separate fetch from the list above (data.mapResponse, not
-              // data.postResponse) so the map plots every matching listing
-              // regardless of which page the list is currently showing,
-              // instead of losing pins as the user pages through the list.
-              const filteredPosts = (
-                mapResponse.data?.posts || []
-              ).filter((post) => matchesPostFilters(post, filters));
+      {showMap && (
+        <div className="mapContainer">
+          <Suspense fallback={<LinearProgress />}>
+            <Await
+              resolve={data.mapResponse}
+              errorElement={
+                <ErrorState
+                  title="Map data didn't load"
+                  message="We couldn't reach the server to fetch these listings."
+                />
+              }
+            >
+              {(mapResponse) => {
+                // Separate fetch from the list above (data.mapResponse, not
+                // data.postResponse) so the map plots every matching listing
+                // regardless of which page the list is currently showing,
+                // instead of losing pins as the user pages through the list.
+                const filteredPosts = (
+                  mapResponse.data?.posts || []
+                ).filter((post) => matchesPostFilters(post, filters));
 
-              return (
-                <Map items={filteredPosts} searchLocation={searchLocation} />
-              );
-            }}
-          </Await>
-        </Suspense>
-      </div>
+                return (
+                  <Map items={filteredPosts} searchLocation={searchLocation} />
+                );
+              }}
+            </Await>
+          </Suspense>
+        </div>
+      )}
     </div>
   );
 }
