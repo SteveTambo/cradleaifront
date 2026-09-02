@@ -380,6 +380,33 @@
           margin: 6px 0;
         }
 
+        // A "how do I…" answer's page link (see renderChatMessage.jsx). Same
+        // cyan as the homepage Search button and the assistant's own send
+        // button: it's the thing to press.
+        .pageLinkWrap {
+          margin: 8px 0 0;
+        }
+
+        .pageLinkBtn {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 9px 14px;
+          border-radius: $radius-pill;
+          background: $gradient-search-cta;
+          color: $color-cta-ink;
+          font-size: 12.5px;
+          font-weight: 700;
+          text-decoration: none;
+          box-shadow: $shadow-cta;
+          transition: transform $transition-fast, box-shadow $transition-base;
+
+          &:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px rgba(108, 201, 236, 0.45);
+          }
+        }
+
         .filterLinkBtn,
         .listingLinkBtn {
           display: inline-flex;
