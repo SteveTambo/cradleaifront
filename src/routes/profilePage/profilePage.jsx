@@ -635,6 +635,8 @@ function ProfilePage() {
                   showDeleteButton
                   onDeleted={handlePostDeleted}
                   showAvailabilityToggle
+                  emptyTitle="No listings yet"
+                  emptyMessage="Anything you post shows up here, where you can edit it or take it down."
                 />
               )}
             </Await>
@@ -660,6 +662,8 @@ function ProfilePage() {
                   perPage={2}
                   showUnsaveButton
                   onUnsaved={handlePostUnsaved}
+                  emptyTitle="Nothing saved yet"
+                  emptyMessage="Save a listing from its page and it'll be waiting here."
                 />
               )}
             </Await>
