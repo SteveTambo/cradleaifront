@@ -27,7 +27,7 @@ export default [
     // artifacts as if they were source, producing hundreds of nonsense
     // findings (empty blocks, self-assignments, undefined Sentry globals,
     // etc. from a minified file).
-    ignores: ["dist", "android", "node_modules", "app", "capacitor-cordova-android-plugins"],
+    ignores: ["dist", "android", "node_modules"],
   },
   js.configs.recommended,
   react.configs.flat.recommended,
