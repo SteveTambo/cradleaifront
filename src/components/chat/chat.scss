@@ -54,6 +54,14 @@
       display: flex;
       align-items: center;
       gap: 20px;
+
+      // A phone row is ~375px wide, and the name and preview sharing it
+      // left the preview about eight characters. Tighter here, with the
+      // two stacked (see .messageBody), the preview gets the full width.
+      @include sm {
+        padding: 14px;
+        gap: 12px;
+      }
       cursor: pointer;
       position: relative;
       overflow: hidden;
@@ -75,8 +83,21 @@
       // Unread/unseen chat-list row — was an inline style={{ backgroundColor }}
       // toggled off the same boolean; moved here so dark-mode/theme overrides
       // can target it like every other .message state.
+      // Was a full yellow wash over the row, which read as a highlight of
+      // the whole conversation rather than "unread". A tint this light plus
+      // the name in the primary ink says the same thing more quietly.
       &.isUnseen {
-        background-color: #fecd514e;
+        background-color: #fffdf5;
+        border-color: rgba(254, 205, 81, 0.55);
+
+        .contactNameText {
+          color: $color-text-primary;
+        }
+
+        > .messageBody > p {
+          color: $color-text-primary;
+          font-weight: 500;
+        }
       }
 
       img {
@@ -87,13 +108,39 @@
         flex-shrink: 0;
       }
 
-      > .contactName {
+      // The preview of the last message: up to two lines, then ellipsised,
+      // and quieter than the name above it. Two lines rather than one
+      // because a single phone-width line cuts most messages off mid-word.
+      > .messageBody > p {
+        margin: 0;
+        font-size: 13.5px;
+        line-height: 1.35;
+        color: $color-text-secondary;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+
+      .messageBody {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        // Clear of the delete button in the corner, so a long name or
+        // preview doesn't run underneath it.
+        padding-right: 26px;
+      }
+
+      .contactName {
         display: inline-flex;
         align-items: center;
         gap: 4px;
         flex-shrink: 1;
         min-width: 0;
-        max-width: 45%;
+        max-width: 100%;
 
         .contactNameText {
           font-weight: bold;
@@ -105,33 +152,40 @@
         }
       }
 
-      p {
-        flex: 1;
-        min-width: 0;
-        margin: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      button {
+      // Was a 14px raster sticker in the very corner: hard to hit on
+      // purpose, easy to hit by accident, and it deleted the conversation
+      // on that one tap. It now asks first (see Chat.jsx) and has a target
+      // worth aiming at.
+      .deleteChatBtn {
         position: absolute;
-        top: 0; /* Position at the top */
-        right: 0; /* Position at the right */
-        margin: 4px; /* Add some margin for spacing */
-        background-color: transparent;
+        top: 6px;
+        right: 6px;
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
         border: none;
+        border-radius: 50%;
+        background-color: transparent;
+        color: $color-text-muted;
+        cursor: pointer;
+        transition: background-color $transition-fast, color $transition-fast;
 
-        img {
-          width: 14px;
-          height: 14px;
+        svg {
+          width: 13px;
+          height: 13px;
         }
-        &:hover {
-          scale: 1.5 1.5;
+
+        &:hover:not(:disabled) {
+          background-color: rgba(17, 24, 39, 0.06);
+          color: $color-danger;
         }
 
         &:disabled {
           cursor: wait;
+          opacity: 0.5;
         }
       }
     }
@@ -942,6 +996,54 @@
     }
 
     .blockConfirmBtn {
+      @extend %confirmModalPrimaryBtn;
+    }
+  }
+}
+
+// Delete conversation dialog — same shell as the Report and Block dialogs
+// above; the only destructive one of the three, so it takes the danger
+// treatment on its confirm button.
+.deleteChatModalOverlay {
+  @extend %confirmModalOverlay;
+}
+
+.deleteChatModal {
+  @extend %confirmModalShell;
+
+  p {
+    text-align: left;
+  }
+
+  .deleteChatModalHeader {
+    @extend %confirmModalHeader;
+
+    .deleteChatModalTitle {
+      @extend %confirmModalTitle;
+
+      .deleteChatModalIcon {
+        @extend %confirmModalIcon;
+
+        svg {
+          width: 16px;
+          height: 16px;
+        }
+      }
+    }
+
+    button {
+      @extend %confirmModalCloseBtn;
+    }
+  }
+
+  .deleteChatModalButtons {
+    @extend %confirmModalButtonRow;
+
+    .deleteChatCancelBtn {
+      @extend %confirmModalCancelBtn;
+    }
+
+    .deleteChatConfirmBtn {
       @extend %confirmModalPrimaryBtn;
     }
   }

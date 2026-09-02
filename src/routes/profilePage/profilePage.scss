@@ -1040,6 +1040,13 @@
       min-width: 0;
       width: 100%;
       max-width: 100%;
+
+      // 40px of the ~375px a phone has was going to padding around a card
+      // that already sits inside the page's own gutters — that width is
+      // worth more to the message previews inside it.
+      @include sm {
+        padding: 0 10px;
+      }
     }
   }
 

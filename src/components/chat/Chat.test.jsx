@@ -220,9 +220,27 @@ describe("Chat", () => {
     await screen.findByRole("textbox"); // confirm the chat box actually opened first
     await user.click(screen.getByRole("button", { name: "Delete chat with Jamie" }));
 
+    // Deleting a conversation asks first — the row button opens the
+    // confirm dialog rather than deleting on the spot.
+    const dialog = await screen.findByRole("dialog", { name: /Delete conversation/i });
+    expect(apiRequest.delete).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+
     expect(apiRequest.delete).toHaveBeenCalledWith("/chats/chat1");
     await waitFor(() => expect(screen.queryByText("Jamie")).not.toBeInTheDocument());
     expect(useToastStore.getState().message).toBe("Chat deleted successfully!");
+  });
+
+  test("cancelling the delete dialog leaves the conversation alone", async () => {
+    const user = userEvent.setup();
+    renderChat();
+
+    await user.click(screen.getByRole("button", { name: "Delete chat with Jamie" }));
+    const dialog = await screen.findByRole("dialog", { name: /Delete conversation/i });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    expect(apiRequest.delete).not.toHaveBeenCalled();
+    expect(screen.getByText("Jamie")).toBeInTheDocument();
   });
 
   test("blocking a user closes the open chat, shows the Blocked badge, and toasts", async () => {
