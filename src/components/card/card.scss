@@ -4,13 +4,25 @@
   display: flex;
   gap: 20px;
 
+  // Below the desktop layout the photo used to be hidden outright, which
+  // left a property search with no property photos on every phone, tablet
+  // and small laptop window — and, since the photo is also the card's main
+  // link, cut the only way into a listing down to the title text. The card
+  // stacks instead: photo across the top, details under it.
+  @include md {
+    flex-direction: column;
+    gap: 12px;
+  }
+
   .imageContainer {
     flex: 2;
     min-width: 0;
     height: 200px;
 
     @include md {
-      display: none;
+      flex: none;
+      width: 100%;
+      height: auto;
     }
 
     img {
@@ -18,6 +30,19 @@
       height: 100%;
       object-fit: cover;
       border-radius: 10px;
+
+      // The ratio goes on the image, not the box around it: the box's
+      // height is auto here, so a ratio there would be resolved against a
+      // child whose own height depends on the box — the browser breaks
+      // that cycle by falling back to the photo's natural height, which
+      // is how a portrait shot ended up 461px tall on a 343px card. A
+      // fixed height instead of a ratio would crop unpredictably across
+      // phone widths; this keeps one shape from a 320px phone to a 1024px
+      // tablet, with object-fit doing the cropping.
+      @include md {
+        height: auto;
+        aspect-ratio: 16 / 10;
+      }
     }
   }
   .textContainer {
