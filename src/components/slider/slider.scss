@@ -8,6 +8,8 @@ $gold-deep: #f7c14b;
 $ink: #1a1a1a;
 
 .slider {
+  position: relative;
+
   .gallery {
     position: relative;
     width: 100%;
@@ -19,9 +21,48 @@ $ink: #1a1a1a;
       height: 340px;
     }
 
+    // A three-column layout squeezed onto a phone gave four 50px tiles —
+    // too small to make out, with the "view all" pill sitting on top of
+    // them. On mobile the same elements become one full-width photo at a
+    // time, swiped, which is what a phone gallery is expected to be.
     @include sm {
-      height: 260px;
+      height: 300px;
       gap: 8px;
+      display: flex;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+
+      // Dissolves the grid wrapper so its photos become items of the strip
+      // alongside the hero, without needing a second DOM shape for mobile.
+      .gallery__grid {
+        display: contents;
+      }
+
+      .gallery__hero,
+      .gallery__cell {
+        flex: 0 0 100%;
+        height: 100%;
+        scroll-snap-align: center;
+        border-radius: 14px;
+
+        // The strip shows every photo, so there's no hidden remainder to
+        // count, and nothing is hidden behind an overlay.
+        &:nth-child(n + 5) {
+          display: block;
+        }
+      }
+
+      .gallery__more {
+        display: none;
+      }
     }
 
     &__hero {
@@ -97,6 +138,12 @@ $ink: #1a1a1a;
     }
 
     &__cell {
+      // Every photo after the first is in the DOM for the mobile strip;
+      // the desktop grid only has room for four of them.
+      &:nth-child(n + 5) {
+        display: none;
+      }
+
       position: relative;
       border-radius: 16px;
       overflow: hidden;
@@ -135,6 +182,21 @@ $ink: #1a1a1a;
 
       @include sm {
         font-size: 16px;
+      }
+    }
+
+    &__viewAllLabel {
+      @include sm {
+        display: none;
+      }
+    }
+
+    &__counter {
+      display: none;
+      font-variant-numeric: tabular-nums;
+
+      @include sm {
+        display: inline;
       }
     }
 
