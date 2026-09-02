@@ -28,22 +28,38 @@ function UploadWidget({ uwConfig, setState }) {
   const widgetRef = useRef(null);
 
   useEffect(() => {
-    // Check if the script is already loaded
-    if (!loaded) {
-      const uwScript = document.getElementById("uw");
-      if (!uwScript) {
-        // If not loaded, create and load the script
-        const script = document.createElement("script");
-        script.setAttribute("async", "");
-        script.setAttribute("id", "uw");
-        script.src = "https://upload-widget.cloudinary.com/global/all.js";
-        script.addEventListener("load", () => setLoaded(true));
-        document.body.appendChild(script);
-      } else {
-        // If already loaded, update the state
-        setLoaded(true);
-      }
+    if (loaded) return;
+
+    // The tag being in the document doesn't mean the script has finished
+    // running. Treating those as the same thing is what made this crash:
+    // the second mount found the tag the first mount had just appended,
+    // declared the widget ready, and called into window.cloudinary while it
+    // was still undefined — taking the whole page down to the error
+    // boundary. It happens every time in development (StrictMode mounts
+    // twice) and can happen in production to anyone who opens this page,
+    // navigates away before the script lands, and comes back.
+    if (window.cloudinary) {
+      setLoaded(true);
+      return;
     }
+
+    const existing = document.getElementById("uw");
+    if (existing) {
+      // Someone else already started it; wait for the same load event they
+      // are waiting for rather than assuming it's done.
+      const onLoad = () => setLoaded(true);
+      existing.addEventListener("load", onLoad);
+      return () => existing.removeEventListener("load", onLoad);
+    }
+
+    const script = document.createElement("script");
+    script.setAttribute("async", "");
+    script.setAttribute("id", "uw");
+    script.src = "https://upload-widget.cloudinary.com/global/all.js";
+    const onLoad = () => setLoaded(true);
+    script.addEventListener("load", onLoad);
+    document.body.appendChild(script);
+    return () => script.removeEventListener("load", onLoad);
   }, [loaded]);
 
   // Create the widget instance once the script is ready, not on every
@@ -52,7 +68,9 @@ function UploadWidget({ uwConfig, setState }) {
   // duplicate listeners (and duplicate widget instances) the more times a
   // user opened the uploader in one session.
   useEffect(() => {
-    if (!loaded) return;
+    // Both conditions, not just the flag: a script that 200s without
+    // defining window.cloudinary would otherwise throw here.
+    if (!loaded || !window.cloudinary) return;
 
     widgetRef.current = window.cloudinary.createUploadWidget(
       uwConfig,
@@ -99,6 +117,9 @@ function UploadWidget({ uwConfig, setState }) {
         id="upload_widget"
         className="cloudinary-button"
         onClick={openWidget}
+        // Until the script lands this button has nothing to open, and a
+        // tap that silently does nothing reads as a broken app.
+        disabled={!loaded}
       >
         Upload
       </button>
