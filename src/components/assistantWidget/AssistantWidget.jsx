@@ -28,6 +28,43 @@ const GREETING_TIPS = [
   "Ask about pricing, availability, or booking a viewing",
 ];
 
+// Small local components so the closed bar and the open input can show the
+// same two glyphs without either copy drifting from the other.
+function SparkleIcon({ className }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3.5l1.7 4.3 4.3 1.7-4.3 1.7L12 15.5l-1.7-4.3L6 9.5l4.3-1.7z" />
+      <path d="M18 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" />
+    </svg>
+  );
+}
+
+function ArrowIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h13" />
+      <path d="M12.5 6.5L19 12l-6.5 5.5" />
+    </svg>
+  );
+}
+
 const AssistantWidget = () => {
   const { currentUser } = useContext(AuthContext);
 
@@ -164,8 +201,17 @@ const AssistantWidget = () => {
               <span className="assistantHeaderAvatar">
                 <img src="/logo.png" alt="" />
               </span>
-              Urus
-              <span className="assistantBadge">AI</span>
+              {/* Name over a muted one-liner, mirroring the search card's
+                  LOCATION / "Search a city or suburb" pairing. */}
+              <span className="assistantHeaderText">
+                <span className="assistantHeaderName">
+                  Urus
+                  <span className="assistantBadge">AI</span>
+                </span>
+                <span className="assistantHeaderHint">
+                  Listings, pricing &amp; availability
+                </span>
+              </span>
             </span>
             <button
               type="button"
@@ -223,33 +269,52 @@ const AssistantWidget = () => {
             <div ref={messageEndRef} />
           </div>
 
-          {currentUser && (
-            <form className="assistantInputRow" onSubmit={handleSend}>
-              <input
-                type="text"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Ask a question…"
-                disabled={isSending || loadingChat || !chat}
-                aria-label="Your question"
-              />
-              <button type="submit" disabled={isSending || loadingChat || !chat || !draft.trim()} aria-label="Send">
-                {isSending ? <span className="assistantSendSpinner" /> : "➔"}
-              </button>
-            </form>
-          )}
         </div>
       )}
 
-      <button
-        type="button"
-        className="assistantLauncher"
-        onClick={handleToggle}
-        aria-label={open ? "Close assistant" : "Open assistant"}
-      >
-        {open ? "×" : <img src="/logo.png" alt="" />}
-      </button>
+      {/* The dock replaces the old floating round launcher: closed, it's a
+          bar across the bottom of the screen inviting a question; open, the
+          same bar becomes the input for the conversation above it. One
+          element in one place, rather than a circle that turns into a
+          panel with its own separate input. */}
+      <div className="assistantDock">
+        {open && currentUser ? (
+          <form className="assistantBar" onSubmit={handleSend}>
+            <SparkleIcon className="assistantBarIcon" />
+            <input
+              type="text"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Ask a question…"
+              disabled={isSending || loadingChat || !chat}
+              aria-label="Your question"
+            />
+            <button
+              type="submit"
+              className="assistantSend"
+              disabled={isSending || loadingChat || !chat || !draft.trim()}
+              aria-label="Send"
+            >
+              {isSending ? <span className="assistantSendSpinner" /> : <ArrowIcon />}
+            </button>
+          </form>
+        ) : (
+          <button
+            type="button"
+            className="assistantBar assistantBarClosed"
+            onClick={handleToggle}
+            aria-expanded={open}
+            aria-label={open ? "Close assistant" : "Ask Urus anything"}
+          >
+            <SparkleIcon className="assistantBarIcon" />
+            <span className="assistantBarLabel">Ask Urus anything</span>
+            <span className="assistantSend" aria-hidden="true">
+              <ArrowIcon />
+            </span>
+          </button>
+        )}
+      </div>
     </div>
   );
 };

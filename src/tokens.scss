@@ -51,6 +51,13 @@ $color-surface-alt: #fafbfc;
 $gradient-danger: linear-gradient(135deg, #{$color-danger-light} 0%, #{$color-danger} 100%); // was repeated 6x
 $gradient-warning: linear-gradient(135deg, #{$color-warning-light} 0%, #{$color-warning} 100%); // was repeated 2x
 $gradient-assistant: linear-gradient(135deg, #{$color-assistant-blue}, #{$color-assistant-purple}); // was repeated 2x
+// The search card's call-to-action cyan, now also the assistant panel's
+// send button and the user's own chat bubbles — one color for "this is the
+// thing you press / this is you", rather than a second blue per component.
+$gradient-search-cta: linear-gradient(135deg, #bdeefd 0%, #6cc9ec 100%);
+$color-cta-ink: #0b3a4a; // legible dark teal on the cyan above
+$shadow-cta: 0 6px 16px rgba(108, 201, 236, 0.35);
+
 $gradient-skeleton: linear-gradient(90deg, #eef0f3 25%, #f6f7f9 37%, #eef0f3 63%); // shimmer placeholder, repeated 4x
 
 // ---- Radii ------------------------------------------------------------
@@ -71,6 +78,15 @@ $shadow-focus-danger: 0 0 0 3px rgba(239, 68, 68, 0.15); // danger input/button 
 $shadow-focus-brand: 0 0 0 3px rgba(108, 60, 233, 0.12); // brand input/button focus ring, repeated 3x
 $shadow-card: 0 6px 16px rgba(16, 24, 40, 0.1);
 $shadow-modal: 0 24px 48px rgba(31, 20, 90, 0.28);
+
+// ---- Layout ------------------------------------------------------------
+// The room the assistant's floating ask bar takes up at the bottom of the
+// screen on mobile: the 49px bar, the 12px it sits above the screen edge,
+// and 12px of air so a page's last line doesn't end flush against it.
+// Pages reserve this at the end of their content (layout.scss) — the bar
+// floats over everything else, but nothing should be stuck under it
+// permanently.
+$assistant-dock-height: 73px;
 
 // ---- Motion ------------------------------------------------------------
 $transition-fast: 0.15s ease; // hover/active micro-interactions, repeated 21x
