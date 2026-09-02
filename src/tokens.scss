@@ -81,12 +81,12 @@ $shadow-modal: 0 24px 48px rgba(31, 20, 90, 0.28);
 
 // ---- Layout ------------------------------------------------------------
 // The room the assistant's floating ask bar takes up at the bottom of the
-// screen on mobile: the 49px bar, the 12px it sits above the screen edge,
+// screen on mobile: the 49px bar, the 16px it sits above the screen edge,
 // and 12px of air so a page's last line doesn't end flush against it.
 // Pages reserve this at the end of their content (layout.scss) — the bar
 // floats over everything else, but nothing should be stuck under it
 // permanently.
-$assistant-dock-height: 73px;
+$assistant-dock-height: 77px;
 
 // ---- Motion ------------------------------------------------------------
 $transition-fast: 0.15s ease; // hover/active micro-interactions, repeated 21x

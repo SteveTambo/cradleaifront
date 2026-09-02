@@ -27,8 +27,11 @@ $assistant-headroom-sm: calc(100px + 12px + env(safe-area-inset-top));
   // Inset from the screen edges and from each other: the panel and the bar
   // are two things floating over the page, not a tray bolted to the bottom
   // of it. Nothing behind them is opaque, so the page shows through the
-  // gaps and they read as hovering.
-  padding: 0 12px calc(12px + env(safe-area-inset-bottom));
+  // gaps and they read as hovering. The side inset is deliberately wider
+  // than the 12px gutters the page's own cards use -- these sit on top of
+  // the page, and the extra margin is what keeps them looking that way
+  // instead of like another column of content.
+  padding: 0 20px calc(16px + env(safe-area-inset-bottom));
   gap: 10px;
   // Only as tall as it needs to be, and never up under the navbar (whose
   // z-index: 999 beats this) — the panel inside shrinks to fit whatever is
@@ -50,7 +53,7 @@ $assistant-headroom-sm: calc(100px + 12px + env(safe-area-inset-top));
     // scrolls. min-height: 0 lets it actually shrink inside the flex column
     // when the viewport is short.
     min-height: 0;
-    max-height: 440px;
+    max-height: 480px;
     background: $color-surface;
     // Rounded all the way round and shadowed on every side — it's hovering
     // above the page, not docked to an edge of it.
