@@ -6,7 +6,6 @@ import { format } from "timeago.js";
 import { SocketContext } from "../../context/SocketContext";
 import { useNotificationStore } from "../../lib/notificationStore";
 import { useToastStore } from "../../lib/toastStore";
-import InfoTooltip from "../infoTooltip/InfoTooltip";
 import VerifiedBadge from "../verifiedBadge/VerifiedBadge";
 import BlockedBadge from "../blockedBadge/BlockedBadge";
 import Pagination from "../pagination/Pagination";
@@ -129,7 +128,6 @@ function useModalA11y(modalRef, isOpen, onClose) {
 
 function Chat({ chats }) {
   const [chat, setChat] = useState(null);
-  const [isAssistantChat, setIsAssistantChat] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const sendLockRef = useRef(false);
   const [deletingChatId, setDeletingChatId] = useState(null);
@@ -160,11 +158,10 @@ function Chat({ chats }) {
   useModalA11y(reportModalRef, showReportModal, closeReportModal);
   useModalA11y(blockModalRef, showBlockModal, closeBlockModal);
 
-  // Closing the open conversation plays a brief exit animation and (on
-  // assistant chats) waits on a delete request, so the box needs to stay
-  // mounted for a moment after the user taps close. This guards against a
-  // second tap re-triggering the network call mid-close, and drives the
-  // spinner/disabled state on the close button itself.
+  // Closing the open conversation plays a brief exit animation, so the box
+  // needs to stay mounted for a moment after the user taps close. This
+  // guards against a second tap re-triggering the close mid-animation, and
+  // drives the spinner/disabled state on the close button itself.
   const [isClosingChat, setIsClosingChat] = useState(false);
   const CLOSE_ANIM_MS = 200;
 
@@ -222,7 +219,6 @@ function Chat({ chats }) {
       // the inbox list rather than removing it, now that it carries a
       // "Blocked" badge instead of just disappearing.
       setChat(null);
-      setIsAssistantChat(false);
       setShowBlockModal(false);
     } catch (err) {
       console.log(err);
@@ -353,65 +349,17 @@ function Chat({ chats }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat, showReportModal, showBlockModal, isClosingChat]);
 
-  const handleOpenAssistant = async () => {
-    try {
-      const res = await apiRequest("/chats/assistant");
-      // The assistant conversation is meant to feel ephemeral: every time
-      // it's opened fresh (after a reload, leaving/returning to the page,
-      // or just closing and reopening the bubble), start with a blank
-      // slate instead of replaying the full accumulated history — that's
-      // what was causing the bubble to look overwhelmed with old text.
-      const openedAt = Date.now();
-      const freshMessages = (res.data.messages || []).filter(
-        (m) => new Date(m.createdAt).getTime() >= openedAt,
-      );
-      setChat({ ...res.data, messages: freshMessages });
-      setIsAssistantChat(true);
-    } catch (err) {
-      console.log(err);
-      showToast("Assistant is not available right now.", "error");
-    }
-  };
-
-  // Closing the assistant bubble actually deletes that conversation
-  // server-side (messages cascade-delete with it), so the next time it's
-  // opened — even without a reload — it starts completely fresh.
   const handleCloseChat = async () => {
-    // Guard re-entry: a second tap/Escape while the close animation and
-    // (for assistant chats) the delete request are still in flight would
-    // otherwise fire the delete twice.
+    // Guard re-entry: a second tap/Escape while the close animation is
+    // still running would otherwise close an already-closing box.
     if (isClosingChat || !chat) return;
     setIsClosingChat(true);
 
-    const deleteAssistantChat = async () => {
-      if (!isAssistantChat) return;
-      try {
-        await apiRequest.delete("/chats/" + chat.id);
-      } catch (err) {
-        console.log(err);
-        // Delete failed — the conversation lingers server-side. Mark it
-        // read as a fallback so it can't still surface as an unread
-        // notification; it'll get filtered out client-side next open
-        // anyway (see handleOpenAssistant).
-        try {
-          await apiRequest.put("/chats/read/" + chat.id);
-        } catch (readErr) {
-          console.log(readErr);
-        }
-      }
-    };
-
-    // Run the network cleanup alongside a minimum-duration timer so the
-    // exit animation always gets to finish, whether the request is
-    // instant or slow — same "at least N ms" pattern already used for the
-    // list-row delete button below.
-    await Promise.all([
-      deleteAssistantChat(),
-      new Promise((resolve) => setTimeout(resolve, CLOSE_ANIM_MS)),
-    ]);
+    // Hold for the exit animation — same "at least N ms" pattern already
+    // used for the list-row delete button below.
+    await new Promise((resolve) => setTimeout(resolve, CLOSE_ANIM_MS));
 
     setChat(null);
-    setIsAssistantChat(false);
     setIsClosingChat(false);
 
     // Hand focus/scroll back to the inbox. On the stacked mobile/tablet
@@ -438,7 +386,6 @@ function Chat({ chats }) {
         decrease();
       }
       setChat({ ...res.data, receiver });
-      setIsAssistantChat(false);
 
       // Update the seen status of the opened chat
       setSeenChats((prev) => ({
@@ -476,15 +423,12 @@ function Chat({ chats }) {
       });
       showToast("Message sent!");
 
-      // The assistant's reply arrives here, synchronously, in the POST
-      // response — not through the socket "getMessage" event, which is the
-      // only other place that marks a chat read. Without this, the bot's
-      // reply sits on the server flagged unseen even while it's sitting
-      // right here on screen, and shows up as a stray unread notification
-      // later if the conversation doesn't get cleanly deleted on close
-      // (e.g. the delete request in handleCloseChat fails, or the user
-      // navigates away before it finishes).
-      if (isAssistantChat && botMessage) {
+      // A bot reply arrives here, synchronously, in the POST response —
+      // not through the socket "getMessage" event, which is the only other
+      // place that marks a chat read. Without this it would sit on the
+      // server flagged unseen even while it's on screen, and show up as a
+      // stray unread notification later.
+      if (botMessage) {
         try {
           await apiRequest.put("/chats/read/" + chat.id);
         } catch (err) {
@@ -557,28 +501,6 @@ function Chat({ chats }) {
       <div className="messages">
         <div className="messagesHeader" ref={messagesTopRef}>
           <h1>Messages</h1>
-          <InfoTooltip label="Tips for getting good answers from Urus">
-            <strong>Getting the best out of Urus</strong>
-            <ul>
-              <li>Name an area, e.g. "2-bed apartments in Kilimani"</li>
-              <li>Mention your budget or price range</li>
-              <li>Ask about pricing, availability, or booking a viewing</li>
-              <li>Stick to one question at a time for clearer answers</li>
-            </ul>
-          </InfoTooltip>
-        </div>
-        <div
-          className="message assistantMessage"
-          onClick={handleOpenAssistant}
-        >
-          <div className="assistantAvatar">
-            <img src="/logo.png" alt="Urus" />
-          </div>
-          <span className="assistantName">
-            Urus
-            <span className="assistantBadge">AI</span>
-          </span>
-          <p>Ask about pricing, availability, viewings...</p>
         </div>
         <div className="messagesList" ref={chatListRef}>
           {pagedChats.map((c) => (
@@ -711,15 +633,6 @@ function Chat({ chats }) {
                 <span>{format(message.createdAt)}</span>
               </div>
             ))}
-            {isSending && isAssistantChat && (
-              <div className="chatMessage typingIndicator">
-                <div>
-                  <span className="dot" />
-                  <span className="dot" />
-                  <span className="dot" />
-                </div>
-              </div>
-            )}
             <div ref={messageEndRef}></div>
           </div>
           <form onSubmit={handleSubmit} className="bottom">

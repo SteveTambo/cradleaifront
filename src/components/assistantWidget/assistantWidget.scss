@@ -2,9 +2,9 @@
 
 // Urus keeps its own accent (the AI badge's gradient) but otherwise wears
 // the same clothes as the homepage search card: white surfaces, hairline
-// rules, small-caps labels, and the cyan CTA. See components/chat/chat.scss
-// for the Messages-page copy of this assistant, which still has the older
-// treatment.
+// rules, small-caps labels, and the cyan CTA. This is now the only way
+// into the assistant — the Messages page used to carry a second copy of
+// it, removed once this one was reachable from every page.
 
 // How far below the top of the screen the panel may start: clear of the
 // site's own <nav> (76px desktop / 100px mobile — see navbar.scss).

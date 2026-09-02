@@ -14,9 +14,8 @@ import Chat from "./Chat.jsx";
 // with it), the send-message happy path and its two failure modes (a 402
 // paywall vs. a generic failure -- same "info" vs "error" toast-type
 // distinction as elsewhere in this app), deleting a chat, and blocking a
-// user. Report-user and the ephemeral AI-assistant conversation aren't
-// covered yet -- flagged as a follow-up rather than expanding this file
-// further in one pass.
+// user. Report-user isn't covered yet -- flagged as a follow-up rather
+// than expanding this file further in one pass.
 
 const CURRENT_USER = { id: "user1", username: "me" };
 const RECEIVER = {
@@ -55,10 +54,9 @@ import apiRequest from "../../lib/apiRequest";
 
 // Routes apiRequest(url) calls (the plain-GET call style) by path, so each
 // test only has to describe the handful of URLs it actually cares about.
-function routeGets({ blocks = [], chatById = {}, assistant = null } = {}) {
+function routeGets({ blocks = [], chatById = {} } = {}) {
   apiRequest.mockImplementation((url) => {
     if (url === "/blocks") return Promise.resolve({ data: blocks });
-    if (url === "/chats/assistant") return Promise.resolve({ data: assistant });
     if (typeof url === "string" && url.startsWith("/chats/")) {
       const id = url.slice("/chats/".length);
       if (chatById[id]) return Promise.resolve({ data: chatById[id] });
