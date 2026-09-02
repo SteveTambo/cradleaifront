@@ -48,7 +48,27 @@ export function renderMessageText(text) {
   let key = 0;
 
   lines.forEach((line) => {
-    // 1. Long filter URL button replacement — its own line, own button.
+    // 1. "How do I…" answers end with a line pointing at the page that
+    // answers them (cradleaiback's HOW_TO_TOPICS emits "— Go to <label>:
+    // <url>"). Matched before the /list rule below, or "— Go to Listings:
+    // /list" would come out as the filtered-search button and lose its
+    // label. A line that doesn't match falls through and renders as the
+    // plain sentence it already reads as.
+    const pageLinkMatch = line.match(/^—\s*Go to (.+?):\s*(\/[\w/-]*)\s*$/);
+    if (pageLinkMatch) {
+      const [, label, url] = pageLinkMatch;
+      nodes.push(
+        <div key={key++} className="pageLinkWrap">
+          <Link to={url} className="pageLinkBtn">
+            <span>{label}</span>
+            <span>➔</span>
+          </Link>
+        </div>,
+      );
+      return;
+    }
+
+    // 2. Long filter URL button replacement — its own line, own button.
     if (line.includes("/list")) {
       const listMatch = line.match(/(\/list\?[^\s]+|\/list\b)/);
       if (listMatch) {
@@ -65,7 +85,7 @@ export function renderMessageText(text) {
       }
     }
 
-    // 2. Break a line into bullet items — handles both "• a • b" all on
+    // 3. Break a line into bullet items — handles both "• a • b" all on
     // one line, and a line that's just one bullet already.
     const bulletParts = line.split("•").filter((p) => p.trim());
 
