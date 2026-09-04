@@ -54,6 +54,15 @@ function FlagIcon() {
   );
 }
 
+// Matches the options in newPostPage's utilities select, and the wording
+// the assistant uses when it changes this field (cradleaiback's
+// lib/assistantEdits.js).
+const UTILITIES_LABELS = {
+  owner: "Owner is responsible",
+  tenant: "Tenant is responsible",
+  shared: "Shared",
+};
+
 function SinglePage() {
   const post = useLoaderData();
 
@@ -398,11 +407,13 @@ function SinglePage() {
               <UtilitiesIcon className="featureIcon" />
               <div className="featureText">
                 <span>Utilities</span>
-                {post.postDetail.utilities === "owner" ? (
-                  <p>Owner is responsible</p>
-                ) : (
-                  <p>Tenant is responsible</p>
-                )}
+                {/* A three-way value was being rendered as a two-way
+                    branch: "shared" — an option the edit form offers —
+                    fell into the else and displayed as "Tenant is
+                    responsible", stating the opposite of the policy to
+                    anyone who chose it. An unset value did the same,
+                    asserting a policy nobody had set. */}
+                <p>{UTILITIES_LABELS[post.postDetail.utilities] || "Not specified"}</p>
               </div>
             </div>
             <div className="feature">
