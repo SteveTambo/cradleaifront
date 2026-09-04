@@ -1,17 +1,55 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import apiRequest from "../../lib/apiRequest";
 import "./whatIsCradle.scss";
 
-// The token numbers a visitor is told on this page. They're set server-side
-// (cradleaiback's lib/rewardConfig.js) and there's no public endpoint for
-// them, so they're stated here as the one place to change if those defaults
-// ever move — rather than sprinkled through the copy below.
-const TOKENS = {
+// What the page says things cost. These are the server's current defaults
+// (cradleaiback's lib/rewardConfig.js), used so the page renders complete on
+// the first frame — but they're env-configurable there, so the real values
+// are fetched below and these are only ever a starting point. Being quietly
+// wrong about prices is the one thing this page can't afford.
+const TOKEN_DEFAULTS = {
   signup: 20,
   post: 10,
   conversation: 10,
   referral: 20,
 };
+
+function useTokenCosts() {
+  const [tokens, setTokens] = useState(TOKEN_DEFAULTS);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    apiRequest
+      .get("/rewards/config")
+      .then(({ data }) => {
+        if (cancelled || !data) return;
+        // Field by field: a malformed or partial response should leave the
+        // defaults standing rather than blank out a number mid-sentence.
+        setTokens((prev) => ({
+          signup: Number.isFinite(data.signupBonus) ? data.signupBonus : prev.signup,
+          post: Number.isFinite(data.postCost) ? data.postCost : prev.post,
+          conversation: Number.isFinite(data.messageUnlockCost)
+            ? data.messageUnlockCost
+            : prev.conversation,
+          referral: Number.isFinite(data.referralReward)
+            ? data.referralReward
+            : prev.referral,
+        }));
+      })
+      // An unreachable API on a page about the product isn't worth an error
+      // state — the defaults are already on screen and are right almost
+      // every time.
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return tokens;
+}
 
 // Reveals are driven by IntersectionObserver rather than a scroll handler:
 // one callback when an element crosses into view, nothing running on every
@@ -105,6 +143,8 @@ function SparkleGlyph({ className = "" }) {
 }
 
 function WhatIsCradle() {
+  const TOKENS = useTokenCosts();
+
   // The chat mock only starts "typing" once it's actually on screen —
   // otherwise the whole exchange plays out while it's still three sections
   // below the fold and there's nothing to see by the time it's reached.
