@@ -210,6 +210,7 @@ function Navbar() {
 
         {/*navtabs*/}
         <Link to="/"> Home</Link>
+        <Link to="/what-is-cradle"> What is Cradle</Link>
         <Link to="/list"> Listings</Link>
         <Link to="/contactus"> Contact Us</Link>
         <Link to="/privacy-policy" className="legalNavLink">
@@ -280,6 +281,9 @@ function Navbar() {
             <Link to="/profile" onClick={closeMenu}>
               Profile
             </Link>
+            <Link to="/what-is-cradle" onClick={closeMenu}>
+              What is Cradle
+            </Link>
             <Link to="/list" onClick={closeMenu}>
               Listings
             </Link>
@@ -297,6 +301,9 @@ function Navbar() {
           <>
             <Link to="/" onClick={closeMenu}>
               Home
+            </Link>
+            <Link to="/what-is-cradle" onClick={closeMenu}>
+              What is Cradle
             </Link>
             <Link to="/list" onClick={closeMenu}>
               Listings
