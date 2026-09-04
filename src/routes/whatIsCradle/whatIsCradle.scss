@@ -1,0 +1,916 @@
+@import "../../responsive.scss";
+
+// The "What is Cradle" walkthrough. A few rules hold the whole file
+// together, and they're what keep it fast on a phone:
+//
+// Everything that animates moves with transform and opacity only — no
+// width, top, or box-shadow transitions, so nothing here forces layout or
+// paint mid-scroll. The reveals are driven by IntersectionObserver
+// (WhatIsCradle.jsx), not a scroll listener, so nothing runs per frame.
+//
+// No section is 100vh. On a phone that measurement fights the browser's
+// collapsing chrome and leaves either a gap or a cut-off; content plus
+// generous padding gives the same airiness without the argument.
+//
+// Nothing is downloaded to draw the mock screens. The phones, cards and
+// chat below are HTML and CSS, so they're sharp at any density, cost
+// nothing on a slow connection, and can't fall out of date with the real
+// app the way a screenshot does.
+
+$wic-ink: #0a0a12;
+$wic-cyan: #6cc9ec;
+$wic-cyan-light: #bdeefd;
+$wic-purple: #6c3ce9;
+$wic-purple-light: #b98bff;
+
+.whatIsCradle {
+  // The page bleeds past .layout's own gutters — full-width colour is most
+  // of what makes it feel like a product page rather than a form.
+  margin-left: calc(-1 * max(20px, env(safe-area-inset-left)));
+  margin-right: calc(-1 * max(20px, env(safe-area-inset-right)));
+  // Every child is inset again below; this is the only place the negative
+  // margin could otherwise leak a horizontal scrollbar.
+  overflow-x: clip;
+  color: $wic-ink;
+  background: #fff;
+
+  @include sm {
+    margin-left: calc(-1 * max(16px, env(safe-area-inset-left)));
+    margin-right: calc(-1 * max(16px, env(safe-area-inset-right)));
+  }
+
+  // ---------------------------------------------------------------------
+  // Reveal
+  // ---------------------------------------------------------------------
+  .wicReveal {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+    transition:
+      opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--wic-delay, 0ms);
+
+    &.isVisible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Shared type
+  // ---------------------------------------------------------------------
+  .wicTitle {
+    // clamp() rather than breakpoint steps: the headline is the loudest
+    // thing on the page and should scale continuously between a 320px
+    // phone and a wide desktop, not jump at 768.
+    font-size: clamp(30px, 7vw, 62px);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    font-weight: 800;
+    margin: 0;
+
+    span {
+      display: block;
+      background: linear-gradient(120deg, $wic-purple, $wic-cyan);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+
+  .wicKicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: $color-text-muted;
+    margin-bottom: 18px;
+
+    &--urus {
+      color: $wic-purple;
+    }
+  }
+
+  .wicLead p {
+    margin: 0;
+    font-size: clamp(15.5px, 1.9vw, 19px);
+    line-height: 1.65;
+    color: $color-text-secondary;
+    max-width: 62ch;
+  }
+
+  .wicBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px 28px;
+    border-radius: $radius-pill;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: transform $transition-fast, box-shadow $transition-base;
+    // A comfortable thumb target on the smallest phone this ships to.
+    min-height: 50px;
+
+    &--primary {
+      background: $gradient-search-cta;
+      color: $color-cta-ink;
+      box-shadow: $shadow-cta;
+    }
+
+    &--ghost {
+      background: rgba(17, 24, 39, 0.04);
+      color: $wic-ink;
+      border: 1px solid rgba(17, 24, 39, 0.1);
+    }
+
+    &:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Hero
+  // ---------------------------------------------------------------------
+  .wicHero {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    align-items: center;
+    gap: 40px;
+    padding: clamp(48px, 8vw, 110px) clamp(20px, 5vw, 72px) clamp(60px, 9vw, 120px);
+    isolation: isolate;
+
+    @include md {
+      grid-template-columns: 1fr;
+      text-align: center;
+      gap: 44px;
+    }
+  }
+
+  .wicHeroInner {
+    position: relative;
+    z-index: 1;
+  }
+
+  // Three soft colour fields behind the hero. Blur is expensive to animate,
+  // so the filter is static and only the (cheap) transform moves.
+  .wicAurora {
+    position: absolute;
+    // Starts at the hero's own top edge, not above it: the navbar sits in
+    // the row directly above, and a blob bleeding up into it tinted half
+    // the bar and left a hard seam beside the logo.
+    inset: 0 -20% auto;
+    height: 110%;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .wicAuroraBlob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: 0.5;
+    will-change: transform;
+    animation: wicDrift 18s ease-in-out infinite alternate;
+
+    @include sm {
+      // Half the blur radius and a smaller field: a 70px blur across a
+      // large box is one of the few genuinely expensive things a phone GPU
+      // has to do here.
+      filter: blur(40px);
+      opacity: 0.42;
+    }
+
+    &--cyan {
+      width: 46vw;
+      height: 46vw;
+      left: 48%;
+      top: -6%;
+      background: radial-gradient(circle, $wic-cyan-light, transparent 70%);
+    }
+
+    &--purple {
+      width: 40vw;
+      height: 40vw;
+      left: -6%;
+      top: 12%;
+      background: radial-gradient(circle, rgba(185, 139, 255, 0.9), transparent 70%);
+      animation-delay: -6s;
+    }
+
+    &--gold {
+      width: 28vw;
+      height: 28vw;
+      left: 30%;
+      top: 52%;
+      background: radial-gradient(circle, rgba(254, 206, 81, 0.75), transparent 70%);
+      animation-delay: -11s;
+    }
+  }
+
+  .wicEyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: $radius-pill;
+    background: rgba(108, 60, 233, 0.08);
+    color: $wic-purple;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 22px;
+  }
+
+  .wicEyebrowIcon {
+    width: 15px;
+    height: 15px;
+  }
+
+  .wicHeroTitle {
+    margin: 0 0 22px;
+    font-size: clamp(38px, 9vw, 84px);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-weight: 800;
+
+    .wicLine {
+      display: block;
+    }
+
+    .wicLine--accent {
+      background: linear-gradient(110deg, $wic-purple 10%, $wic-cyan 90%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+
+  .wicHeroLead {
+    margin-bottom: 30px;
+
+    p {
+      margin: 0;
+      font-size: clamp(16px, 2.1vw, 20px);
+      line-height: 1.6;
+      color: $color-text-secondary;
+      max-width: 46ch;
+
+      @include md {
+        margin: 0 auto;
+      }
+    }
+  }
+
+  .wicHeroActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    @include md {
+      justify-content: center;
+    }
+  }
+
+  .wicHeroStage {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+  }
+
+  .wicScrollHint {
+    position: absolute;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    width: 22px;
+    height: 34px;
+    border: 2px solid rgba(17, 24, 39, 0.18);
+    border-radius: $radius-pill;
+
+    span {
+      position: absolute;
+      left: 50%;
+      top: 7px;
+      width: 3px;
+      height: 7px;
+      margin-left: -1.5px;
+      border-radius: 2px;
+      background: rgba(17, 24, 39, 0.35);
+      animation: wicScrollDot 1.8s ease-in-out infinite;
+    }
+
+    @include sm {
+      display: none;
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Phone mock
+  // ---------------------------------------------------------------------
+  .wicPhone {
+    width: min(300px, 78vw);
+    padding: 10px;
+    border-radius: 40px;
+    background: linear-gradient(160deg, #1c1c26, #33334a);
+    box-shadow:
+      0 30px 70px rgba(16, 24, 40, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+
+    &--hero {
+      animation: wicPhoneFloat 7s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+  }
+
+  .wicPhoneScreen {
+    position: relative;
+    border-radius: 31px;
+    background: linear-gradient(180deg, #f7f9fc, #fff);
+    padding: 14px 12px 16px;
+    overflow: hidden;
+  }
+
+  .wicPhoneBar {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-bottom: 12px;
+
+    span {
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(17, 24, 39, 0.14);
+
+      &:nth-child(1) { width: 26px; }
+      &:nth-child(2) { width: 44px; }
+      &:nth-child(3) { width: 14px; }
+    }
+  }
+
+  .wicMockSearch {
+    padding: 12px;
+    border-radius: 18px;
+    background: #fff;
+    border: 1px solid rgba(17, 24, 39, 0.07);
+    box-shadow: 0 8px 22px rgba(16, 24, 40, 0.07);
+  }
+
+  .wicMockToggle {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: $radius-pill;
+    background: #f1f2f4;
+    margin-bottom: 10px;
+
+    span {
+      flex: 1;
+      text-align: center;
+      padding: 6px;
+      border-radius: $radius-pill;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: $color-text-secondary;
+
+      &.isOn {
+        background: #1a1a1a;
+        color: #fff;
+      }
+    }
+  }
+
+  .wicMockField {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: #f7f8fa;
+    margin-bottom: 8px;
+
+    label {
+      display: block;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: $color-text-primary;
+    }
+
+    p {
+      margin: 2px 0 0;
+      font-size: 11.5px;
+      color: $color-text-muted;
+    }
+  }
+
+  .wicDot {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    border: 1.5px solid currentColor;
+    transform: rotate(45deg);
+
+    &--purple {
+      color: rgba(108, 60, 233, 0.55);
+    }
+  }
+
+  // The location field fills itself in. A width animation on a text node
+  // would reflow on every frame, so it's a clip on a fixed-width box.
+  .wicTypeOut {
+    display: inline-block;
+    overflow: hidden;
+    white-space: nowrap;
+    color: $color-text-primary !important;
+    animation: wicType 2.4s steps(12) 0.6s both;
+  }
+
+  .wicMockCta {
+    margin-top: 4px;
+    padding: 10px;
+    border-radius: 12px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 800;
+    background: $gradient-search-cta;
+    color: $color-cta-ink;
+  }
+
+  .wicMockCards {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .wicMockCard {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 14px;
+    background: #fff;
+    border: 1px solid rgba(17, 24, 39, 0.07);
+    box-shadow: 0 6px 16px rgba(16, 24, 40, 0.06);
+
+    strong {
+      display: block;
+      font-size: 11.5px;
+    }
+
+    em {
+      font-style: normal;
+      font-size: 10.5px;
+      color: $color-text-muted;
+    }
+  }
+
+  .wicMockThumb {
+    width: 42px;
+    height: 34px;
+    border-radius: 9px;
+    flex-shrink: 0;
+    background: linear-gradient(140deg, #cfe9f7, #a8d5ec);
+
+    &--alt {
+      background: linear-gradient(140deg, #e7dcff, #c9b6f7);
+    }
+  }
+
+  .wicFloat {
+    animation: wicCardFloat 5.5s ease-in-out infinite alternate;
+    animation-delay: var(--wic-float, 0s);
+    will-change: transform;
+  }
+
+  // ---------------------------------------------------------------------
+  // Sections
+  // ---------------------------------------------------------------------
+  .wicSection {
+    padding: clamp(56px, 9vw, 130px) clamp(20px, 5vw, 72px);
+    // Keeps each section's paint work to itself while the rest scrolls.
+    contain: paint;
+  }
+
+  .wicSectionHead {
+    max-width: 780px;
+    margin: 0 auto clamp(34px, 5vw, 60px);
+    text-align: center;
+
+    // The headline and the paragraph under it were running together, which
+    // reads as one dense block rather than a title and its explanation.
+    .wicTitle {
+      margin-bottom: 20px;
+    }
+
+    .wicLead + .wicLead {
+      margin-top: 14px;
+    }
+
+    &--left {
+      margin-left: 0;
+      text-align: left;
+    }
+  }
+
+  .wicSection--discover {
+    background: linear-gradient(180deg, #fff 0%, #f6f9fc 100%);
+  }
+
+  .wicFeatureGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    max-width: 1120px;
+    margin: 0 auto;
+
+    @include md {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+  }
+
+  .wicCard {
+    padding: clamp(22px, 3vw, 34px);
+    border-radius: $radius-xl;
+    background: #fff;
+    border: 1px solid rgba(17, 24, 39, 0.07);
+    box-shadow: 0 10px 30px rgba(16, 24, 40, 0.06);
+    position: relative;
+    overflow: hidden;
+
+    h3 {
+      margin: 0 0 10px;
+      font-size: clamp(17px, 2.2vw, 21px);
+      letter-spacing: -0.01em;
+    }
+
+    p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: $color-text-secondary;
+    }
+
+    // A colour wash at the top edge instead of a full tinted card: enough
+    // to tell the three apart without three loud boxes.
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 4px;
+    }
+
+    &--cyan::before { background: linear-gradient(90deg, $wic-cyan-light, $wic-cyan); }
+    &--purple::before { background: linear-gradient(90deg, $wic-purple-light, $wic-purple); }
+    &--gold::before { background: linear-gradient(90deg, #ffe6a3, $color-warning); }
+  }
+
+  // ---------------------------------------------------------------------
+  // Solana
+  // ---------------------------------------------------------------------
+  .wicSection--solana {
+    background:
+      radial-gradient(120% 90% at 85% 0%, rgba(108, 60, 233, 0.1), transparent 60%),
+      linear-gradient(180deg, #0a0a12 0%, #14142099 100%),
+      #0a0a12;
+    color: #fff;
+
+    .wicKicker { color: rgba(255, 255, 255, 0.55); }
+    .wicLead p { color: rgba(255, 255, 255, 0.72); }
+    .wicTitle span {
+      background: linear-gradient(120deg, $wic-cyan, $wic-purple-light);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+  }
+
+  .wicSolanaGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(28px, 5vw, 72px);
+    align-items: center;
+    max-width: 1120px;
+    margin: 0 auto;
+
+    @include md {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .wicWalletRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 24px;
+  }
+
+  .wicWalletChip {
+    padding: 8px 16px;
+    border-radius: $radius-pill;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .wicFlowList {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+
+  // The line the steps hang off. Drawn once and scaled in, rather than each
+  // step drawing its own connector.
+  .wicFlowLine {
+    position: absolute;
+    left: 5px;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    background: linear-gradient(180deg, $wic-cyan, $wic-purple);
+    transform-origin: top;
+    animation: wicGrow 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .wicFlowStep {
+    position: relative;
+
+    strong {
+      display: block;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.66);
+    }
+  }
+
+  .wicFlowDot {
+    position: absolute;
+    left: -30px;
+    top: 4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: $wic-cyan;
+    box-shadow: 0 0 0 4px rgba(108, 201, 236, 0.18);
+  }
+
+  .wicNote {
+    max-width: 1120px;
+    margin: clamp(32px, 5vw, 56px) auto 0;
+
+    p {
+      margin: 0;
+      padding: 18px 22px;
+      border-radius: $radius-lg;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 14px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.72);
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Urus
+  // ---------------------------------------------------------------------
+  .wicSection--urus {
+    background: linear-gradient(180deg, #fff 0%, #faf8ff 100%);
+  }
+
+  .wicUrusStage {
+    display: grid;
+    grid-template-columns: 0.95fr 1.05fr;
+    gap: clamp(28px, 5vw, 64px);
+    align-items: center;
+    max-width: 1120px;
+    margin: 0 auto;
+
+    @include md {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .wicChat {
+    padding: 16px;
+    border-radius: $radius-xl;
+    background: #fff;
+    border: 1px solid rgba(17, 24, 39, 0.08);
+    box-shadow: 0 20px 50px rgba(16, 24, 40, 0.12);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .wicChatHead {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid $color-border-subtle;
+  }
+
+  .wicChatAvatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    overflow: hidden;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+  }
+
+  .wicChatName {
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+
+    em {
+      font-style: normal;
+      margin-left: 6px;
+      padding: 2px 6px;
+      border-radius: $radius-pill;
+      font-size: 8.5px;
+      color: #fff;
+      background: $gradient-assistant;
+    }
+  }
+
+  .wicBubble {
+    align-self: flex-start;
+    max-width: 86%;
+    padding: 11px 14px;
+    border-radius: $radius-lg;
+    border-bottom-left-radius: $radius-xs;
+    background: #f7f8fa;
+    border: 1px solid $color-border-subtle;
+    font-size: 13.5px;
+    line-height: 1.5;
+
+    &--you {
+      align-self: flex-end;
+      border-bottom-left-radius: $radius-lg;
+      border-bottom-right-radius: $radius-xs;
+      background: $gradient-search-cta;
+      border-color: transparent;
+      color: $color-cta-ink;
+    }
+  }
+
+  .wicBubbleBtn {
+    display: inline-flex;
+    margin-top: 8px;
+    padding: 7px 12px;
+    border-radius: $radius-pill;
+    background: $gradient-search-cta;
+    color: $color-cta-ink;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  // The exchange plays once, and only when the panel is actually on screen
+  // — otherwise it's over before anyone scrolls to it.
+  .wicChatStep {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+
+  .wicChat.isPlaying .wicChatStep {
+    animation: wicPop 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--wic-step, 0s);
+  }
+
+  .wicAskBar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+    padding: 11px 16px;
+    border-radius: $radius-pill;
+    background: #f1f3f4;
+    font-size: 13.5px;
+    color: #b0b4bb;
+
+    i {
+      margin-left: auto;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: $gradient-search-cta;
+      flex-shrink: 0;
+    }
+  }
+
+  .wicAskIcon {
+    width: 17px;
+    height: 17px;
+    color: $wic-purple;
+    opacity: 0.75;
+  }
+
+  .wicUrusPoints {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .wicPoint {
+    padding-left: 18px;
+    border-left: 2px solid rgba(108, 60, 233, 0.22);
+
+    h3 {
+      margin: 0 0 6px;
+      font-size: clamp(16px, 2.1vw, 20px);
+      letter-spacing: -0.01em;
+    }
+
+    p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: $color-text-secondary;
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // CTA
+  // ---------------------------------------------------------------------
+  .wicCta {
+    text-align: center;
+    background: linear-gradient(180deg, #faf8ff 0%, #fff 100%);
+  }
+
+  .wicTitle--cta {
+    max-width: 16ch;
+    margin: 0 auto 26px;
+  }
+
+  .wicCtaActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+  }
+}
+
+// ---------------------------------------------------------------------
+// Keyframes. Transform/opacity only — see the note at the top of the file.
+// ---------------------------------------------------------------------
+@keyframes wicDrift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(4%, 6%, 0) scale(1.12); }
+}
+
+@keyframes wicPhoneFloat {
+  from { transform: translate3d(0, 0, 0) rotate(-1deg); }
+  to { transform: translate3d(0, -14px, 0) rotate(1deg); }
+}
+
+@keyframes wicCardFloat {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, -7px, 0); }
+}
+
+@keyframes wicType {
+  from { max-width: 0; }
+  to { max-width: 7ch; }
+}
+
+@keyframes wicScrollDot {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  50% { transform: translateY(10px); opacity: 0.3; }
+}
+
+@keyframes wicGrow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes wicPop {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}

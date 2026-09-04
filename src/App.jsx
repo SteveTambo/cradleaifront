@@ -38,6 +38,10 @@ const routes = [
         element: <HomePage />,
       },
       {
+        path: "/what-is-cradle",
+        lazy: lazyRoute(() => import("./routes/whatIsCradle/WhatIsCradle.jsx")),
+      },
+      {
         path: "/contactus",
         lazy: lazyRoute(() => import("./routes/contactUs/Contact.jsx")),
       },
