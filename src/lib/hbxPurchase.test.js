@@ -3,13 +3,21 @@ import { buyHbxTokens, HBX_PURCHASE_STATUS } from "./hbxPurchase.js";
 
 // This flow moves real USDC on mainnet, so every branch is exercised here
 // with fake network/wallet dependencies rather than only via manual QA:
-// the happy path, a stale/mismatched wallet session, and the backend reporting a failed submit. Real
-// apiRequest/paymentsRequest/ensureConnected/Transaction/Buffer are never
+// the happy path, a stale/mismatched wallet session, a stale blockhash, and
+// the backend reporting a failed verification. Real apiRequest/
+// paymentsRequest/ensureConnected/Connection/Transaction/Buffer are never
 // touched -- everything is injected.
 
 const WALLET_ADDRESS = "BuyerWalletAddress111";
 const WALLET_ID = "phantom";
 const USDC_AMOUNT = 2.5;
+
+// The error web3.js raises when a transaction is broadcast after its
+// blockhash has aged out. Matched on message, not on a typed field, which
+// is what hbxPurchase.js's isBlockhashExpiredError has to cope with.
+function blockhashExpiredError() {
+  return new Error("failed to send transaction: Blockhash not found");
+}
 
 function makeDeps(overrides = {}) {
   const signTransaction = vi.fn(async (tx) => tx);
@@ -34,14 +42,26 @@ function makeDeps(overrides = {}) {
           data: { orderId: "order_1", transaction: "c2VyaWFsaXplZA==" },
         };
       }
-      if (path === "/webthree/submit-payment-transaction") {
-        return { data: { success: true, signature: "sig_abc123" } };
+      if (path === "/webthree/verify-payment") {
+        return { data: { success: true } };
       }
       throw new Error(`unexpected paymentsRequest.post(${path})`);
     }),
   };
 
   const ensureConnected = vi.fn(async () => fakeProvider);
+
+  // The buyer's own RPC connection. Broadcasting is now done on-device, so
+  // this is where the on-chain signature comes from -- not from a backend
+  // response, as it was under the sponsored flow.
+  const sendRawTransaction = vi.fn(async () => "sig_abc123");
+  const confirmTransaction = vi.fn(async () => ({ value: { err: null } }));
+  const getLatestBlockhash = vi.fn(async () => ({
+    blockhash: "FreshBlockhash111",
+    lastValidBlockHeight: 1234,
+  }));
+  const connection = { sendRawTransaction, confirmTransaction, getLatestBlockhash };
+  const getConnection = vi.fn(() => connection);
 
   const Transaction = {
     from: vi.fn((buf) => ({ __raw: buf, serialize: () => buf })),
@@ -55,16 +75,21 @@ function makeDeps(overrides = {}) {
     apiRequest,
     paymentsRequest,
     ensureConnected,
+    getConnection,
     Transaction,
     Buffer,
     fakeProvider,
     signTransaction,
+    connection,
+    sendRawTransaction,
+    confirmTransaction,
+    getLatestBlockhash,
     ...overrides,
   };
 }
 
 describe("buyHbxTokens", () => {
-  test("happy path: reconnect -> intent -> build -> sign -> submit -> confirm", async () => {
+  test("happy path: reconnect -> intent -> build -> sign -> broadcast -> verify -> confirm", async () => {
     const deps = makeDeps();
 
     const result = await buyHbxTokens(
@@ -90,22 +115,46 @@ describe("buyHbxTokens", () => {
     expect(deps.ensureConnected.mock.invocationCallOrder[0]).toBeLessThan(
       deps.apiRequest.post.mock.invocationCallOrder[0],
     );
-    // The wallet signs -- never signAndSend -- and only afterwards is the
-    // signed tx submitted for broadcast.
-    expect(deps.signTransaction).toHaveBeenCalledOnce();
+
+    // The transaction is built server-side, in buyer-paid mode -- the buyer
+    // is the fee payer and nothing comes back pre-signed. Building it here
+    // instead would mean shipping this tenant's treasury/VAT/platform-fee
+    // wallets in the bundle.
     expect(deps.paymentsRequest.post).toHaveBeenCalledWith(
-      "/webthree/submit-payment-transaction",
-      expect.objectContaining({ orderId: "order_1" }),
+      "/webthree/build-payment-transaction",
+      {
+        intentId: "intent_1",
+        walletAddress: WALLET_ADDRESS,
+        paymentMethod: "USDC",
+        feeMode: "buyer",
+      },
     );
 
+    // The wallet signs -- never signAndSend, which the MWA bridge doesn't
+    // implement -- and this app broadcasts and confirms it itself.
+    expect(deps.signTransaction).toHaveBeenCalledOnce();
+    expect(deps.sendRawTransaction).toHaveBeenCalledOnce();
+    expect(deps.confirmTransaction).toHaveBeenCalledWith("sig_abc123", "confirmed");
+    expect(deps.signTransaction.mock.invocationCallOrder[0]).toBeLessThan(
+      deps.sendRawTransaction.mock.invocationCallOrder[0],
+    );
+
+    // Only once it's confirmed on-chain is the backend asked to verify and
+    // settle it, against the signature the cluster actually returned.
+    expect(deps.paymentsRequest.post).toHaveBeenCalledWith("/webthree/verify-payment", {
+      intentId: "intent_1",
+      signature: "sig_abc123",
+      walletAddress: WALLET_ADDRESS,
+      paymentMethod: "USDC",
+    });
+
     // Reward points are only ever credited via the confirm step, after
-    // submit reported success -- never inferred client-side.
+    // verification reported success -- never inferred client-side.
     expect(deps.apiRequest.post).toHaveBeenNthCalledWith(2, "/hbx/buy/confirm", {
       intentId: "intent_1",
       walletAddress: WALLET_ADDRESS,
     });
   });
-
 
   test("returns status 'wallet_error' with reason 'wallet_account_mismatch' and never builds a transaction", async () => {
     const deps = makeDeps();
@@ -124,6 +173,7 @@ describe("buyHbxTokens", () => {
     });
     expect(deps.apiRequest.post).not.toHaveBeenCalled();
     expect(deps.paymentsRequest.post).not.toHaveBeenCalled();
+    expect(deps.sendRawTransaction).not.toHaveBeenCalled();
   });
 
   test("returns status 'wallet_error' with reason 'wallet_not_installed' when the extension disappeared mid-flow", async () => {
@@ -142,7 +192,7 @@ describe("buyHbxTokens", () => {
     expect(deps.apiRequest.post).not.toHaveBeenCalled();
   });
 
-  test("throws when the backend reports the submit as unsuccessful, and never calls confirm", async () => {
+  test("throws when the backend reports verification as unsuccessful, and never calls confirm", async () => {
     const deps = makeDeps();
     deps.paymentsRequest.post = vi.fn(async (path) => {
       if (path === "/webthree/build-payment-transaction") {
@@ -150,7 +200,7 @@ describe("buyHbxTokens", () => {
           data: { orderId: "order_1", transaction: "c2VyaWFsaXplZA==" },
         };
       }
-      if (path === "/webthree/submit-payment-transaction") {
+      if (path === "/webthree/verify-payment") {
         return { data: { success: false, message: "Slippage exceeded." } };
       }
       throw new Error(`unexpected paymentsRequest.post(${path})`);
@@ -166,7 +216,7 @@ describe("buyHbxTokens", () => {
     expect(deps.apiRequest.post).toHaveBeenCalledTimes(1); // only /hbx/buy, never /hbx/buy/confirm
   });
 
-  test("throws a generic message when a failed submit has no message from the backend", async () => {
+  test("throws a generic message when a failed verification has no message from the backend", async () => {
     const deps = makeDeps();
     deps.paymentsRequest.post = vi.fn(async (path) => {
       if (path === "/webthree/build-payment-transaction") {
@@ -182,7 +232,7 @@ describe("buyHbxTokens", () => {
         { usdcAmount: USDC_AMOUNT, walletAddress: WALLET_ADDRESS, walletId: WALLET_ID },
         deps,
       ),
-    ).rejects.toThrow("Payment could not be submitted.");
+    ).rejects.toThrow("Payment could not be verified.");
   });
 
   test("propagates a network/API failure (e.g. creating the payment intent fails) without swallowing it", async () => {
@@ -201,44 +251,13 @@ describe("buyHbxTokens", () => {
     expect(deps.paymentsRequest.post).not.toHaveBeenCalled();
   });
 
-  test("retries once, with a fresh intent/build/sign, when submit reports BLOCKHASH_EXPIRED", async () => {
+  test("retries locally on a stale blockhash: fresh blockhash and re-sign, WITHOUT a new intent or rebuild", async () => {
     const deps = makeDeps();
-    let submitAttempts = 0;
-    let intentAttempts = 0;
-
-    deps.apiRequest.post = vi.fn(async (path) => {
-      if (path === "/hbx/buy") {
-        intentAttempts += 1;
-        return { data: { intentId: `intent_${intentAttempts}` } };
-      }
-      if (path === "/hbx/buy/confirm") {
-        return { data: { rewardBalance: 125 } };
-      }
-      throw new Error(`unexpected apiRequest.post(${path})`);
-    });
-
-    deps.paymentsRequest.post = vi.fn(async (path) => {
-      if (path === "/webthree/build-payment-transaction") {
-        return {
-          data: {
-            orderId: `order_${intentAttempts}`,
-            transaction: "c2VyaWFsaXplZA==",
-          },
-        };
-      }
-      if (path === "/webthree/submit-payment-transaction") {
-        submitAttempts += 1;
-        if (submitAttempts === 1) {
-          const error = new Error("Request failed with status code 400");
-          error.response = {
-            status: 400,
-            data: { error: { details: { code: "BLOCKHASH_EXPIRED" } } },
-          };
-          throw error;
-        }
-        return { data: { success: true, signature: "sig_after_retry" } };
-      }
-      throw new Error(`unexpected paymentsRequest.post(${path})`);
+    let sendAttempts = 0;
+    deps.sendRawTransaction.mockImplementation(async () => {
+      sendAttempts += 1;
+      if (sendAttempts === 1) throw blockhashExpiredError();
+      return "sig_after_retry";
     });
 
     const result = await buyHbxTokens(
@@ -251,58 +270,39 @@ describe("buyHbxTokens", () => {
       signature: "sig_after_retry",
       rewardBalance: 125,
     });
-    // Wallet only reconnects once -- the retry is a fresh intent/build/sign,
-    // not a fresh wallet session.
-    expect(deps.ensureConnected).toHaveBeenCalledTimes(1);
-    // A fresh intent (and therefore a second wallet approval) was needed --
-    // the stale blockhash's intent can't be reused.
-    expect(intentAttempts).toBe(2);
+
+    // The whole point of the buyer-paid flow: recovering a stale blockhash
+    // costs NO server round trip. Exactly one intent, one build -- the
+    // retry refreshes the blockhash on-device and re-signs the same
+    // instructions.
+    const buildCalls = deps.paymentsRequest.post.mock.calls.filter(
+      ([path]) => path === "/webthree/build-payment-transaction",
+    );
+    expect(buildCalls).toHaveLength(1);
+    expect(
+      deps.apiRequest.post.mock.calls.filter(([path]) => path === "/hbx/buy"),
+    ).toHaveLength(1);
+    expect(deps.getLatestBlockhash).toHaveBeenCalledTimes(1);
+
+    // The buyer does approve a second time, and the wallet session is
+    // reused rather than renegotiated.
     expect(deps.signTransaction).toHaveBeenCalledTimes(2);
-    // Confirm only fires once, against the intent that actually succeeded.
+    expect(deps.ensureConnected).toHaveBeenCalledTimes(1);
+
+    // Confirm fires once, against the signature that actually landed.
     expect(deps.apiRequest.post).toHaveBeenCalledWith("/hbx/buy/confirm", {
-      intentId: "intent_2",
+      intentId: "intent_1",
       walletAddress: WALLET_ADDRESS,
     });
   });
 
-  test("retries a second time (three attempts total) when BLOCKHASH_EXPIRED persists, calling onRetry before each retry", async () => {
+  test("retries a second time (three attempts total) when the blockhash keeps going stale, calling onRetry before each", async () => {
     const deps = makeDeps();
-    let submitAttempts = 0;
-    let intentAttempts = 0;
-
-    deps.apiRequest.post = vi.fn(async (path) => {
-      if (path === "/hbx/buy") {
-        intentAttempts += 1;
-        return { data: { intentId: `intent_${intentAttempts}` } };
-      }
-      if (path === "/hbx/buy/confirm") {
-        return { data: { rewardBalance: 125 } };
-      }
-      throw new Error(`unexpected apiRequest.post(${path})`);
-    });
-
-    deps.paymentsRequest.post = vi.fn(async (path) => {
-      if (path === "/webthree/build-payment-transaction") {
-        return {
-          data: {
-            orderId: `order_${intentAttempts}`,
-            transaction: "c2VyaWFsaXplZA==",
-          },
-        };
-      }
-      if (path === "/webthree/submit-payment-transaction") {
-        submitAttempts += 1;
-        if (submitAttempts < 3) {
-          const error = new Error("Request failed with status code 400");
-          error.response = {
-            status: 400,
-            data: { error: { details: { code: "BLOCKHASH_EXPIRED" } } },
-          };
-          throw error;
-        }
-        return { data: { success: true, signature: "sig_after_retries" } };
-      }
-      throw new Error(`unexpected paymentsRequest.post(${path})`);
+    let sendAttempts = 0;
+    deps.sendRawTransaction.mockImplementation(async () => {
+      sendAttempts += 1;
+      if (sendAttempts < 3) throw blockhashExpiredError();
+      return "sig_after_retries";
     });
 
     const onRetry = vi.fn();
@@ -322,25 +322,67 @@ describe("buyHbxTokens", () => {
       rewardBalance: 125,
     });
     expect(deps.ensureConnected).toHaveBeenCalledTimes(1);
-    expect(intentAttempts).toBe(3);
+    expect(deps.signTransaction).toHaveBeenCalledTimes(3);
     expect(onRetry).toHaveBeenCalledTimes(2);
     expect(onRetry).toHaveBeenNthCalledWith(1, { attempt: 1 });
     expect(onRetry).toHaveBeenNthCalledWith(2, { attempt: 2 });
   });
 
-  test("does not retry, and propagates the error, when submit fails for a reason other than BLOCKHASH_EXPIRED", async () => {
+  test("gives up after MAX_BLOCKHASH_RETRIES rather than looping forever", async () => {
+    const deps = makeDeps();
+    deps.sendRawTransaction.mockImplementation(async () => {
+      throw blockhashExpiredError();
+    });
+
+    await expect(
+      buyHbxTokens(
+        { usdcAmount: USDC_AMOUNT, walletAddress: WALLET_ADDRESS, walletId: WALLET_ID },
+        deps,
+      ),
+    ).rejects.toThrow(/blockhash not found/i);
+
+    // Three attempts total, then the error propagates -- and nothing is
+    // verified or credited.
+    expect(deps.signTransaction).toHaveBeenCalledTimes(3);
+    expect(deps.paymentsRequest.post).not.toHaveBeenCalledWith(
+      "/webthree/verify-payment",
+      expect.anything(),
+    );
+    expect(deps.apiRequest.post).toHaveBeenCalledTimes(1);
+  });
+
+  test("does not retry, and propagates the error, when the broadcast fails for a reason other than a stale blockhash", async () => {
+    const deps = makeDeps();
+    deps.sendRawTransaction.mockImplementation(async () => {
+      // A genuine on-chain rejection. Retrying this would send the buyer
+      // back to their wallet for a payment that can never succeed.
+      throw new Error("Transaction simulation failed: insufficient funds");
+    });
+
+    await expect(
+      buyHbxTokens(
+        { usdcAmount: USDC_AMOUNT, walletAddress: WALLET_ADDRESS, walletId: WALLET_ID },
+        deps,
+      ),
+    ).rejects.toThrow("insufficient funds");
+
+    expect(deps.signTransaction).toHaveBeenCalledTimes(1);
+    expect(deps.apiRequest.post).toHaveBeenCalledTimes(1); // only /hbx/buy, never a retry or confirm
+  });
+
+  test("propagates INSUFFICIENT_SOL from the build step without asking the buyer to sign anything", async () => {
     const deps = makeDeps();
     deps.paymentsRequest.post = vi.fn(async (path) => {
       if (path === "/webthree/build-payment-transaction") {
-        return {
-          data: { orderId: "order_1", transaction: "c2VyaWFsaXplZA==" },
-        };
-      }
-      if (path === "/webthree/submit-payment-transaction") {
         const error = new Error("Request failed with status code 400");
         error.response = {
           status: 400,
-          data: { error: { details: { code: "WALLET_BLOCKED" } } },
+          data: {
+            error: {
+              message: "This wallet needs a small amount of SOL...",
+              details: { code: "INSUFFICIENT_SOL" },
+            },
+          },
         };
         throw error;
       }
@@ -354,26 +396,10 @@ describe("buyHbxTokens", () => {
       ),
     ).rejects.toThrow("Request failed with status code 400");
 
-    expect(deps.apiRequest.post).toHaveBeenCalledTimes(1); // only /hbx/buy, never a retry or confirm
-  });
-
-  test("signature is null when the backend reports success without one, rather than throwing", async () => {
-    const deps = makeDeps();
-    deps.paymentsRequest.post = vi.fn(async (path) => {
-      if (path === "/webthree/build-payment-transaction") {
-        return {
-          data: { orderId: "order_1", transaction: "c2VyaWFsaXplZA==" },
-        };
-      }
-      return { data: { success: true } }; // no signature field
-    });
-
-    const result = await buyHbxTokens(
-      { usdcAmount: USDC_AMOUNT, walletAddress: WALLET_ADDRESS, walletId: WALLET_ID },
-      deps,
-    );
-
-    expect(result.status).toBe(HBX_PURCHASE_STATUS.SUCCESS);
-    expect(result.signature).toBeNull();
+    // The buyer-paid flow's one new failure mode. It's caught before the
+    // wallet is ever opened, so the buyer isn't asked to approve a payment
+    // that would fail at broadcast.
+    expect(deps.signTransaction).not.toHaveBeenCalled();
+    expect(deps.sendRawTransaction).not.toHaveBeenCalled();
   });
 });

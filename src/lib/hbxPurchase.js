@@ -10,17 +10,30 @@
 // profilePage.jsx owns all UI state (spinners, toasts, modals) and simply
 // interprets the `status` this returns; this module owns nothing but the
 // network/wallet sequence and the invariants around it (e.g. never
-// crediting rewards before ivanaserver confirms the on-chain submit).
+// crediting rewards before ivanaserver has verified the payment on-chain).
 
 import defaultApiRequest from "./apiRequest";
 import defaultPaymentsRequest from "./paymentsRequest";
 import { ensureConnected as defaultEnsureConnected } from "../walletProviders";
-import { Transaction as DefaultTransaction } from "@solana/web3.js";
+import { Connection, Transaction as DefaultTransaction } from "@solana/web3.js";
+
+// The buyer's own RPC endpoint, used to broadcast and confirm. Lazily
+// constructed so importing this module (which the test suite does with
+// every dependency mocked) never touches the network or requires
+// VITE_SOLANA_RPC to be set.
+let _connection = null;
+function defaultGetConnection() {
+  if (!_connection) {
+    _connection = new Connection(import.meta.env.VITE_SOLANA_RPC, "confirmed");
+  }
+  return _connection;
+}
 
 const defaultDeps = {
   apiRequest: defaultApiRequest,
   paymentsRequest: defaultPaymentsRequest,
   ensureConnected: defaultEnsureConnected,
+  getConnection: defaultGetConnection,
   Transaction: DefaultTransaction,
   Buffer,
 };
@@ -34,13 +47,10 @@ export const HBX_PURCHASE_STATUS = {
 };
 
 // A built transaction's blockhash is only valid for ~150 slots (roughly
-// 60-90s). The gap between build (blockhash baked in, fee payer signs) and
-// submit is bounded by how long the buyer takes to approve in their wallet
-// -- MWA/Phantom's activity round-trip is not instant, and a slow approval
-// can outlive that window. ivanaserver detects this specifically and
-// responds with `error.details.code === "BLOCKHASH_EXPIRED"` (a 400)
-// rather than the generic broadcast-failure 500, so it can be told apart
-// from a real on-chain rejection and retried automatically here.
+// 60-90s), and the gap between building it and broadcasting it is bounded
+// by how long the buyer takes to approve in their wallet -- MWA/Phantom's
+// activity round-trip is not instant, and a slow approval can outlive that
+// window.
 //
 // Two retries (three attempts total) rather than one: on Android, the
 // first attempt after a fresh app process also pays for MWA
@@ -49,10 +59,22 @@ export const HBX_PURCHASE_STATUS = {
 // window. One retry wasn't always enough margin for that case; by the
 // second attempt the wallet session is already warm, so it isn't paying
 // that cost again.
+//
+// What changed with the buyer-paid flow: recovery used to mean asking
+// ivanaserver to rebuild the whole transaction, because its fee payer had
+// signed the message and any edit invalidated that signature. The buyer is
+// now the sole signer, so a stale blockhash is fixed entirely on-device --
+// fresh blockhash into the same instructions, re-sign, re-broadcast. The
+// buyer still approves again, but no server round trip is involved and
+// there's no rebuild that can fail.
 const MAX_BLOCKHASH_RETRIES = 2;
 
+// web3.js surfaces an expired blockhash as a plain send error rather than a
+// typed one, so this matches on the message. Kept deliberately narrow: a
+// genuine on-chain rejection must NOT be retried, or the buyer is sent back
+// to their wallet for a purchase that can never succeed.
 function isBlockhashExpiredError(error) {
-  return error?.response?.data?.error?.details?.code === "BLOCKHASH_EXPIRED";
+  return /blockhash not found|block height exceeded/i.test(error?.message || "");
 }
 
 /**
@@ -74,8 +96,14 @@ export async function buyHbxTokens(
   { usdcAmount, walletAddress, walletId, onRetry = () => {} },
   deps = defaultDeps,
 ) {
-  const { apiRequest, paymentsRequest, ensureConnected, Transaction, Buffer } =
-    deps;
+  const {
+    apiRequest,
+    paymentsRequest,
+    ensureConnected,
+    getConnection,
+    Transaction,
+    Buffer,
+  } = deps;
 
   // 1. This is the one point in the app where the user is required to have a
   // live, connected wallet -- buying tokens. If the in-memory provider
@@ -93,60 +121,63 @@ export async function buyHbxTokens(
     return { status: HBX_PURCHASE_STATUS.WALLET_ERROR, reason: error.message };
   }
 
-  // 2-5. Create the intent, build the transaction, sign it, submit it.
-  // Retried at most once, in full, if ivanaserver reports the blockhash
-  // expired while the buyer was approving -- a fresh intent means a fresh
-  // blockhash, but also means the buyer's wallet has to approve a second
-  // time (this is not silent; it's just automatic instead of leaving the
-  // purchase dead in the water on a slow approval).
-  let intentId;
-  let submitData;
+  // 2. Create the payment intent server-side only after wallet authorization
+  // succeeded. On Android, returning from Phantom resumes this function;
+  // starting the network work earlier could race that resume and surface a
+  // generic Axios "Network Error" immediately after the user approved.
+  // This ordering also avoids creating an orphaned pending intent when the
+  // user cancels the wallet prompt.
+  const intentRes = await apiRequest.post("/hbx/buy", {
+    usdcAmount,
+    walletAddress,
+  });
+  const intentId = intentRes.data.intentId;
+
+  // 3. Ask ivanaserver to build the transaction. It computes and splits the
+  // treasury/VAT/platform-fee legs itself, using this tenant's own
+  // configured wallets -- that part stays server-side so those addresses
+  // and rates never have to ship in this bundle. feeMode "buyer" is the
+  // only difference from the old sponsored call: the transaction comes back
+  // unsigned with the buyer as its feePayer, so no platform SOL is spent
+  // and there's no submit step. The buyer needs a little SOL of their own;
+  // the build call checks that and fails with INSUFFICIENT_SOL if not.
+  //
+  // Built ONCE, outside the retry loop -- only the blockhash may change
+  // between attempts, so the amounts and destinations ivanaserver authored
+  // are identical on a retry to what they were on the first pass.
+  const buildRes = await paymentsRequest.post(
+    "/webthree/build-payment-transaction",
+    { intentId, walletAddress, paymentMethod: "USDC", feeMode: "buyer" },
+  );
+  const { transaction: serializedTransaction } = buildRes.data;
+
+  // 4. Sign and broadcast from the device. `signTransaction` (not
+  // signAndSend) is deliberate and unchanged: it's the only method the MWA
+  // bridge implements, and broadcasting here rather than in the wallet lets
+  // this recover a stale blockhash without a server round trip.
+  const connection = getConnection();
+  let signature;
   for (let attempt = 0; ; attempt++) {
-    // Create the payment intent server-side only after wallet authorization
-    // succeeded. On Android, returning from Phantom resumes this function;
-    // starting the network work earlier could race that resume and surface a
-    // generic Axios "Network Error" immediately after the user approved.
-    // This ordering also avoids creating an orphaned pending intent when the
-    // user cancels the wallet prompt.
-    const intentRes = await apiRequest.post("/hbx/buy", {
-      usdcAmount,
-      walletAddress,
-    });
-    intentId = intentRes.data.intentId;
-
-    // Ask ivanaserver to build the transaction. It computes and splits the
-    // treasury/VAT/platform-fee legs itself, and its fee payer wallet
-    // covers the network fee, so the buyer only needs the USDC itself, no
-    // SOL.
-    const buildRes = await paymentsRequest.post(
-      "/webthree/build-payment-transaction",
-      { intentId, walletAddress, paymentMethod: "USDC" },
-    );
-    const { orderId, transaction: serializedTransaction } = buildRes.data;
-
-    // Deserialize and have the buyer's wallet add its signature. The fee
-    // payer already signed server-side -- this must only ADD a signature,
-    // never signAndSend, or the message changes and both the fee payer's
-    // signature and ivanaserver's expected-message check invalidate.
+    // Rehydrated from the original bytes each pass rather than mutating the
+    // previous attempt's object, so a stale signature from a failed attempt
+    // can't ride along on the next one.
     const transaction = Transaction.from(
       Buffer.from(serializedTransaction, "base64"),
     );
-    const signedTransaction = await provider.signTransaction(transaction);
-    const signedTransactionBase64 = Buffer.from(
-      signedTransaction.serialize({
-        requireAllSignatures: false,
-        verifySignatures: false,
-      }),
-    ).toString("base64");
 
-    // Submit the fully-signed transaction. ivanaserver broadcasts it,
-    // confirms on-chain, and marks the intent "completed" itself.
+    if (attempt > 0) {
+      const { blockhash } = await connection.getLatestBlockhash("confirmed");
+      transaction.recentBlockhash = blockhash;
+    }
+
+    const signedTransaction = await provider.signTransaction(transaction);
+
     try {
-      const submitRes = await paymentsRequest.post(
-        "/webthree/submit-payment-transaction",
-        { orderId, signedTransaction: signedTransactionBase64 },
+      signature = await connection.sendRawTransaction(
+        signedTransaction.serialize(),
+        { skipPreflight: false, maxRetries: 3 },
       );
-      submitData = submitRes.data;
+      await connection.confirmTransaction(signature, "confirmed");
       break;
     } catch (error) {
       if (isBlockhashExpiredError(error) && attempt < MAX_BLOCKHASH_RETRIES) {
@@ -162,13 +193,21 @@ export async function buyHbxTokens(
     }
   }
 
-  if (!submitData?.success) {
-    throw new Error(submitData?.message || "Payment could not be submitted.");
-  }
+  // 5. Settle server-side. ivanaserver re-reads the confirmed transaction
+  // and checks the real on-chain balance delta for every leg against the
+  // intent before recording anything -- a strictly stronger check than the
+  // sponsored submit step it replaces, which trusted the expected values
+  // its own fee payer had signed for.
+  const verifyRes = await paymentsRequest.post("/webthree/verify-payment", {
+    intentId,
+    signature,
+    walletAddress,
+    paymentMethod: "USDC",
+  });
 
-  // ivanaserver broadcasts the transaction in this step, so the on-chain
-  // signature is only known once submit resolves.
-  const signature = submitData?.signature ?? null;
+  if (!verifyRes.data?.success) {
+    throw new Error(verifyRes.data?.message || "Payment could not be verified.");
+  }
 
   // 6. Only now does Cradle's backend credit reward points -- and it
   //    independently re-checks the intent's status with ivanaserver rather
