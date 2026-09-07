@@ -2,6 +2,12 @@ import { useEffect, useState } from "react";
 import SearchBar from "../../components/searchBar/SearchBar";
 import "./homePage.scss";
 import apiRequest from "../../lib/apiRequest";
+import { usePlatform } from "../../lib/usePlatform";
+
+// Served as a plain static file (see public/downloads/ and its .gitignore
+// override) rather than imported, since it's a binary the build shouldn't
+// try to process -- this is just the URL Vite serves it at.
+const ANDROID_APK_URL = "/downloads/cradle-1.1.0.apk";
 
 const DEFAULT_STATS = {
   suburbs: "16",
@@ -27,6 +33,7 @@ function StatsSkeleton() {
 }
 
 function HomePage() {
+  const { isPWA } = usePlatform();
   const [stats, setStats] = useState(null);
   // Was showing DEFAULT_STATS (typed-in numbers) immediately, so visitors
   // briefly saw "16+ Suburbs / 80+ Listings / 100+ Users" as if it were
@@ -68,6 +75,18 @@ function HomePage() {
             listings, complete with detailed descriptions and photos, to find
             your ideal home. Built for Solana users.
           </p>
+          {/* Hidden once running as the installed app itself (isPWA) --
+              there's no point offering a download from inside the app
+              you're already using. */}
+          {!isPWA && (
+            <a
+              className="androidDownloadBtn"
+              href={ANDROID_APK_URL}
+              download
+            >
+              Download for Android
+            </a>
+          )}
           <SearchBar />
           <div className="boxes">
             {statsLoading ? (

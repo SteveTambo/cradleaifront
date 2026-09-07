@@ -151,3 +151,11 @@ build/
 *.keystore
 keystore.properties
 **/keystore/
+
+# --- Added: web-hosted Android APK for the homepage download button ---
+# public/downloads/ is a plain static asset directory served by Vite, not
+# part of the Android project (/android/ above is already excluded) -- this
+# is one copy of the currently-published release APK for visitors to
+# download straight from the site. Overrides the blanket *.apk rule above
+# for this one path only.
+!public/downloads/*.apk
