@@ -74,25 +74,61 @@
       .androidDownloadBtn {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
+        gap: 12px;
         align-self: flex-start;
-        padding: 12px 22px;
+        padding: 10px 22px 10px 16px;
         border-radius: 999px;
         background-color: #1a1a1a;
         color: white;
-        font-size: 15px;
-        font-weight: 500;
         text-decoration: none;
         white-space: nowrap;
-        transition: background-color 0.2s ease;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+        transition:
+          background-color 0.2s ease,
+          transform 0.15s ease,
+          box-shadow 0.15s ease;
+
+        svg {
+          flex-shrink: 0;
+        }
 
         &:hover {
-          background-color: #333;
+          background-color: #2b2b2b;
+          transform: translateY(-1px);
+          box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+        }
+
+        &:active {
+          transform: translateY(0);
+        }
+
+        .androidDownloadBtnText {
+          display: flex;
+          flex-direction: column;
+          line-height: 1.25;
+
+          strong {
+            font-size: 15px;
+            font-weight: 600;
+          }
+
+          small {
+            font-size: 11px;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.65);
+          }
         }
 
         @include sm {
-          font-size: 13px;
-          padding: 10px 18px;
+          padding: 9px 18px 9px 14px;
+
+          .androidDownloadBtnText strong {
+            font-size: 13px;
+          }
+
+          .androidDownloadBtnText small {
+            font-size: 10px;
+          }
         }
       }
 
