@@ -1,0 +1,18 @@
+# Files Wrangler must not upload as public static assets. Vite copies this
+# from public/ into dist/, which is the assets directory, and Cloudflare reads
+# it from there.
+#
+# Source maps. build.sourcemap is 'hidden' in vite.config.js, which emits .map
+# files without a //# sourceMappingURL= comment, and the Sentry plugin is
+# supposed to upload them and then delete them via filesToDeleteAfterUpload.
+# But that whole plugin is gated on SENTRY_AUTH_TOKEN being present: without
+# it the plugin never loads, the delete step never runs, and the maps ship.
+# That is exactly what happened on the first Cloudflare build, which published
+# 45+ .map files — every one of them a complete copy of the original source,
+# downloadable by anyone who guesses the filename. 'hidden' only stops
+# devtools pointing at them; it does not stop them being served.
+#
+# Ignoring them here makes publication safe either way: Sentry still gets its
+# maps at build time when the token is set, and nothing is ever public when it
+# is not.
+**/*.map
