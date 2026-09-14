@@ -55,7 +55,7 @@ function Navbar() {
   const [usdcBalance, setUsdcBalance] = useState(null);
   const [walletModalOpen, setWalletModalOpen] = useState(false);
 
-  const { isPWA, isMobile, isMobileWeb } = usePlatform();
+  const { isMobile, isMobileWeb } = usePlatform();
   const { currentUser } = useContext(AuthContext);
   const fetch = useNotificationStore((state) => state.fetch);
   const number = useNotificationStore((state) => state.number);
@@ -268,10 +268,20 @@ function Navbar() {
       )}
 
       <div className={`menu ${open ? "active" : ""}`}>
-        {isPWA && (
+        {/* Every mobile device, not just the installed PWA. Gated on isPWA
+            alone, a phone in an ordinary browser tab -- the common case --
+            had no Connect Wallet in the side nav at all, and so no way to
+            reach the wallet picker ("Open in Phantom" etc.). The menu itself
+            only displays on small screens, so this never shows on desktop. */}
+        {isMobile && (
           <button
             className="walletBtn menuWalletBtn"
-            onClick={handleWalletButtonClick}
+            onClick={() => {
+              // Close the side nav first, or the wallet picker opens
+              // underneath it.
+              closeMenu();
+              handleWalletButtonClick();
+            }}
           >
             {walletAddress
               ? `${formatBalance(usdcBalance)} USDC`
