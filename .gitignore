@@ -159,3 +159,6 @@ keystore.properties
 # download straight from the site. Overrides the blanket *.apk rule above
 # for this one path only.
 !public/downloads/*.apk
+
+# Wrangler local state (miniflare storage, build cache)
+.wrangler
