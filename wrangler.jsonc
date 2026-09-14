@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cradleaifront",
+  "compatibility_date": "2026-09-14",
+  "routes": [
+    { "pattern": "cradlebeta.habixgroup.top", "custom_domain": true }
+  ],
+  // Off so the app is not also reachable at
+  // <worker>.<subdomain>.workers.dev — a second public origin for an
+  // authenticated app. The Custom Domain above is the only way in.
+  "workers_dev": false,
+  // No `main`: this is a pure client-rendered Vite SPA with no serverless
+  // functions (there is no api/ directory), so there is no Worker script —
+  // just static assets.
+  "assets": {
+    "directory": "dist",
+    // Replaces vercel.json's rewrite of /(.*) to /index.html.
+    "not_found_handling": "single-page-application"
+  }
+}
