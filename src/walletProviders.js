@@ -1,19 +1,69 @@
 // walletProviders.js
 //
-// Central registry for supported Solana wallet browser-extension providers.
-// Both Navbar.jsx (connect/disconnect) and Cart.jsx (transaction signing)
-// import from here so there's a single source of truth for "which wallet
-// is the user currently using."
+// Central registry for supported Solana wallet providers. Navbar.jsx
+// (connect/disconnect) and the HBX purchase flow (lib/hbxPurchase.js,
+// transaction signing) import from here so there's a single source of
+// truth for "which wallet is the user currently using."
 //
 // To add another injected-provider wallet later (Backpack, Glow, etc.),
 // add an entry here — no changes needed elsewhere.
+//
+// How each platform reaches a wallet:
+//   - Desktop browser: the wallet's extension injects a provider.
+//   - Native Android build: MWA (lib/mwaBridge.js). Nothing injects into
+//     the Capacitor WebView.
+//   - Mobile browser / installed PWA: nothing injects either -- there is no
+//     Phantom or Solflare extension for iOS Safari or Android Chrome, and
+//     none reaches a home-screen app. The one mobile place a wallet IS
+//     injected is its own in-app browser, so the picker offers to reopen
+//     the current page there ("Open in Phantom"), after which the ordinary
+//     injected path below runs unchanged, purchase signing included.
+//
+// This replaced a Phantom connect-deeplink bridge (lib/phantomDeeplinkBridge.js,
+// removed), which round-tripped through a redirect back to this site. It
+// could not work here:
+//   - It could never finish a purchase. signTransaction's signed result
+//     came back through the redirect after the purchase flow had already
+//     been torn down, so it was decrypted and discarded and the payment
+//     intent was left to expire.
+//   - In an installed iOS PWA the redirect lands in Safari, whose storage
+//     is separate from the PWA's, so the keypair the PWA saved wasn't there
+//     and the callback failed outright.
+//   - It was chosen on every mobile browser, including Phantom's own, where
+//     the injected provider was sitting right there.
+// Inside a wallet's browser there is no round trip to lose.
 
 import { isMwaAvailable, getMwaProvider } from "./lib/mwaBridge";
-import { getPlatformInfo } from "./lib/usePlatform";
-import {
-  getPhantomDeeplinkProvider,
-  isPhantomDeeplinkAvailable,
-} from "./lib/phantomDeeplinkBridge";
+
+// True for a phone or tablet browser, including an installed home-screen
+// PWA -- NOT the native Android build, which uses MWA.
+//
+// Deliberately user-agent based rather than getPlatformInfo().isMobileWeb
+// (lib/usePlatform.js): that one also treats any window narrower than
+// 768px as mobile, which would offer a desktop user with no extension
+// "Open in Phantom" instead of "Install" just because the window was narrow.
+export function isMobileBrowser() {
+  if (typeof navigator === "undefined") return false;
+  if (isMwaAvailable()) return false;
+  const ua = navigator.userAgent || "";
+  if (/iPhone|iPad|iPod|Android/i.test(ua)) return true;
+  // iPadOS 13+ reports a desktop Mac user agent; touch support gives it away.
+  return navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+}
+
+// Browse universal links: reopen `href` inside the wallet's in-app browser.
+// Both parts URL-encoded; `ref` identifies this site to the wallet. Formats
+// per each wallet's docs -- Solflare's path carries a /v1/ segment that
+// Phantom's doesn't, so the two can't share a template.
+export function phantomBrowseUrl(href = window.location.href) {
+  const { origin } = new URL(href);
+  return `https://phantom.app/ul/browse/${encodeURIComponent(href)}?ref=${encodeURIComponent(origin)}`;
+}
+
+export function solflareBrowseUrl(href = window.location.href) {
+  const { origin } = new URL(href);
+  return `https://solflare.com/ul/v1/browse/${encodeURIComponent(href)}?ref=${encodeURIComponent(origin)}`;
+}
 
 export const WALLET_PROVIDERS = {
   phantom: {
@@ -30,6 +80,10 @@ export const WALLET_PROVIDERS = {
       if (window?.solana?.isPhantom) return window.solana;
       return null;
     },
+    // On a mobile browser, where there is nothing to install, reopen the
+    // current page inside Phantom rather than sending the user to a
+    // download page for an app they very likely already have.
+    openInAppUrl: () => (isMobileBrowser() ? phantomBrowseUrl() : null),
   },
   solflare: {
     id: "solflare",
@@ -41,6 +95,7 @@ export const WALLET_PROVIDERS = {
       if (window?.solflare?.isSolflare) return window.solflare;
       return null;
     },
+    openInAppUrl: () => (isMobileBrowser() ? solflareBrowseUrl() : null),
   },
   mwa: {
     id: "mwa",
@@ -52,37 +107,26 @@ export const WALLET_PROVIDERS = {
     // Only ever "available" on the native Android build — see mwaBridge.js.
     getProvider: () => (isMwaAvailable() ? getMwaProvider() : null),
   },
-  "phantom-deeplink": {
-    id: "phantom-deeplink",
-    name: "Phantom",
-    icon: "/phantom.png",
-    // On mobile web there is no injected extension provider. The deeplink
-    // itself is the wallet-launch mechanism, so this provider is considered
-    // available when the bridge can run on a supported mobile browser.
-    downloadUrl: "https://phantom.app/",
-    getProvider: () =>
-      isPhantomDeeplinkAvailable() ? getPhantomDeeplinkProvider() : null,
-  },
 };
 
-// Returns [{ ...providerConfig, installed: boolean }] for every wallet
-// registered for the CURRENT platform. Desktop exposes injected providers,
-// Android native exposes MWA, and mobile web exposes Phantom deeplink.
+// Returns [{ ...providerConfig, installed, canOpenInApp }] for every wallet
+// registered for the CURRENT platform. The native Android build exposes
+// only MWA; every browser -- desktop and mobile alike -- exposes the
+// injected providers. canOpenInApp is set only when nothing is injected:
+// inside a wallet's own browser the provider is present, and the normal
+// "Detected" path takes over.
 export function listWalletProviders() {
-  const { isMobileWeb } = getPlatformInfo();
-  const ids = isMwaAvailable()
-    ? ["mwa"]
-    : isMobileWeb
-      ? ["phantom-deeplink"]
-      : ["phantom", "solflare"];
+  const ids = isMwaAvailable() ? ["mwa"] : ["phantom", "solflare"];
   return ids.map((id) => {
     const w = WALLET_PROVIDERS[id];
-    return { ...w, installed: !!w.getProvider() };
+    const installed = !!w.getProvider();
+    const canOpenInApp = !installed && !!w.openInAppUrl?.();
+    return { ...w, installed, canOpenInApp };
   });
 }
 
-// Persist which wallet the user picked, so a page refresh (or Cart.jsx,
-// in a different component) knows which injected provider to talk to.
+// Persist which wallet the user picked, so a page refresh (or the purchase
+// flow, in a different component) knows which injected provider to talk to.
 export function setStoredWalletId(id) {
   localStorage.setItem("walletProviderId", id);
 }
@@ -96,8 +140,29 @@ export function clearStoredWallet() {
   localStorage.removeItem("walletAddress");
 }
 
-// The function Cart.jsx (and Navbar's reconnect-on-mount) should call
-// instead of reading window.solana directly. Returns null if no
+// Anyone who connected through the removed deeplink bridge still has its id
+// saved. It no longer names a provider, so without this their saved address
+// would keep showing as connected with nothing able to sign for it. Dropped
+// once on load, together with the bridge's session keys, so they simply see
+// "Connect Wallet" again.
+const LEGACY_WALLET_IDS = ["phantom-deeplink"];
+
+function clearLegacyWallet() {
+  try {
+    if (LEGACY_WALLET_IDS.includes(localStorage.getItem("walletProviderId"))) {
+      clearStoredWallet();
+    }
+    sessionStorage.removeItem("phantomDeeplinkState");
+  } catch {
+    // Storage can be unavailable (private mode, blocked site data) -- then
+    // there is nothing saved to clear.
+  }
+}
+
+clearLegacyWallet();
+
+// The function the purchase flow (and Navbar's reconnect-on-mount) should
+// call instead of reading window.solana directly. Returns null if no
 // previously-connected provider is available/installed.
 export function getActiveProvider() {
   const id = getStoredWalletId();
