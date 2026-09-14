@@ -196,6 +196,34 @@ describe("Navbar wallet flow", () => {
     }
   });
 
+  test("the mobile side nav has Connect Wallet in an ordinary mobile browser, not only the installed PWA", async () => {
+    // Regression: the side-nav button was gated on isPWA, so a phone in a
+    // plain browser tab had no way to open the wallet picker from the menu.
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      value:
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1",
+    });
+    try {
+      const user = userEvent.setup();
+      const { container } = renderNavbar();
+
+      await user.click(screen.getByRole("button", { name: "Open menu" }));
+
+      const menuWallet = container.querySelector(".menu .menuWalletBtn");
+      expect(menuWallet).not.toBeNull();
+      expect(menuWallet).toHaveTextContent("Connect Wallet");
+
+      await user.click(menuWallet);
+
+      expect(await screen.findByText("Connect a wallet")).toBeInTheDocument();
+      // The side nav closes so the picker isn't opened underneath it.
+      expect(container.querySelector(".menu")).not.toHaveClass("active");
+    } finally {
+      delete navigator.userAgent;
+    }
+  });
+
   test("disconnect flow: clicking the wallet button while connected disconnects the provider and resets to 'Connect Wallet'", async () => {
     const user = userEvent.setup();
     localStorage.setItem("walletAddress", "SavedAddress111");
