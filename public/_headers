@@ -1,0 +1,18 @@
+# Ported from vercel.json's `headers` block, which Cloudflare does not read.
+# Vite copies this file from public/ into dist/, where Cloudflare consumes it
+# as configuration rather than serving it. Losing these would drop the CSP and
+# HSTS from an authenticated app.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://upload-widget.cloudinary.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.cloudinary.com https://*.tile.openstreetmap.org https://images.pexels.com; connect-src 'self' https://cradleaiback.habixgroup.top https://ivanaservertenant.onrender.com https://solana-mainnet.g.alchemy.com https://*.ingest.us.sentry.io https://*.cloudinary.com; frame-src https://upload-widget.cloudinary.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# Not in vercel.json. Cloudflare defaults every asset to
+# `max-age=0, must-revalidate`, so each hashed chunk cost a revalidation round
+# trip per navigation. Vite fingerprints these, so the URL changes whenever the
+# bytes do and they can never go stale.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
