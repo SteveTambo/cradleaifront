@@ -41,7 +41,16 @@ export default defineConfig({
     // `//# sourceMappingURL=` comment, so browsers/devtools of regular
     // users never fetch or expose them — only Sentry (via the upload
     // above) and anyone manually attaching them can read the real source.
-    sourcemap: 'hidden',
+    //
+    // Conditional on the token, because "hidden" hides the POINTER, not the
+    // FILE. The plugin that deletes the maps after upload is itself gated on
+    // sentryAuthToken, so a build without the token emitted maps and deleted
+    // nothing — and the first Cloudflare deploy duly published 45+ .js.map
+    // files, each a complete copy of the original source, readable by anyone
+    // who guesses the filename. Tying generation to the same condition as
+    // upload-and-delete means the maps only ever exist when something is
+    // going to consume and remove them.
+    sourcemap: sentryAuthToken ? 'hidden' : false,
     rollupOptions: {
       output: {
         // Routes are already split on demand (see App.jsx); this splits
