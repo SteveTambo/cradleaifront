@@ -78,7 +78,12 @@ function Navbar() {
     const provider = walletConfig?.getProvider();
 
     if (!provider) {
-      window.open(walletConfig.downloadUrl, "_blank", "noopener,noreferrer");
+      // Mobile browser (iOS Safari, an installed PWA, Android Chrome): the
+      // wallet can't inject here at all, so an install page is the wrong
+      // answer. Reopen this page inside the wallet's own browser, where it
+      // does inject -- see phantomBrowseUrl() in walletProviders.js.
+      const openInAppUrl = walletConfig?.openInAppUrl?.();
+      window.open(openInAppUrl || walletConfig.downloadUrl, "_blank", "noopener,noreferrer");
       return;
     }
 
@@ -361,7 +366,7 @@ function Navbar() {
                   <span
                     className={`walletStatus ${w.installed ? "installed" : ""}`}
                   >
-                    {w.installed ? "Detected" : "Install"}
+                    {w.installed ? "Detected" : w.canOpenInApp ? `Open in ${w.name}` : "Install"}
                   </span>
                 </button>
               ))}

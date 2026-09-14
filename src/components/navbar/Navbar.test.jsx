@@ -161,6 +161,41 @@ describe("Navbar wallet flow", () => {
     expect(localStorage.getItem("walletAddress")).toBeNull();
   });
 
+  test("connect flow on a mobile browser: a wallet that isn't injected is reopened inside its own browser, not sent to a download page", async () => {
+    // No mobile browser injects a wallet -- not iOS Safari, not an installed
+    // PWA. The page has to be reopened in the wallet's in-app browser, where
+    // it does inject; see walletProviders.js.
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      value:
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1",
+    });
+    try {
+      const user = userEvent.setup();
+      const openSpy = vi.spyOn(window, "open").mockImplementation(() => {});
+
+      renderNavbar();
+      await user.click(walletButton());
+
+      const modal = await screen.findByText("Connect a wallet");
+      const modalContainer = modal.closest(".walletModal");
+      expect(within(modalContainer).getByText("Open in Phantom")).toBeInTheDocument();
+      expect(within(modalContainer).getByText("Open in Solflare")).toBeInTheDocument();
+
+      await user.click(within(modalContainer).getByText("Phantom"));
+
+      expect(openSpy).toHaveBeenCalledWith(
+        `https://phantom.app/ul/browse/${encodeURIComponent(window.location.href)}?ref=${encodeURIComponent(window.location.origin)}`,
+        "_blank",
+        "noopener,noreferrer",
+      );
+      expect(walletButton()).toHaveTextContent("Connect Wallet");
+    } finally {
+      // Restore jsdom's own user agent so later tests aren't "mobile".
+      delete navigator.userAgent;
+    }
+  });
+
   test("disconnect flow: clicking the wallet button while connected disconnects the provider and resets to 'Connect Wallet'", async () => {
     const user = userEvent.setup();
     localStorage.setItem("walletAddress", "SavedAddress111");

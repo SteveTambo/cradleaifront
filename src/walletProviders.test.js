@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   WALLET_PROVIDERS,
+  isMobileBrowser,
+  phantomBrowseUrl,
+  solflareBrowseUrl,
   listWalletProviders,
   setStoredWalletId,
   getStoredWalletId,
@@ -14,20 +17,36 @@ import {
 // disconnect / reconnect flow can be driven by stubbing those globals per
 // test. (mwaBridge.js, the other getProvider() path, resolves
 // isMwaAvailable() to false here since Capacitor.isNativePlatform() is
-// false outside a native WebView, so these tests exercise the
-// browser-extension paths -- what the app actually uses on desktop/mobile
-// web, as opposed to the native Android build.)
+// false outside a native WebView, so these tests exercise the browser
+// paths -- what the app actually uses on desktop and mobile web, as
+// opposed to the native Android build.)
+
+const UA = {
+  desktop: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/151 Safari/537.36",
+  iphone:
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1",
+  android: "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/151 Mobile Safari/537.36",
+  // iPadOS 13+ presents itself as desktop Safari on a Mac.
+  mac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15",
+};
+
+function setDevice({ userAgent, platform = "Win32", maxTouchPoints = 0 }) {
+  Object.defineProperty(navigator, "userAgent", { configurable: true, value: userAgent });
+  Object.defineProperty(navigator, "platform", { configurable: true, value: platform });
+  Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: maxTouchPoints });
+}
+
+const iphone = () => setDevice({ userAgent: UA.iphone, platform: "iPhone", maxTouchPoints: 5 });
+const row = (id) => listWalletProviders().find((p) => p.id === id);
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   delete window.phantom;
   delete window.solflare;
   delete window.solana;
   window.innerWidth = 1024;
-  Object.defineProperty(navigator, "userAgent", {
-    configurable: true,
-    value: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/151 Safari/537.36",
-  });
+  setDevice({ userAgent: UA.desktop });
 });
 
 afterEach(() => {
@@ -36,57 +55,144 @@ afterEach(() => {
 
 describe("listWalletProviders (installed-state detection)", () => {
   test("reports Phantom as not installed when window.phantom is absent", () => {
-    const phantom = listWalletProviders().find((p) => p.id === "phantom");
-    expect(phantom.installed).toBe(false);
+    expect(row("phantom").installed).toBe(false);
   });
 
   test("reports Phantom as installed once window.phantom.solana.isPhantom is set", () => {
     window.phantom = { solana: { isPhantom: true } };
-    const phantom = listWalletProviders().find((p) => p.id === "phantom");
-    expect(phantom.installed).toBe(true);
+    expect(row("phantom").installed).toBe(true);
   });
 
   test("falls back to the window.solana alias when Phantom is the only wallet installed", () => {
     window.solana = { isPhantom: true };
-    const phantom = listWalletProviders().find((p) => p.id === "phantom");
-    expect(phantom.installed).toBe(true);
+    expect(row("phantom").installed).toBe(true);
   });
 
   test("reports Solflare as installed once window.solflare.isSolflare is set", () => {
     window.solflare = { isSolflare: true };
-    const solflare = listWalletProviders().find((p) => p.id === "solflare");
-    expect(solflare.installed).toBe(true);
+    expect(row("solflare").installed).toBe(true);
+  });
+});
+
+describe("browse links (reopen the page inside the wallet's own browser)", () => {
+  const PAGE = "https://cradlebeta.habixgroup.top/profile?tab=hbx";
+  const ENC_PAGE = "https%3A%2F%2Fcradlebeta.habixgroup.top%2Fprofile%3Ftab%3Dhbx";
+  const ENC_ORIGIN = "https%3A%2F%2Fcradlebeta.habixgroup.top";
+
+  test("Phantom: URL-encodes the page and passes its origin as ref", () => {
+    expect(phantomBrowseUrl(PAGE)).toBe(`https://phantom.app/ul/browse/${ENC_PAGE}?ref=${ENC_ORIGIN}`);
+  });
+
+  test("Solflare: same encoding, under Solflare's /ul/v1/ path", () => {
+    expect(solflareBrowseUrl(PAGE)).toBe(`https://solflare.com/ul/v1/browse/${ENC_PAGE}?ref=${ENC_ORIGIN}`);
+  });
+
+  test("both default to the current page", () => {
+    const enc = encodeURIComponent(window.location.href);
+    expect(phantomBrowseUrl()).toContain(enc);
+    expect(solflareBrowseUrl()).toContain(enc);
+  });
+});
+
+describe("isMobileBrowser", () => {
+  test("is true on iPhone", () => {
+    iphone();
+    expect(isMobileBrowser()).toBe(true);
+  });
+
+  test("is true on Android Chrome", () => {
+    setDevice({ userAgent: UA.android, platform: "Linux armv8l", maxTouchPoints: 5 });
+    expect(isMobileBrowser()).toBe(true);
+  });
+
+  test("is true on an iPad presenting a desktop Mac user agent", () => {
+    setDevice({ userAgent: UA.mac, platform: "MacIntel", maxTouchPoints: 5 });
+    expect(isMobileBrowser()).toBe(true);
+  });
+
+  test("is false on a real Mac (no touch)", () => {
+    setDevice({ userAgent: UA.mac, platform: "MacIntel", maxTouchPoints: 0 });
+    expect(isMobileBrowser()).toBe(false);
+  });
+
+  test("is false on a desktop browser in a narrow window", () => {
+    // The width-based isMobileWeb would say mobile here; a desktop user
+    // with no extension still needs "Install", not "Open in Phantom".
+    window.innerWidth = 390;
+    expect(isMobileBrowser()).toBe(false);
   });
 });
 
 describe("mobile-web provider selection", () => {
-  test("uses Phantom deeplink instead of extension providers on mobile web", () => {
-    window.innerWidth = 390;
-    Object.defineProperty(navigator, "userAgent", {
-      configurable: true,
-      value:
-        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1",
-    });
-
+  test("offers both wallets, each to open in its own browser, when nothing is injected", () => {
+    iphone();
     const providers = listWalletProviders();
 
-    expect(providers.map((p) => p.id)).toEqual(["phantom-deeplink"]);
-    expect(providers[0].installed).toBe(true);
+    expect(providers.map((p) => p.id)).toEqual(["phantom", "solflare"]);
+    expect(row("phantom")).toMatchObject({ installed: false, canOpenInApp: true });
+    expect(row("solflare")).toMatchObject({ installed: false, canOpenInApp: true });
+    expect(WALLET_PROVIDERS.phantom.openInAppUrl()).toMatch(/^https:\/\/phantom\.app\/ul\/browse\//);
+    expect(WALLET_PROVIDERS.solflare.openInAppUrl()).toMatch(/^https:\/\/solflare\.com\/ul\/v1\/browse\//);
   });
 
-  test("keeps the Android MWA provider selection isolated from mobile web", () => {
+  test("uses Phantom's injected provider once inside Phantom's own browser", () => {
+    // Regression guard: the removed deeplink bridge was chosen on every
+    // mobile browser, including this one, bouncing out to Phantom and back
+    // while the injected provider sat unused.
+    iphone();
+    window.phantom = { solana: { isPhantom: true } };
+    expect(row("phantom")).toMatchObject({ installed: true, canOpenInApp: false });
+  });
+
+  test("still offers the other wallet while inside one wallet's browser", () => {
+    iphone();
+    window.phantom = { solana: { isPhantom: true } };
+    expect(row("solflare")).toMatchObject({ installed: false, canOpenInApp: true });
+  });
+
+  test("an Android browser (not the native app) gets the same wallets", () => {
     // Capacitor.isNativePlatform() is false in the browser test environment,
-    // so even an Android-looking UA remains the mobile-web deeplink branch.
-    window.innerWidth = 390;
-    Object.defineProperty(navigator, "userAgent", {
-      configurable: true,
-      value:
-        "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/151 Mobile Safari/537.36",
-    });
+    // so an Android UA here is Android Chrome, not the MWA build.
+    setDevice({ userAgent: UA.android, platform: "Linux armv8l", maxTouchPoints: 5 });
+    expect(listWalletProviders().map((p) => p.id)).toEqual(["phantom", "solflare"]);
+    expect(row("phantom").canOpenInApp).toBe(true);
+  });
 
-    const providers = listWalletProviders();
+  test("desktop keeps the install path for both when the extensions are missing", () => {
+    for (const id of ["phantom", "solflare"]) {
+      expect(row(id)).toMatchObject({ installed: false, canOpenInApp: false });
+      expect(WALLET_PROVIDERS[id].openInAppUrl()).toBeNull();
+    }
+  });
 
-    expect(providers.map((p) => p.id)).toEqual(["phantom-deeplink"]);
+  test("no provider is registered under the removed deeplink id", () => {
+    expect(WALLET_PROVIDERS["phantom-deeplink"]).toBeUndefined();
+  });
+});
+
+describe("clearing a connection saved by the removed deeplink bridge", () => {
+  test("drops a stale phantom-deeplink connection and the bridge's session keys on load", async () => {
+    localStorage.setItem("walletProviderId", "phantom-deeplink");
+    localStorage.setItem("walletAddress", "SomeAddress111");
+    sessionStorage.setItem("phantomDeeplinkState", "{}");
+
+    vi.resetModules();
+    await import("./walletProviders.js");
+
+    expect(localStorage.getItem("walletProviderId")).toBeNull();
+    expect(localStorage.getItem("walletAddress")).toBeNull();
+    expect(sessionStorage.getItem("phantomDeeplinkState")).toBeNull();
+  });
+
+  test("leaves a current wallet's saved connection alone", async () => {
+    localStorage.setItem("walletProviderId", "phantom");
+    localStorage.setItem("walletAddress", "SomeAddress111");
+
+    vi.resetModules();
+    await import("./walletProviders.js");
+
+    expect(localStorage.getItem("walletProviderId")).toBe("phantom");
+    expect(localStorage.getItem("walletAddress")).toBe("SomeAddress111");
   });
 });
 
