@@ -372,6 +372,104 @@ function WhatIsCradle() {
         </Reveal>
       </section>
 
+      {/* ------------------------------------------------------- Deposits */}
+      <section className="wicSection wicSection--deposit">
+        <div className="wicSolanaGrid">
+          <div className="wicSectionHead wicSectionHead--left">
+            <Reveal className="wicKicker">Deposits</Reveal>
+            <Reveal as="h2" className="wicTitle" delay={80}>
+              Secure the place. <span>Keep the proof.</span>
+            </Reveal>
+            <Reveal className="wicLead" delay={160}>
+              <p>
+                Found the one? Pay the deposit right from the listing — USDC
+                from your Solana wallet, straight to the owner's own payment
+                account. No bank details passed around in chat, no screenshot
+                standing in for a receipt.
+              </p>
+            </Reveal>
+            <Reveal className="wicLead" delay={220}>
+              <p>
+                The deposit, VAT and processing fee are all on screen before
+                you approve, and a PDF proof of payment is yours to download
+                the moment it's confirmed.
+              </p>
+            </Reveal>
+          </div>
+
+          <Reveal className="wicDepositStage" delay={120}>
+            <Phone label="The Pay Deposit dialog on a Cradle listing, with a downloadable proof of payment">
+              <div className="wicMockDeposit">
+                <div className="wicMockDepositHead">
+                  <span className="wicMockCoin">$</span>
+                  <strong>Pay Deposit</strong>
+                </div>
+                <p className="wicMockDepositTo">
+                  Paid to <b>kilimani_homes</b> · Bright 2-bed
+                </p>
+                <div className="wicMockField">
+                  <div>
+                    <label>DEPOSIT (USDC)</label>
+                    <p>250.00</p>
+                  </div>
+                </div>
+                <div className="wicMockBreakdown">
+                  <span>Deposit<b>$250.00</b></span>
+                  <span>VAT 16%<b>$40.00</b></span>
+                  <span>Processing 1%<b>$2.50</b></span>
+                  <span className="isTotal">Total payable<b>$292.50 USDC</b></span>
+                </div>
+                <div className="wicMockCta">Pay Deposit</div>
+              </div>
+              <div className="wicMockReceipt wicFloat" style={{ "--wic-float": "0.6s" }}>
+                <span className="wicMockPdf">PDF</span>
+                <div>
+                  <strong>Proof of payment</strong>
+                  <em>Verified on Solana</em>
+                </div>
+              </div>
+            </Phone>
+          </Reveal>
+        </div>
+
+        <div className="wicFeatureGrid">
+          {[
+            {
+              title: "Pay from the listing",
+              body: "Tap Pay Deposit, enter the amount and approve in your wallet. Every fee is shown before you confirm.",
+              tone: "gold",
+            },
+            {
+              title: "Straight to the owner",
+              body: "It settles to the owner's own payment account, and only counts once it's verified on-chain.",
+              tone: "purple",
+            },
+            {
+              title: "Proof you can keep",
+              body: "A PDF receipt with the amount, the listing, the owner and the Solana transaction behind it.",
+              tone: "cyan",
+            },
+          ].map((card, i) => (
+            <Reveal
+              key={card.title}
+              className={`wicCard wicCard--${card.tone}`}
+              delay={i * 90}
+            >
+              <h3>{card.title}</h3>
+              <p>{card.body}</p>
+            </Reveal>
+          ))}
+        </div>
+
+        <Reveal className="wicNote wicNote--owner" delay={200}>
+          <p>
+            Own a listing? Add your payment account's tenant API key under{" "}
+            <Link to="/profile/payments">Profile → Setup Payments</Link> and
+            the Pay Deposit button shows up on your listings.
+          </p>
+        </Reveal>
+      </section>
+
       {/* ----------------------------------------------------------- Urus */}
       <section className="wicSection wicSection--urus">
         <div className="wicSectionHead">
