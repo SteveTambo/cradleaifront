@@ -692,6 +692,162 @@ $wic-purple-light: #b98bff;
   }
 
   // ---------------------------------------------------------------------
+  // Deposits
+  // ---------------------------------------------------------------------
+  .wicSection--deposit {
+    background: linear-gradient(180deg, #fffaf0 0%, #fff 100%);
+
+    .wicTitle span {
+      background: linear-gradient(120deg, #f0a800, $wic-purple);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    .wicFeatureGrid {
+      margin-top: clamp(40px, 6vw, 72px);
+    }
+  }
+
+  .wicDepositStage {
+    display: flex;
+    justify-content: center;
+  }
+
+  // The real Pay Deposit dialog (PaymentDialog.jsx) at mock scale.
+  .wicMockDeposit {
+    padding: 12px;
+    border-radius: 18px;
+    background: #fff;
+    border: 1px solid rgba(17, 24, 39, 0.07);
+    box-shadow: 0 8px 22px rgba(16, 24, 40, 0.07);
+
+    .wicMockField p {
+      color: $color-text-primary;
+      font-weight: 700;
+    }
+
+    .wicMockCta {
+      background: linear-gradient(135deg, #ffd873 0%, #fece51 100%);
+      color: #111;
+    }
+  }
+
+  .wicMockDepositHead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+
+    strong {
+      font-size: 13px;
+    }
+  }
+
+  .wicMockCoin {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ffd873 0%, #fece51 100%);
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  .wicMockDepositTo {
+    margin: 0 0 10px;
+    font-size: 10.5px;
+    color: $color-text-muted;
+
+    b {
+      color: $color-text-primary;
+    }
+  }
+
+  .wicMockBreakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 8px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: #f8f7ff;
+    border: 1px solid rgba(108, 92, 231, 0.14);
+
+    span {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: $color-text-secondary;
+
+      b {
+        color: $color-text-primary;
+      }
+    }
+
+    .isTotal {
+      margin-top: 3px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(108, 92, 231, 0.16);
+      font-weight: 700;
+      color: $color-text-primary;
+
+      b {
+        color: $wic-purple;
+      }
+    }
+  }
+
+  .wicMockReceipt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: #fff;
+    border: 1px solid rgba(17, 24, 39, 0.07);
+    box-shadow: 0 6px 16px rgba(16, 24, 40, 0.06);
+
+    strong {
+      display: block;
+      font-size: 11.5px;
+    }
+
+    em {
+      font-style: normal;
+      font-size: 10.5px;
+      color: #059669;
+    }
+  }
+
+  .wicMockPdf {
+    display: grid;
+    place-items: end center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 38px;
+    padding-bottom: 6px;
+    border-radius: 7px;
+    background: linear-gradient(160deg, #ff8a8a, #e5484d);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 800;
+  }
+
+  // Same shape as the Solana section's note, recoloured for a light ground.
+  .wicNote--owner p {
+    background: #fff;
+    border-color: rgba(17, 24, 39, 0.08);
+    color: $color-text-secondary;
+
+    a {
+      color: $wic-purple;
+      font-weight: 700;
+    }
+  }
+
+  // ---------------------------------------------------------------------
   // Urus
   // ---------------------------------------------------------------------
   .wicSection--urus {
