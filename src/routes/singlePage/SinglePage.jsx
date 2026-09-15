@@ -27,6 +27,35 @@ import {
 } from "../../components/featureIcons/FeatureIcons";
 
 import { toTokenWording } from "../../lib/textHelpers";
+import { getStoredWalletId, WALLET_PROVIDERS } from "../../walletProviders";
+import { describePaymentError, describeWalletError } from "../../lib/paymentErrors";
+import { formatUsdc, getPriceBreakdown } from "../../lib/paymentPricing";
+import { downloadPaymentReceipt } from "../../lib/paymentReceipt";
+import {
+  PaymentDialog,
+  PaymentSuccessDialog,
+  PriceBreakdown,
+} from "../../components/paymentDialog/PaymentDialog";
+
+const MIN_DEPOSIT_USDC = 1;
+
+function DepositIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="2" y="6" width="20" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6 12h.01M18 12h.01" />
+    </svg>
+  );
+}
 
 // Quick-select chips for the report dialog — tapping one fills the reason
 // field so most reports need zero typing; still fully editable/free-text.
@@ -92,6 +121,12 @@ function SinglePage() {
   const [myRating, setMyRating] = useState(0);
   const [myComment, setMyComment] = useState("");
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+
+  const [showDepositModal, setShowDepositModal] = useState(false);
+  const [depositAmount, setDepositAmount] = useState("");
+  const [depositAlert, setDepositAlert] = useState(null);
+  const [isPayingDeposit, setIsPayingDeposit] = useState(false);
+  const [completedDeposit, setCompletedDeposit] = useState(null);
 
   useEffect(() => {
     if (!showMenu) return;
@@ -285,6 +320,111 @@ function SinglePage() {
       sendLockRef.current = false;
       setIsSending(false);
     }
+  };
+
+  const depositUsdc = Math.round((Number(depositAmount) || 0) * 100) / 100;
+  const isDepositTooSmall = depositUsdc < MIN_DEPOSIT_USDC;
+
+  const handleDepositClick = () => {
+    if (!currentUser) {
+      navigate("/login");
+      return;
+    }
+    setDepositAlert(null);
+    setShowDepositModal(true);
+  };
+
+  const closeDepositModal = () => {
+    if (isPayingDeposit) return;
+    setShowDepositModal(false);
+    setDepositAlert(null);
+  };
+
+  const handlePayDeposit = async () => {
+    const walletId = getStoredWalletId();
+    const walletAddress = localStorage.getItem("walletAddress");
+
+    if (!walletAddress || !walletId || !WALLET_PROVIDERS[walletId]) {
+      setDepositAlert({ type: "error", message: "Connect a wallet first to pay a deposit." });
+      return;
+    }
+    if (isDepositTooSmall) {
+      setDepositAlert({
+        type: "error",
+        message: `Minimum deposit is ${MIN_DEPOSIT_USDC} USDC.`,
+      });
+      return;
+    }
+
+    setDepositAlert(null);
+    setIsPayingDeposit(true);
+    try {
+      // Loaded on demand: pulls in @solana/web3.js, which most visitors to
+      // a listing never need.
+      const { payPropertyDeposit, HBX_PURCHASE_STATUS } = await import(
+        "../../lib/hbxPurchase"
+      );
+      const result = await payPropertyDeposit({
+        postId: post.id,
+        usdcAmount: depositUsdc,
+        walletAddress,
+        walletId,
+        onRetry: () =>
+          setDepositAlert({
+            type: "info",
+            message: "That approval took too long. Please approve again in your wallet.",
+          }),
+      });
+
+      if (result.status === HBX_PURCHASE_STATUS.WALLET_ERROR) {
+        setDepositAlert({ type: "error", message: describeWalletError(result.reason) });
+        return;
+      }
+
+      setCompletedDeposit({
+        ...result.deposit,
+        signature: result.signature || result.deposit?.signature,
+        walletAddress,
+        breakdown: getPriceBreakdown(depositUsdc),
+      });
+      setShowDepositModal(false);
+      setDepositAmount("");
+    } catch (err) {
+      console.error("Deposit payment failed:", err);
+      setDepositAlert({
+        type: "error",
+        message: describePaymentError(
+          err,
+          "Unable to complete deposit payment. Please try again.",
+        ),
+      });
+    } finally {
+      setIsPayingDeposit(false);
+    }
+  };
+
+  const handleDownloadDepositReceipt = () => {
+    const deposit = completedDeposit;
+    return downloadPaymentReceipt({
+      kind: "deposit",
+      heading: "Property Deposit",
+      reference: deposit.intentId,
+      date: deposit.completedAt || new Date(),
+      details: [
+        ["Paid by", currentUser?.username],
+        ["Paid to", deposit.ownerUsername],
+        ["Property", [deposit.postTitle, deposit.postSuburb].filter(Boolean).join(", ")],
+        ["Payer wallet", deposit.walletAddress],
+        ["Payment method", "USDC on Solana"],
+      ],
+      amounts: [
+        ["Deposit", formatUsdc(deposit.breakdown.base)],
+        ["VAT (16%)", formatUsdc(deposit.breakdown.vat)],
+        ["Processing (1%)", formatUsdc(deposit.breakdown.fee)],
+      ],
+      total: formatUsdc(deposit.breakdown.total),
+      signature: deposit.signature,
+    });
   };
 
   const handleToggleVerified = async () => {
@@ -505,6 +645,16 @@ function SinglePage() {
                     ? "Place Saved"
                     : "Save the Place"}
               </button>
+              {post.acceptsDeposits && (
+                <button
+                  type="button"
+                  className="depositButton"
+                  onClick={handleDepositClick}
+                >
+                  <DepositIcon />
+                  Pay Deposit
+                </button>
+              )}
             </div>
           )}
 
@@ -581,6 +731,64 @@ function SinglePage() {
           </div>
         </div>
       </div>
+
+      {showDepositModal && (
+        <PaymentDialog
+          title="Pay Deposit"
+          alert={depositAlert}
+          onDismissAlert={() => setDepositAlert(null)}
+          onClose={closeDepositModal}
+          onSubmit={handlePayDeposit}
+          submitDisabled={isPayingDeposit || isDepositTooSmall}
+          submitTitle={
+            isDepositTooSmall ? `Minimum deposit is ${MIN_DEPOSIT_USDC} USDC.` : undefined
+          }
+          submitLabel={
+            isPayingDeposit
+              ? "Processing..."
+              : isDepositTooSmall
+                ? `Minimum ${MIN_DEPOSIT_USDC} USDC`
+                : "Pay Deposit"
+          }
+        >
+          <p className="minPurchaseNotice depositListingNote" id="depositHint">
+            <span aria-hidden="true">ℹ️</span>
+            <span>
+              Paid to <strong>{post.user?.username || "the owner"}</strong> for{" "}
+              {post.title} (listed at {post.price} {getCurrencyAbbr(post.city)}).
+            </span>
+          </p>
+          <label>
+            Deposit amount (USDC)
+            <input
+              type="number"
+              className="depositAmountInput"
+              min={MIN_DEPOSIT_USDC}
+              step="0.01"
+              inputMode="decimal"
+              placeholder="e.g. 250"
+              value={depositAmount}
+              onChange={(e) => {
+                setDepositAlert(null);
+                setDepositAmount(e.target.value);
+              }}
+              disabled={isPayingDeposit}
+              aria-describedby="depositHint"
+            />
+          </label>
+          <PriceBreakdown baseLabel="Deposit" baseUsdc={depositUsdc} />
+        </PaymentDialog>
+      )}
+
+      {completedDeposit && (
+        <PaymentSuccessDialog
+          title="Deposit Paid!"
+          message={`Your deposit of $${formatUsdc(completedDeposit.breakdown.total)} USDC to ${completedDeposit.ownerUsername} has been confirmed.`}
+          txSignature={completedDeposit.signature}
+          onClose={() => setCompletedDeposit(null)}
+          onDownloadReceipt={handleDownloadDepositReceipt}
+        />
+      )}
 
       {showReportModal && (
         <div

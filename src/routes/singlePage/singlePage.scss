@@ -328,6 +328,20 @@
         display: flex;
         justify-content: space-between;
         gap: 12px;
+        flex-wrap: wrap;
+
+        // Full-width row under Message / Save, in the payment dialog's gold.
+        .depositButton {
+          flex-basis: 100%;
+          background: linear-gradient(135deg, #ffd873 0%, #fece51 100%);
+          border-color: rgba(255, 255, 255, 0.5);
+          font-weight: 700;
+
+          svg {
+            width: 16px;
+            height: 16px;
+          }
+        }
 
         button {
           flex: 1;

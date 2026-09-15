@@ -27,7 +27,9 @@ export default [
     // artifacts as if they were source, producing hundreds of nonsense
     // findings (empty blocks, self-assignments, undefined Sentry globals,
     // etc. from a minified file).
-    ignores: ["dist", "android", "node_modules"],
+    // ".wrangler" is wrangler's local dev state (also gitignored) -- its
+    // generated worker bundles aren't source either.
+    ignores: ["dist", "android", "node_modules", ".wrangler"],
   },
   js.configs.recommended,
   react.configs.flat.recommended,

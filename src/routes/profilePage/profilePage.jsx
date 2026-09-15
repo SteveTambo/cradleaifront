@@ -12,6 +12,14 @@ import InfoTooltip from "../../components/infoTooltip/InfoTooltip";
 import { getStoredWalletId, WALLET_PROVIDERS } from "../../walletProviders";
 import ErrorState from "../../components/errorState/ErrorState";
 import { buyHbxTokens, HBX_PURCHASE_STATUS } from "../../lib/hbxPurchase";
+import { describePaymentError, describeWalletError } from "../../lib/paymentErrors";
+import { formatUsdc, getPriceBreakdown } from "../../lib/paymentPricing";
+import { downloadPaymentReceipt } from "../../lib/paymentReceipt";
+import {
+  PaymentDialog,
+  PaymentSuccessDialog,
+  PriceBreakdown,
+} from "../../components/paymentDialog/PaymentDialog";
 import VerifiedBadge from "../../components/verifiedBadge/VerifiedBadge";
 
 // Cap used purely to render the token balance as a progress bar. It does not
@@ -66,22 +74,6 @@ function SpinnerIcon() {
       strokeLinecap="round"
     >
       <path d="M12 2a10 10 0 0 1 10 10" />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-      <polyline points="22 4 12 14.01 9 11.01" />
     </svg>
   );
 }
@@ -153,7 +145,6 @@ function ProfilePage() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isBuyingRewards, setIsBuyingRewards] = useState(false);
   const [showBuyModal, setShowBuyModal] = useState(false);
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
   // Inline replacement for what used to be showToast(..., "error") calls
   // inside the buy-tokens flow. Those toasts render in the corner of the
   // screen while the user's attention is on this centered modal (often
@@ -163,7 +154,9 @@ function ProfilePage() {
   // token amount changes, so a stale error doesn't linger after the thing
   // that caused it has changed.
   const [buyModalAlert, setBuyModalAlert] = useState(null);
-  const [txSignature, setTxSignature] = useState(null);
+  // Set once a purchase completes; drives the success dialog and its
+  // proof-of-payment PDF.
+  const [lastPurchase, setLastPurchase] = useState(null);
   const [rewardsPerUsdc, setRewardsPerUsdc] = useState(
     FALLBACK_REWARDS_PER_USDC,
   );
@@ -266,18 +259,9 @@ function ProfilePage() {
   const numericTokenAmount = Number(tokenAmount) || 0;
   const usdcAmount =
     numericTokenAmount > 0 ? numericTokenAmount / tokenStep : 0;
-  // The checkout total is disclosed before the customer confirms payment.
-  // VAT is calculated at 16% of the base token price and the 1% payment
-  // processing charge is calculated on the same base amount.
-  const vatAmount = usdcAmount * 0.16;
-  const processingFeeAmount = usdcAmount * 0.01;
-  const totalPayableUsdc = usdcAmount + vatAmount + processingFeeAmount;
-  const formatUsdc = (amount) =>
-    (Math.round((amount + Number.EPSILON) * 100) / 100).toFixed(2);
+  // VAT (16%) and the 1% processing charge are disclosed in the dialog
+  // before the customer confirms -- see lib/paymentPricing.js.
   const usdcDisplay = formatUsdc(usdcAmount);
-  const vatDisplay = formatUsdc(vatAmount);
-  const processingFeeDisplay = formatUsdc(processingFeeAmount);
-  const totalPayableDisplay = formatUsdc(totalPayableUsdc);
   const minPurchaseUsdcDisplay = (
     Math.round((effectiveMinTokens / tokenStep) * 100) / 100
   ).toString();
@@ -388,24 +372,10 @@ function ProfilePage() {
       });
 
       if (result.status === HBX_PURCHASE_STATUS.WALLET_ERROR) {
-        if (result.reason === "wallet_account_mismatch") {
-          setBuyModalAlert({
-            type: "error",
-            message: "Your wallet account changed. Reconnect it and try again.",
-          });
-        } else if (result.reason === "wallet_not_installed") {
-          setBuyModalAlert({ type: "error", message: "Please reconnect your wallet." });
-        } else {
-          setBuyModalAlert({
-            type: "error",
-            message: "Could not connect your wallet. Please try again.",
-          });
-        }
+        setBuyModalAlert({ type: "error", message: describeWalletError(result.reason) });
         setIsBuyingRewards(false);
         return;
       }
-
-      setTxSignature(result.signature);
 
       updateUser({
         ...currentUser,
@@ -413,65 +383,48 @@ function ProfilePage() {
       });
 
       setShowBuyModal(false);
-      setShowSuccessModal(true);
+      setLastPurchase({
+        signature: result.signature,
+        tokens: numericTokenAmount,
+        breakdown: getPriceBreakdown(usdcAmount),
+        walletAddress,
+        date: new Date(),
+      });
     } catch (err) {
       console.error("Token purchase failed:", err);
-
-      // No `err.response` means the request never got an HTTP response at
-      // all -- a network-level failure (timeout, refused connection, DNS),
-      // as opposed to the server responding with a 4xx/5xx. This is the
-      // shape a sleeping/unreachable Render instance produces, so surface
-      // exactly which host it was reaching out to (read straight off the
-      // failed request's own config, not hardcoded, so this can't drift
-      // out of sync with whatever VITE_PAYMENTS_API_URL/VITE_API_URL is
-      // actually set to) rather than a generic "try again".
-      if (!err?.response) {
-        const failedUrl = err?.config?.baseURL
-          ? `${err.config.baseURL}${err.config.url || ""}`
-          : err?.request?.responseURL;
-        let host = "the payment server";
-        try {
-          host = failedUrl ? new URL(failedUrl).host : host;
-        } catch {
-          // failedUrl wasn't a valid absolute URL -- fall back to the
-          // generic label above rather than showing "undefined".
-        }
-        setBuyModalAlert({
-          type: "error",
-          message: `Couldn't reach ${host} — it may still be waking up from being idle. Please try again in a moment.`,
-        });
-        return;
-      }
-
-      const rawMessage =
-        err?.response?.data?.message ||
-        err?.response?.data?.error?.message ||
-        err?.response?.data?.error ||
-        err?.message ||
-        "";
-
-      const message = String(rawMessage);
-
-      if (/no (USDC|HBX|USDT) token account|no (USDC|HBX|USDT) account|token account/i.test(message)) {
-        setBuyModalAlert({
-          type: "error",
-          message: "Your wallet does not have a USDC account. Create a USDC token account and try again.",
-        });
-      } else if (/insufficient (USDC|HBX|USDT) balance|wallet holds|insufficient funds/i.test(message)) {
-        setBuyModalAlert({
-          type: "error",
-          message: message || "You do not have enough USDC to complete this payment.",
-        });
-      } else {
-        setBuyModalAlert({
-          type: "error",
-          message: message || "Unable to complete token purchase. Please try again.",
-        });
-      }
+      setBuyModalAlert({
+        type: "error",
+        message: describePaymentError(
+          err,
+          "Unable to complete token purchase. Please try again.",
+        ),
+      });
     } finally {
       setIsBuyingRewards(false);
     }
   };
+
+  const handleDownloadTokenReceipt = () =>
+    downloadPaymentReceipt({
+      kind: "tokens",
+      heading: "Token Purchase",
+      reference: lastPurchase.signature || "token-purchase",
+      date: lastPurchase.date,
+      details: [
+        ["Paid by", currentUser.username],
+        ["Paid to", "Cradle"],
+        ["Tokens credited", String(lastPurchase.tokens)],
+        ["Payer wallet", lastPurchase.walletAddress],
+        ["Payment method", "USDC on Solana"],
+      ],
+      amounts: [
+        ["Token price", formatUsdc(lastPurchase.breakdown.base)],
+        ["VAT (16%)", formatUsdc(lastPurchase.breakdown.vat)],
+        ["Processing (1%)", formatUsdc(lastPurchase.breakdown.fee)],
+      ],
+      total: formatUsdc(lastPurchase.breakdown.total),
+      signature: lastPurchase.signature,
+    });
 
   return (
     <div className={`profilePage ${isLoggingOut ? "isLoggingOut" : ""}`}>
@@ -482,6 +435,9 @@ function ProfilePage() {
             <div className="titleActions">
               <Link to="/profile/update">
                 <button>Update Profile</button>
+              </Link>
+              <Link to="/profile/payments">
+                <button>Setup Payments</button>
               </Link>
               <button
                 type="button"
@@ -671,49 +627,29 @@ function ProfilePage() {
         </div>
       </div>
       {showBuyModal && (
-        <div
-          className="buyModalOverlay"
-          onClick={() => {
+        <PaymentDialog
+          title="Buy Tokens"
+          alert={buyModalAlert}
+          onDismissAlert={() => setBuyModalAlert(null)}
+          onClose={() => {
             setShowBuyModal(false);
             setBuyModalAlert(null);
           }}
+          onSubmit={handleBuyRewards}
+          submitDisabled={isBuyingRewards || numericTokenAmount < effectiveMinTokens}
+          submitTitle={
+            numericTokenAmount < effectiveMinTokens
+              ? `Minimum purchase is ${effectiveMinTokens} tokens.`
+              : undefined
+          }
+          submitLabel={
+            isBuyingRewards
+              ? "Processing..."
+              : numericTokenAmount < effectiveMinTokens
+                ? `Minimum ${effectiveMinTokens} tokens`
+                : "Buy Tokens"
+          }
         >
-          <div className="buyModal" onClick={(e) => e.stopPropagation()}>
-            <div className="buyModalHeader">
-              <div className="buyModalTitle">
-                <span className="buyModalIcon">$</span>
-                <h3>Buy Tokens</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowBuyModal(false);
-                  setBuyModalAlert(null);
-                }}
-                aria-label="Close"
-              >
-                ×
-              </button>
-            </div>
-            {buyModalAlert && (
-              <p
-                className={`buyModalAlert buyModalAlert--${buyModalAlert.type}`}
-                role="alert"
-              >
-                <span aria-hidden="true">
-                  {buyModalAlert.type === "error" ? "⚠️" : "ℹ️"}
-                </span>{" "}
-                {buyModalAlert.message}
-                <button
-                  type="button"
-                  className="buyModalAlertClose"
-                  onClick={() => setBuyModalAlert(null)}
-                  aria-label="Dismiss"
-                >
-                  ×
-                </button>
-              </p>
-            )}
             <p
               className={`minPurchaseNotice${isBelowMinimum ? " minPurchaseNotice--warning" : ""}`}
               id="minPurchaseHint"
@@ -767,86 +703,17 @@ function ProfilePage() {
               </div>
             </label>
 
-            <div className="purchasePriceBreakdown" aria-live="polite">
-              <div className="purchasePriceBreakdown__item">
-                <span>Token price</span>
-                <strong>${usdcDisplay}</strong>
-              </div>
-              <div className="purchasePriceBreakdown__item">
-                <span>VAT <small>16%</small></span>
-                <strong>${vatDisplay}</strong>
-              </div>
-              <div className="purchasePriceBreakdown__item">
-                <span>Processing <small>1%</small></span>
-                <strong>${processingFeeDisplay}</strong>
-              </div>
-              <div className="purchasePriceBreakdown__total">
-                <span>Total payable</span>
-                <strong>${totalPayableDisplay} USDC</strong>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="buyModalSubmit"
-              onClick={handleBuyRewards}
-              disabled={isBuyingRewards || numericTokenAmount < effectiveMinTokens}
-              title={
-                numericTokenAmount < effectiveMinTokens
-                  ? `Minimum purchase is ${effectiveMinTokens} tokens.`
-                  : undefined
-              }
-            >
-              {isBuyingRewards
-                ? "Processing..."
-                : numericTokenAmount < effectiveMinTokens
-                  ? `Minimum ${effectiveMinTokens} tokens`
-                  : "Buy Tokens"}
-            </button>
-          </div>
-        </div>
+            <PriceBreakdown baseLabel="Token price" baseUsdc={usdcAmount} />
+        </PaymentDialog>
       )}
 
-      {showSuccessModal && (
-        <div
-          className="buyModalOverlay"
-          onClick={() => setShowSuccessModal(false)}
-        >
-          <div
-            className="buyModal successModal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="successModalIcon">
-              <CheckIcon />
-            </div>
-            <h3>Payment Successful!</h3>
-            <p>
-              Your tokens have been credited to your account.
-              {txSignature && (
-                <>
-                  {" "}
-                  Tx:{" "}
-                  <a
-                    className="successModalTxLink"
-                    href={`https://solscan.io/tx/${txSignature}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={txSignature}
-                  >
-                    {txSignature.slice(0, 16)}…
-                  </a>
-                </>
-              )}
-            </p>
-            <button
-              type="button"
-              className="buyModalSubmit"
-              onClick={() => setShowSuccessModal(false)}
-            >
-              Done
-            </button>
-          </div>
-        </div>
+      {lastPurchase && (
+        <PaymentSuccessDialog
+          message="Your tokens have been credited to your account."
+          txSignature={lastPurchase.signature}
+          onClose={() => setLastPurchase(null)}
+          onDownloadReceipt={handleDownloadTokenReceipt}
+        />
       )}
 
       <div className="chatContainer">
