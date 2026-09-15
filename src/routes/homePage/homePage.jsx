@@ -7,7 +7,7 @@ import { usePlatform } from "../../lib/usePlatform";
 // Served as a plain static file (see public/downloads/ and its .gitignore
 // override) rather than imported, since it's a binary the build shouldn't
 // try to process -- this is just the URL Vite serves it at.
-const ANDROID_APK_URL = "/downloads/cradle-1.1.0.apk";
+const ANDROID_APK_URL = "/downloads/cradle-1.2.0.apk";
 
 const DEFAULT_STATS = {
   suburbs: "16",
