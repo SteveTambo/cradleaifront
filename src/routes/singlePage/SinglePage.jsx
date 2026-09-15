@@ -383,9 +383,12 @@ function SinglePage() {
 
       setCompletedDeposit({
         ...result.deposit,
-        signature: result.signature || result.deposit?.signature,
-        walletAddress,
-        breakdown: getPriceBreakdown(depositUsdc),
+        signature: result.signature,
+        walletAddress: result.deposit?.walletAddress || walletAddress,
+        // The settled deposit's own amount -- on a recovered payment that's
+        // the earlier deposit, not whatever is typed in the dialog now.
+        breakdown: getPriceBreakdown(result.deposit?.usdcAmount ?? depositUsdc),
+        recovered: result.recovered,
       });
       setShowDepositModal(false);
       setDepositAmount("");
@@ -783,7 +786,11 @@ function SinglePage() {
       {completedDeposit && (
         <PaymentSuccessDialog
           title="Deposit Paid!"
-          message={`Your deposit of $${formatUsdc(completedDeposit.breakdown.total)} USDC to ${completedDeposit.ownerUsername} has been confirmed.`}
+          message={
+            completedDeposit.recovered
+              ? `Your earlier deposit of $${formatUsdc(completedDeposit.breakdown.total)} USDC to ${completedDeposit.ownerUsername} had already gone through, so you haven't been charged again.`
+              : `Your deposit of $${formatUsdc(completedDeposit.breakdown.total)} USDC to ${completedDeposit.ownerUsername} has been confirmed.`
+          }
           txSignature={completedDeposit.signature}
           onClose={() => setCompletedDeposit(null)}
           onDownloadReceipt={handleDownloadDepositReceipt}

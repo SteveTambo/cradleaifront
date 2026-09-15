@@ -30,6 +30,8 @@ function defaultGetConnection() {
   return _connection;
 }
 
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const defaultDeps = {
   apiRequest: defaultApiRequest,
   paymentsRequest: defaultPaymentsRequest,
@@ -37,6 +39,7 @@ const defaultDeps = {
   getConnection: defaultGetConnection,
   Transaction: DefaultTransaction,
   Buffer,
+  sleep: defaultSleep,
 };
 
 // Expected wallet-session outcomes are returned as statuses. Payment-builder
@@ -78,6 +81,19 @@ function isBlockhashExpiredError(error) {
   return /blockhash not found|block height exceeded/i.test(error?.message || "");
 }
 
+// By the confirm step the buyer has already paid on-chain, so a confirm
+// lost to a network drop (or a 5xx / a 409 "not yet completed" while
+// ivanaserver catches up) is retried here rather than surfaced as a failure
+// the buyer might "fix" by paying again. Safe because both confirm
+// endpoints are idempotent server-side. A 4xx rejection is final.
+const CONFIRM_MAX_ATTEMPTS = 3;
+const CONFIRM_RETRY_DELAY_MS = 2000;
+
+function isRetryableConfirmError(error) {
+  const status = error?.response?.status;
+  return !error?.response || status >= 500 || status === 409;
+}
+
 /**
  * Runs the wallet/on-chain part of one USDC payment. What the payment is
  * for is decided by the two Cradle-backend callbacks:
@@ -86,12 +102,14 @@ function isBlockhashExpiredError(error) {
  * @param {string} params.walletAddress
  * @param {string} params.walletId
  * @param {Function} params.onRetry
- * @param {(apiRequest) => Promise<string>} params.createIntent
- *   Creates the payment intent on Cradle's backend; resolves to intentId.
+ * @param {(apiRequest) => Promise<{ intentId: string } | { settled: object }>} params.createIntent
+ *   Creates the payment intent on Cradle's backend. Resolves to
+ *   `{ settled }` instead when the backend reports this payment was already
+ *   made (see payPropertyDeposit), in which case nothing is charged.
  * @param {(apiRequest, { intentId, signature }) => Promise<object>} params.confirm
  *   Settles on Cradle's backend once ivanaserver has verified the payment.
  * @returns {Promise<
- *   | { status: "success", signature: string|null, confirmation: object }
+ *   | { status: "success", signature: string|null, confirmation: object, recovered?: true }
  *   | { status: "wallet_error", reason: string }
  * >}
  */
@@ -107,6 +125,7 @@ async function runUsdcPayment(
     Transaction,
     Buffer,
   } = deps;
+  const sleep = deps.sleep || defaultSleep;
 
   // 1. This is the one point in the app where the user is required to have a
   // live, connected wallet -- paying. If the in-memory provider session
@@ -129,7 +148,16 @@ async function runUsdcPayment(
   // generic Axios "Network Error" immediately after the user approved.
   // This ordering also avoids creating an orphaned pending intent when the
   // user cancels the wallet prompt.
-  const intentId = await createIntent(apiRequest);
+  const created = await createIntent(apiRequest);
+  if (created.settled) {
+    return {
+      status: HBX_PURCHASE_STATUS.SUCCESS,
+      signature: null,
+      confirmation: created.settled,
+      recovered: true,
+    };
+  }
+  const { intentId } = created;
 
   // 3. Ask ivanaserver to build the transaction. It computes and splits the
   // treasury/VAT/platform-fee legs itself, using the intent's tenant's own
@@ -210,7 +238,18 @@ async function runUsdcPayment(
   // 6. Only now does Cradle's backend act on the payment -- and it
   //    independently re-checks the intent's status with ivanaserver rather
   //    than trusting this client's word that step 5 succeeded.
-  const confirmation = await confirm(apiRequest, { intentId, signature });
+  let confirmation;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      confirmation = await confirm(apiRequest, { intentId, signature });
+      break;
+    } catch (error) {
+      if (attempt >= CONFIRM_MAX_ATTEMPTS || !isRetryableConfirmError(error)) {
+        throw error;
+      }
+      await sleep(CONFIRM_RETRY_DELAY_MS * attempt);
+    }
+  }
 
   return { status: HBX_PURCHASE_STATUS.SUCCESS, signature, confirmation };
 }
@@ -243,7 +282,7 @@ export async function buyHbxTokens(
       onRetry,
       createIntent: async (apiRequest) => {
         const res = await apiRequest.post("/hbx/buy", { usdcAmount, walletAddress });
-        return res.data.intentId;
+        return { intentId: res.data.intentId };
       },
       confirm: async (apiRequest, { intentId }) => {
         const res = await apiRequest.post("/hbx/buy/confirm", {
@@ -289,7 +328,13 @@ export async function payPropertyDeposit(
           usdcAmount,
           walletAddress,
         });
-        return res.data.intentId;
+        // An earlier deposit on this listing was paid on-chain but never
+        // confirmed (e.g. the app closed mid-way); the backend settled it
+        // instead of starting a second charge.
+        if (res.data.alreadyPaid) {
+          return { settled: { deposit: res.data.alreadyPaid } };
+        }
+        return { intentId: res.data.intentId };
       },
       confirm: async (apiRequest, { intentId, signature }) => {
         const res = await apiRequest.post("/deposits/confirm", {
@@ -306,7 +351,8 @@ export async function payPropertyDeposit(
   if (result.status !== HBX_PURCHASE_STATUS.SUCCESS) return result;
   return {
     status: HBX_PURCHASE_STATUS.SUCCESS,
-    signature: result.signature,
+    signature: result.signature || result.confirmation.deposit?.signature || null,
     deposit: result.confirmation.deposit,
+    recovered: Boolean(result.recovered),
   };
 }

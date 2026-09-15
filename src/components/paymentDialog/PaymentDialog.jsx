@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import "./paymentDialog.scss";
 import {
   formatUsdc,
@@ -56,6 +56,20 @@ export function PaymentDialog({
   submitTitle,
   children,
 }) {
+  // Ignores taps while a submit is still running. Disabling the button
+  // alone isn't enough: on a slow Android WebView a second tap can land
+  // before the disabled state has rendered, starting a second payment.
+  const submittingRef = useRef(false);
+  const handleSubmit = async () => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    try {
+      await onSubmit();
+    } finally {
+      submittingRef.current = false;
+    }
+  };
+
   return (
     <div className="buyModalOverlay" onClick={onClose}>
       <div className="buyModal" onClick={(e) => e.stopPropagation()}>
@@ -91,7 +105,7 @@ export function PaymentDialog({
         <button
           type="button"
           className="buyModalSubmit"
-          onClick={onSubmit}
+          onClick={handleSubmit}
           disabled={submitDisabled}
           title={submitTitle}
         >
