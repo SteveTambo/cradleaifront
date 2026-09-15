@@ -97,10 +97,33 @@
           }
         }
 
+        // Title, Update Profile, Setup Payments and logout don't fit one
+        // row on a phone -- the logout button was pushed off-screen. Let the
+        // row wrap so the actions drop to their own full-width line; rows
+        // that already fit (My Listings + Create New Post) are unaffected.
+        @include sm {
+          flex-wrap: wrap;
+          row-gap: 12px;
+        }
+
         .titleActions {
           display: flex;
           align-items: center;
           gap: 12px;
+
+          @include sm {
+            flex: 1;
+
+            > a {
+              flex: 1;
+              min-width: 0;
+            }
+
+            > a button {
+              width: 100%;
+              padding: 12px 10px;
+            }
+          }
 
           .logoutIconButton {
             width: 42px;
