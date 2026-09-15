@@ -1,16 +1,17 @@
 // hbxPurchase.js
 //
-// The token-purchase orchestration used by profilePage.jsx's "Buy Tokens"
-// flow, pulled out into its own pure(ish) function so it can be unit
-// tested with mocked HTTP/wallet dependencies instead of only ever being
-// exercised by manually clicking through the UI. This is the one flow in
-// the app that moves real money on mainnet (USDC in, reward points out),
-// so regressions here are worth catching before a release, not after.
+// The USDC payment orchestration used by profilePage.jsx's "Buy Tokens"
+// flow and SinglePage.jsx's "Pay Deposit" flow, pulled out into pure(ish)
+// functions so they can be unit tested with mocked HTTP/wallet dependencies
+// instead of only ever being exercised by manually clicking through the UI.
+// These are the flows in the app that move real money on mainnet, so
+// regressions here are worth catching before a release, not after.
 //
-// profilePage.jsx owns all UI state (spinners, toasts, modals) and simply
-// interprets the `status` this returns; this module owns nothing but the
+// The pages own all UI state (spinners, toasts, modals) and simply
+// interpret the `status` these return; this module owns nothing but the
 // network/wallet sequence and the invariants around it (e.g. never
-// crediting rewards before ivanaserver has verified the payment on-chain).
+// crediting rewards or recording a deposit before ivanaserver has verified
+// the payment on-chain).
 
 import defaultApiRequest from "./apiRequest";
 import defaultPaymentsRequest from "./paymentsRequest";
@@ -78,23 +79,25 @@ function isBlockhashExpiredError(error) {
 }
 
 /**
- * Runs the full buy-tokens flow for one purchase.
+ * Runs the wallet/on-chain part of one USDC payment. What the payment is
+ * for is decided by the two Cradle-backend callbacks:
  *
  * @param {object} params
- * @param {number} params.usdcAmount
  * @param {string} params.walletAddress
  * @param {string} params.walletId
- * @param {object} [deps] Injected dependencies; defaults to the real
- *   apiRequest/paymentsRequest/ensureConnected/Transaction/Buffer used in
- *   production. Tests override these to avoid real network/wallet calls.
+ * @param {Function} params.onRetry
+ * @param {(apiRequest) => Promise<string>} params.createIntent
+ *   Creates the payment intent on Cradle's backend; resolves to intentId.
+ * @param {(apiRequest, { intentId, signature }) => Promise<object>} params.confirm
+ *   Settles on Cradle's backend once ivanaserver has verified the payment.
  * @returns {Promise<
- *   | { status: "success", signature: string|null, rewardBalance: number }
- * *   | { status: "wallet_error", reason: string }
+ *   | { status: "success", signature: string|null, confirmation: object }
+ *   | { status: "wallet_error", reason: string }
  * >}
  */
-export async function buyHbxTokens(
-  { usdcAmount, walletAddress, walletId, onRetry = () => {} },
-  deps = defaultDeps,
+async function runUsdcPayment(
+  { walletAddress, walletId, onRetry, createIntent, confirm },
+  deps,
 ) {
   const {
     apiRequest,
@@ -106,14 +109,13 @@ export async function buyHbxTokens(
   } = deps;
 
   // 1. This is the one point in the app where the user is required to have a
-  // live, connected wallet -- buying tokens. If the in-memory provider
-  // session doesn't already hold the matching public key (e.g. a fresh app
-  // launch on Android, where the native Mobile Wallet Adapter session
-  // isn't restored automatically), this is what surfaces the wallet's
-  // approval screen. The address saved when the wallet was connected can
-  // also go stale if the user changes accounts in Phantom/Solflare --
-  // never construct a transaction for one account and ask another to sign
-  // it.
+  // live, connected wallet -- paying. If the in-memory provider session
+  // doesn't already hold the matching public key (e.g. a fresh app launch
+  // on Android, where the native Mobile Wallet Adapter session isn't
+  // restored automatically), this is what surfaces the wallet's approval
+  // screen. The address saved when the wallet was connected can also go
+  // stale if the user changes accounts in Phantom/Solflare -- never
+  // construct a transaction for one account and ask another to sign it.
   let provider;
   try {
     provider = await ensureConnected(walletId, walletAddress);
@@ -127,14 +129,10 @@ export async function buyHbxTokens(
   // generic Axios "Network Error" immediately after the user approved.
   // This ordering also avoids creating an orphaned pending intent when the
   // user cancels the wallet prompt.
-  const intentRes = await apiRequest.post("/hbx/buy", {
-    usdcAmount,
-    walletAddress,
-  });
-  const intentId = intentRes.data.intentId;
+  const intentId = await createIntent(apiRequest);
 
   // 3. Ask ivanaserver to build the transaction. It computes and splits the
-  // treasury/VAT/platform-fee legs itself, using this tenant's own
+  // treasury/VAT/platform-fee legs itself, using the intent's tenant's own
   // configured wallets -- that part stays server-side so those addresses
   // and rates never have to ship in this bundle. feeMode "buyer" is the
   // only difference from the old sponsored call: the transaction comes back
@@ -183,9 +181,9 @@ export async function buyHbxTokens(
       if (isBlockhashExpiredError(error) && attempt < MAX_BLOCKHASH_RETRIES) {
         // The buyer already left the app once to approve, and is about to
         // be sent back to the wallet app a second time for the same
-        // purchase -- without this, that looks indistinguishable from a
-        // bug (see profilePage.jsx, which turns this into a toast before
-        // the wallet reopens).
+        // payment -- without this, that looks indistinguishable from a
+        // bug (the pages turn this into an inline notice before the
+        // wallet reopens).
         onRetry({ attempt: attempt + 1 });
         continue;
       }
@@ -209,19 +207,106 @@ export async function buyHbxTokens(
     throw new Error(verifyRes.data?.message || "Payment could not be verified.");
   }
 
-  // 6. Only now does Cradle's backend credit reward points -- and it
+  // 6. Only now does Cradle's backend act on the payment -- and it
   //    independently re-checks the intent's status with ivanaserver rather
-  //    than trusting this client's word that step 5 succeeded. Nothing is
-  //    bought or transferred on-chain beyond the USDC payment itself;
-  //    there is no $HBX involved at any point.
-  const confirmRes = await apiRequest.post("/hbx/buy/confirm", {
-    intentId,
-    walletAddress,
-  });
+  //    than trusting this client's word that step 5 succeeded.
+  const confirmation = await confirm(apiRequest, { intentId, signature });
 
+  return { status: HBX_PURCHASE_STATUS.SUCCESS, signature, confirmation };
+}
+
+/**
+ * Runs the full buy-tokens flow for one purchase. Nothing is bought or
+ * transferred on-chain beyond the USDC payment itself; there is no $HBX
+ * involved at any point -- the confirm step credits reward points.
+ *
+ * @param {object} params
+ * @param {number} params.usdcAmount
+ * @param {string} params.walletAddress
+ * @param {string} params.walletId
+ * @param {object} [deps] Injected dependencies; defaults to the real
+ *   apiRequest/paymentsRequest/ensureConnected/Transaction/Buffer used in
+ *   production. Tests override these to avoid real network/wallet calls.
+ * @returns {Promise<
+ *   | { status: "success", signature: string|null, rewardBalance: number }
+ *   | { status: "wallet_error", reason: string }
+ * >}
+ */
+export async function buyHbxTokens(
+  { usdcAmount, walletAddress, walletId, onRetry = () => {} },
+  deps = defaultDeps,
+) {
+  const result = await runUsdcPayment(
+    {
+      walletAddress,
+      walletId,
+      onRetry,
+      createIntent: async (apiRequest) => {
+        const res = await apiRequest.post("/hbx/buy", { usdcAmount, walletAddress });
+        return res.data.intentId;
+      },
+      confirm: async (apiRequest, { intentId }) => {
+        const res = await apiRequest.post("/hbx/buy/confirm", {
+          intentId,
+          walletAddress,
+        });
+        return res.data;
+      },
+    },
+    deps,
+  );
+
+  if (result.status !== HBX_PURCHASE_STATUS.SUCCESS) return result;
   return {
     status: HBX_PURCHASE_STATUS.SUCCESS,
-    signature,
-    rewardBalance: confirmRes.data.rewardBalance,
+    signature: result.signature,
+    rewardBalance: result.confirmation.rewardBalance,
+  };
+}
+
+/**
+ * Pays a deposit to a listing's owner. The backend creates the intent with
+ * the owner's own ivanaserver tenant API key, so the funds settle to the
+ * owner's tenant wallets.
+ *
+ * @returns {Promise<
+ *   | { status: "success", signature: string|null, deposit: object }
+ *   | { status: "wallet_error", reason: string }
+ * >}
+ */
+export async function payPropertyDeposit(
+  { postId, usdcAmount, walletAddress, walletId, onRetry = () => {} },
+  deps = defaultDeps,
+) {
+  const result = await runUsdcPayment(
+    {
+      walletAddress,
+      walletId,
+      onRetry,
+      createIntent: async (apiRequest) => {
+        const res = await apiRequest.post("/deposits", {
+          postId,
+          usdcAmount,
+          walletAddress,
+        });
+        return res.data.intentId;
+      },
+      confirm: async (apiRequest, { intentId, signature }) => {
+        const res = await apiRequest.post("/deposits/confirm", {
+          intentId,
+          walletAddress,
+          ...(signature && { signature }),
+        });
+        return res.data;
+      },
+    },
+    deps,
+  );
+
+  if (result.status !== HBX_PURCHASE_STATUS.SUCCESS) return result;
+  return {
+    status: HBX_PURCHASE_STATUS.SUCCESS,
+    signature: result.signature,
+    deposit: result.confirmation.deposit,
   };
 }

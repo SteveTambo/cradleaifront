@@ -116,6 +116,10 @@ const routes = [
         lazy: lazyRoute(() => import("./routes/profileUpdatePage/profileUpdatePage.jsx")),
       },
       {
+        path: "/profile/payments",
+        lazy: lazyRoute(() => import("./routes/paymentSetupPage/PaymentSetupPage.jsx")),
+      },
+      {
         path: "/add",
         lazy: lazyRoute(() => import("./routes/newPostPage/newPostPage")),
       },
