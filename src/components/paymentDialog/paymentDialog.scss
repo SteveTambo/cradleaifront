@@ -8,7 +8,7 @@
   inset: 0;
   background: transparent;
   display: flex;
-  align-items: center;
+  align-items: safe center;
   justify-content: center;
   z-index: 1000;
   padding: 20px;
@@ -52,6 +52,7 @@
   width: min(100%, 420px);
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
+  overflow-x: hidden;
   background: #ffffff;
   border: 1px solid rgba(17, 24, 39, 0.06);
   border-radius: 24px;
@@ -59,10 +60,19 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  overflow: hidden;
+  // Keep the action buttons reachable on short/mobile viewports. The modal
+  // is height-constrained, so hiding overflow here clipped the submit button.
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
   box-shadow: 0 24px 48px rgba(31, 20, 90, 0.28),
     inset 0 1px 1px rgba(255, 255, 255, 0.9);
   animation: buyModalPopIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   // A subtle sheen along the top edge only, so the card still reads as
   // "glossy" like the rest of the refresh without turning translucent

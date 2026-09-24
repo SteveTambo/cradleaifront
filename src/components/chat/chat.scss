@@ -34,6 +34,8 @@
     .messagesHeader {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
 
       h1 {
@@ -41,10 +43,51 @@
       }
     }
 
+    .conversationFilterTabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border: 1px solid #e7e9ef;
+      border-radius: 999px;
+      background: #f7f8fa;
+
+      button {
+        min-height: 32px;
+        padding: 0 11px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: #667085;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 650;
+        cursor: pointer;
+
+        &.active {
+          background: #fff;
+          color: #40218f;
+          box-shadow: 0 1px 4px rgba(16, 24, 40, 0.12);
+        }
+      }
+    }
+
     .messagesList {
       display: flex;
       flex-direction: column;
       gap: 20px;
+    }
+
+    .emptyConversationsMessage {
+      margin: 0;
+      padding: 24px 18px;
+      border: 1px dashed #dfe3ea;
+      border-radius: 14px;
+      background: #fbfcfe;
+      color: #70798a;
+      font-size: 13px;
+      line-height: 1.5;
+      text-align: center;
     }
 
     .message {

@@ -147,6 +147,7 @@ function Chat({ chats }) {
   const { socket } = useContext(SocketContext);
   const [seenChats, setSeenChats] = useState({});
   const [currentPage, setCurrentPage] = useState(1);
+  const [chatFilter, setChatFilter] = useState("all");
 
   const [showMenu, setShowMenu] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
@@ -257,9 +258,10 @@ function Chat({ chats }) {
           c.id &&
           c.receiver &&
           c.receiver.id &&
+          (chatFilter === "all" || c.isTeamConversation) &&
           !deletedChatIds.includes(c.id),
       ),
-    [chats, deletedChatIds],
+    [chats, deletedChatIds, chatFilter],
   );
 
   // Merge in the real block list from the API (GET /api/blocks — confirmed
@@ -307,7 +309,7 @@ function Chat({ chats }) {
   // than array identity so it doesn't fight the page the user is on.
   useEffect(() => {
     setCurrentPage(1);
-  }, [visibleChats.length]);
+  }, [visibleChats.length, chatFilter]);
 
   const handleChatPageChange = (page) => {
     setCurrentPage(page);
@@ -507,8 +509,29 @@ function Chat({ chats }) {
       <div className="messages">
         <div className="messagesHeader" ref={messagesTopRef}>
           <h1>Messages</h1>
+          <div className="conversationFilterTabs" role="group" aria-label="Filter conversations">
+            <button
+              type="button"
+              className={chatFilter === "all" ? "active" : ""}
+              aria-pressed={chatFilter === "all"}
+              onClick={() => setChatFilter("all")}
+            >All</button>
+            <button
+              type="button"
+              className={chatFilter === "shared" ? "active" : ""}
+              aria-pressed={chatFilter === "shared"}
+              onClick={() => setChatFilter("shared")}
+            >Shared listings</button>
+          </div>
         </div>
         <div className="messagesList" ref={chatListRef}>
+          {pagedChats.length === 0 && (
+            <p className="emptyConversationsMessage">
+              {chatFilter === "shared"
+                ? "No shared listing conversations yet. They’ll appear here when a renter or team member starts an inquiry."
+                : "No conversations yet."}
+            </p>
+          )}
           {pagedChats.map((c) => (
             <div
               className={[
