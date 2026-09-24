@@ -6,17 +6,70 @@ import { useNavigate } from "react-router-dom";
 import UploadWidget from "../../components/uploadWidget/UploadWidget";
 import { useToastStore } from "../../lib/toastStore";
 
+function LogoutIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </svg>
+  );
+}
+
+function SpinnerIcon() {
+  return (
+    <svg
+      className="spin"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 2a10 10 0 0 1 10 10" />
+    </svg>
+  );
+}
+
 function ProfileUpdatePage() {
   const { currentUser, updateUser } = useContext(AuthContext);
   const [error, setError] = useState("");
   const [avatar, setAvatar] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const showToast = useToastStore((state) => state.showToast);
 
   const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await Promise.all([
+        apiRequest.post("/auth/logout"),
+        new Promise((resolve) => setTimeout(resolve, 220)),
+      ]);
+      updateUser(null);
+      showToast("Signed out successfully!");
+      navigate("/");
+    } catch (err) {
+      console.log(err);
+      showToast("Unable to sign out. Please try again.", "error");
+      setIsLoggingOut(false);
+    }
+  };
 
   // Lock background scroll while the confirmation modal is open, and let
   // Escape close it — matters most on mobile where the modal is a full
@@ -96,9 +149,21 @@ function ProfileUpdatePage() {
   const avatarSrc = avatar[0] || currentUser.avatar || "/noavatar.jpg";
 
   return (
-    <div className="profileUpdatePage">
+    <div className={`profileUpdatePage ${isLoggingOut ? "isLoggingOut" : ""}`}>
       <div className="updateCard">
-        <h1>Update Profile</h1>
+        <div className="updateHeader">
+          <h1>Update Profile</h1>
+          <button
+            type="button"
+            className="logoutButton"
+            onClick={handleLogout}
+            disabled={isLoggingOut}
+            aria-busy={isLoggingOut}
+          >
+            {isLoggingOut ? <SpinnerIcon /> : <LogoutIcon />}
+            <span>{isLoggingOut ? "Signing out…" : "Log out"}</span>
+          </button>
+        </div>
 
         <div className="updateBody">
           <form onSubmit={handleSubmit}>
