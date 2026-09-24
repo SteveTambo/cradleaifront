@@ -2,7 +2,7 @@ import Chat from "../../components/chat/Chat";
 import List from "../../components/list/List";
 import "./profilePage.scss";
 import apiRequest from "../../lib/apiRequest";
-import { Await, Link, useLoaderData, useNavigate } from "react-router-dom";
+import { Await, Link, useLoaderData } from "react-router-dom";
 import { Suspense, useContext, useEffect, useState } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import LinearProgress from "@mui/material/LinearProgress";
@@ -45,38 +45,6 @@ const FALLBACK_REWARDS_PER_USDC = 10;
 // accept; this is purely to set correct customer expectations up front
 // and avoid a round trip to discover the amount is too small.
 const MIN_TOKEN_PURCHASE = 10;
-
-function LogoutIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-      <polyline points="16 17 21 12 16 7" />
-      <line x1="21" y1="12" x2="9" y2="12" />
-    </svg>
-  );
-}
-
-function SpinnerIcon() {
-  return (
-    <svg
-      className="spin"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-    >
-      <path d="M12 2a10 10 0 0 1 10 10" />
-    </svg>
-  );
-}
 
 function CoinIcon() {
   return (
@@ -376,8 +344,6 @@ function ProfilePage() {
   const { updateUser, currentUser } = useContext(AuthContext);
   const showToast = useToastStore((state) => state.showToast);
 
-  const navigate = useNavigate();
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isBuyingRewards, setIsBuyingRewards] = useState(false);
   const [showBuyModal, setShowBuyModal] = useState(false);
   // Inline replacement for what used to be showToast(..., "error") calls
@@ -553,24 +519,6 @@ function ProfilePage() {
     Math.max(0, (tokenBalance / TOKEN_BALANCE_MAX) * 100),
   );
 
-  const handleLogout = async () => {
-    if (isLoggingOut) return;
-    setIsLoggingOut(true);
-    try {
-      await Promise.all([
-        apiRequest.post("/auth/logout"),
-        new Promise((resolve) => setTimeout(resolve, 220)),
-      ]);
-      updateUser(null);
-      showToast("Signed out successfully!");
-      navigate("/");
-    } catch (err) {
-      console.log(err);
-      showToast("Unable to sign out. Please try again.", "error");
-      setIsLoggingOut(false);
-    }
-  };
-
   const handleBuyRewards = async () => {
     const walletId = getStoredWalletId();
     const walletAddress = localStorage.getItem("walletAddress");
@@ -674,7 +622,7 @@ function ProfilePage() {
     });
 
   return (
-    <div className={`profilePage ${isLoggingOut ? "isLoggingOut" : ""}`}>
+    <div className="profilePage">
       <div className="details">
         <div className="wrapper">
           <div className="title">
@@ -686,17 +634,6 @@ function ProfilePage() {
               <Link to="/profile/payments">
                 <button>Setup Payments</button>
               </Link>
-              <button
-                type="button"
-                className="logoutIconButton"
-                onClick={handleLogout}
-                disabled={isLoggingOut}
-                aria-busy={isLoggingOut}
-                aria-label={isLoggingOut ? "Signing out..." : "Logout"}
-                title={isLoggingOut ? "Signing out..." : "Logout"}
-              >
-                {isLoggingOut ? <SpinnerIcon /> : <LogoutIcon />}
-              </button>
             </div>
           </div>
           <div className="info">

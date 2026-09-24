@@ -85,10 +85,7 @@
           }
         }
 
-        // Title, Update Profile, Setup Payments and logout don't fit one
-        // row on a phone -- the logout button was pushed off-screen. Let the
-        // row wrap so the actions drop to their own full-width line; rows
-        // that already fit (My Listings + Create New Post) are unaffected.
+        // Title and the two account actions use a full-width stack on phones.
         @include sm {
           display: grid;
           grid-template-columns: minmax(0, 1fr);
@@ -103,7 +100,7 @@
 
           @include sm {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 42px;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
             flex: none;
             width: 100%;
             gap: 8px;
@@ -117,53 +114,6 @@
               white-space: nowrap;
             }
 
-            .logoutIconButton {
-              width: 42px;
-              height: 42px;
-            }
-          }
-
-          .logoutIconButton {
-            width: 42px;
-            height: 42px;
-            flex-shrink: 0;
-            padding: 0;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            background: linear-gradient(
-              145deg,
-              rgba(255, 255, 255, 0.9),
-              rgba(153, 227, 251, 0.35)
-            );
-            border: 1px solid rgba(0, 0, 0, 0.06);
-            color: #3a3a3a;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12),
-              inset 0 1px 1px rgba(255, 255, 255, 0.8);
-            transition: all 0.25s ease;
-
-            svg {
-              width: 18px;
-              height: 18px;
-            }
-
-            .spin {
-              animation: logout-spin 0.8s linear infinite;
-            }
-
-            &:hover:not(:disabled) {
-              scale: 1.08;
-              background: linear-gradient(145deg, #ff8787, #ff5c5c);
-              color: white;
-              box-shadow: 0 4px 10px rgba(255, 92, 92, 0.35),
-                inset 0 1px 1px rgba(255, 255, 255, 0.5);
-            }
-
-            &:disabled {
-              opacity: 0.7;
-              cursor: not-allowed;
-            }
           }
         }
       }
@@ -659,9 +609,6 @@
     }
   }
 
-  &.isLoggingOut {
-    animation: profile-exit 220ms ease-in both;
-  }
 }
 
 // A tighter account card keeps the actions and wallet details readable
@@ -854,19 +801,6 @@
   .profileListingTabs button { flex: 1; min-width: 0; }
   .bookingCard { padding: 15px; }
   .bookingDetailsGrid { grid-template-columns: 1fr; gap: 10px; }
-}
-
-@keyframes profile-exit {
-  to {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-
-@keyframes logout-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 // Loading placeholders for the "My Listings" / "Saved Listings" / chat
