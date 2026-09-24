@@ -22,11 +22,14 @@
          NOTE — SocketContext.jsx already wires up socket.io via
          VITE_SOCKET_URL, but that var is unset in .env (see comment
          there), so it's a no-op today and has no connect-src entry. The
-         moment that var gets set for a real socket server, add its
-         origin (https:// and wss:// both resolve to the same connect-src
-         entry — CSP doesn't distinguish scheme upgrades for WebSocket)
-         here or the connection will silently fail exactly like the two
-         bugs below did.
+         moment that var gets set for a real socket server, add both its
+         https:// and wss:// origins explicitly — Android's WebView does
+         NOT reliably treat an https: source as covering a wss:
+         connection to the same host the way desktop Chrome does (see the
+         Alchemy entry below, which was silently blocking the RPC
+         websocket subscription confirmTransaction relies on until both
+         schemes were listed) or the connection will silently fail
+         exactly like the two bugs below did.
          A meta CSP can't use report-uri/report-to or frame-ancestors
          (HTTP-header only) and multiple policies (this tag + the
          equivalent header set in netlify.toml/vercel.json) are enforced
@@ -44,7 +47,7 @@
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
         img-src 'self' data: blob: https://*.cloudinary.com https://*.tile.openstreetmap.org https://images.pexels.com;
-        connect-src 'self' https://cradleaiback.habixgroup.top https://ivanaservertenant.onrender.com https://solana-mainnet.g.alchemy.com https://*.ingest.us.sentry.io https://*.cloudinary.com;
+        connect-src 'self' https://cradleaiback.habixgroup.top https://ivanaservertenant.onrender.com https://solana-mainnet.g.alchemy.com wss://solana-mainnet.g.alchemy.com https://*.ingest.us.sentry.io https://*.cloudinary.com;
         frame-src https://upload-widget.cloudinary.com;
         worker-src 'self';
         object-src 'none';
