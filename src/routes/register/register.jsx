@@ -19,6 +19,9 @@ function Register() {
   const [usernameStatus, setUsernameStatus] = useState("idle");
   const [usernameMessage, setUsernameMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [otpChallenge, setOtpChallenge] = useState(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [signupDraft, setSignupDraft] = useState(null);
 
   const emailTimeout = useRef(null);
   const usernameTimeout = useRef(null);
@@ -159,26 +162,59 @@ function Register() {
     setIsLoading(true);
     const formData = new FormData(e.target);
 
-    const username = formData.get("username");
-    const email = formData.get("email");
-    const password = formData.get("password");
-
     try {
-      await apiRequest.post("/auth/register", {
-        username,
-        email,
-        password,
-        referralCode: referralCode.trim() || undefined,
-      });
-
-      showToast("Account created! Please sign in.");
-      navigate("/login");
+      if (otpChallenge) {
+        await apiRequest.post("/auth/register/verify-otp", {
+          challengeId: otpChallenge.challengeId,
+          code: otpCode,
+        });
+        showToast("Email verified and account created! Please sign in.");
+        navigate("/login");
+      } else {
+        const draft = {
+          username: formData.get("username"),
+          email: formData.get("email"),
+          password: formData.get("password"),
+          referralCode: referralCode.trim() || undefined,
+        };
+        setSignupDraft(draft);
+        const response = await apiRequest.post("/auth/register", draft);
+        if (response.data?.requiresOtp) {
+          setOtpChallenge(response.data);
+          setOtpCode("");
+          return;
+        }
+        showToast("Account created! Please sign in.");
+        navigate("/login");
+      }
     } catch (err) {
       const message = err.response?.data?.message || "Failed to create user!";
       setError(message);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleResendOtp = async () => {
+    if (!signupDraft || isLoading) return;
+    setIsLoading(true);
+    setError("");
+    try {
+      const response = await apiRequest.post("/auth/register", signupDraft);
+      setOtpChallenge(response.data);
+      setOtpCode("");
+      showToast("A new verification code has been sent.");
+    } catch (err) {
+      setError(err.response?.data?.message || "Couldn't send a new verification code.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleEditSignup = () => {
+    setOtpChallenge(null);
+    setOtpCode("");
+    setError("");
   };
 
   const isCheckPending =
@@ -191,7 +227,32 @@ function Register() {
       <div className="authShell">
       <div className="formContainer">
         <form onSubmit={handleSubmit} noValidate>
-          <h1>Create an account.</h1>
+          <h1>{otpChallenge ? "Verify your email." : "Create an account."}</h1>
+          {otpChallenge ? (
+            <div className="authOtpStep">
+              <p>Enter the six digit code sent to <strong>{otpChallenge.destinationHint}</strong> to finish creating your account.</p>
+              <input
+                className="authOtpInput"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                aria-label="Email verification code"
+                aria-invalid={!!error}
+                placeholder="6 digit code"
+                value={otpCode}
+                onChange={(event) => { setOtpCode(event.target.value.replace(/\D/g, "").slice(0, 6)); if (error) setError(""); }}
+                autoFocus
+              />
+              <div className="authOtpActions">
+                <button type="button" className="authTextButton" onClick={handleResendOtp} disabled={isLoading}>
+                  Send a new code
+                </button>
+                <button type="button" className="authTextButton" onClick={handleEditSignup} disabled={isLoading}>
+                  Edit signup details
+                </button>
+              </div>
+            </div>
+          ) : <>
 
           <div className="fieldGroup">
             <input
@@ -199,6 +260,7 @@ function Register() {
               type="text"
               placeholder="Username"
               autoComplete="username"
+              defaultValue={signupDraft?.username || ""}
               autoFocus
               required
               minLength={3}
@@ -227,6 +289,7 @@ function Register() {
               type="email"
               placeholder="Email"
               autoComplete="email"
+              defaultValue={signupDraft?.email || ""}
               required
               onChange={handleEmailChange}
               onBlur={handleEmailChange}
@@ -253,6 +316,7 @@ function Register() {
                 type={showPassword ? "text" : "password"}
                 placeholder="Password"
                 autoComplete="new-password"
+                defaultValue={signupDraft?.password || ""}
                 required
                 minLength={8}
               />
@@ -336,6 +400,7 @@ function Register() {
           >
             {isLoading ? "Creating account..." : "Register"}
           </button>
+          </>}
           <FormAlert>{error}</FormAlert>
           <Link to="/login" className="link">
             {"Don't"} you have an account?

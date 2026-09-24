@@ -15,7 +15,10 @@ export const LISTINGS_PAGE_SIZE = 12;
 export const MAP_PAGE_SIZE = 50;
 
 export const singlePageLoader = async ({ params }) => {
-  const res = await apiRequest("/posts/" + params.id);
+  const path = params.shareToken
+    ? `/posts/private/${encodeURIComponent(params.shareToken)}`
+    : `/posts/${encodeURIComponent(params.id)}`;
+  const res = await apiRequest(path);
   return res.data;
 };
 export const listPageLoader = async ({ request }) => {
@@ -74,8 +77,10 @@ const loadChats = async () => {
 export const profilePageLoader = async () => {
   const postPromise = apiRequest("/users/profilePosts");
   const chatPromise = loadChats();
+  const bookingPromise = apiRequest.get("/deposits/bookings");
   return defer({
     postResponse: postPromise,
     chatResponse: chatPromise,
+    bookingResponse: bookingPromise,
   });
 };

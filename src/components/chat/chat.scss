@@ -152,6 +152,14 @@
         }
       }
 
+      .conversationContext {
+        overflow: hidden;
+        color: #7b8391;
+        font-size: 11px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
       // Was a 14px raster sticker in the very corner: hard to hit on
       // purpose, easy to hit by accident, and it deleted the conversation
       // on that one tap. It now asks first (see Chat.jsx) and has a target
@@ -277,6 +285,26 @@
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
+        }
+
+        &.isTeamConversation {
+          display: grid;
+          grid-template-columns: 34px minmax(0, 1fr);
+          column-gap: 10px;
+          row-gap: 3px;
+
+          @include sm { grid-template-columns: 30px minmax(0, 1fr); }
+
+          img { grid-row: 1 / span 2; }
+          .teamConversationParticipants {
+            min-width: 0;
+            overflow: hidden;
+            color: #637080;
+            font-size: 11px;
+            font-weight: 500;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
         }
       }
 
@@ -409,6 +437,18 @@
           color: #9aa3ab;
           letter-spacing: 0.2px;
         }
+
+        .teamMessageAuthor {
+          display: block;
+          margin: 0 2px 5px;
+          color: #687385;
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0;
+          text-align: left;
+        }
+
+        &.own .teamMessageAuthor { text-align: right; }
 
         .messageChunk {
           margin-bottom: 8px;

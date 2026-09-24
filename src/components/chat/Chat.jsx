@@ -533,18 +533,19 @@ function Chat({ chats }) {
                   preview about eight characters of "Is it sti…". */}
               <div className="messageBody">
                 <span className="contactName">
-                  <span className="contactNameText">{c.receiver.username}</span>
-                  {c.receiver.isVerified && (
+                  <span className="contactNameText">{c.isTeamConversation ? (c.postTitle || "Shared listing") : c.receiver.username}</span>
+                  {!c.isTeamConversation && c.receiver.isVerified && (
                     <VerifiedBadge className="inlineVerifiedBadge" />
                   )}
-                  {blockedUserIds.has(c.receiver.id) && <BlockedBadge />}
+                  {!c.isTeamConversation && blockedUserIds.has(c.receiver.id) && <BlockedBadge />}
                 </span>
+                {c.isTeamConversation && <span className="conversationContext">Shared with {c.participants?.map((participant) => participant.username).join(", ") || "your team"}</span>}
                 <p>{c.lastMessage}</p>
               </div>
-              <button
+              {c.canDelete !== false && <button
                 className="deleteChatBtn"
                 disabled={deletingChatId === c.id}
-                aria-label={`Delete chat with ${c.receiver.username}`}
+                aria-label={`Delete chat with ${c.isTeamConversation ? (c.postTitle || "shared listing participants") : c.receiver.username}`}
                 onClick={(e) => {
                   e.stopPropagation(); // Prevent the click from opening the chat
                   // Asks first. This used to delete on the single tap of a
@@ -554,7 +555,7 @@ function Chat({ chats }) {
                 }}
               >
                 <CloseIcon />
-              </button>
+              </button>}
             </div>
           ))}
         </div>
@@ -570,17 +571,22 @@ function Chat({ chats }) {
           ref={chatBoxRef}
         >
           <div className="top">
-            <div className="user">
+            <div className={`user${chat.isTeamConversation ? " isTeamConversation" : ""}`}>
               <img src={chat.receiver.avatar || "noavatar.jpg"} alt="" />
               <span className="chatBoxUsername">
                 <span className="chatBoxUsernameText">
-                  {chat.receiver.username}
+                  {chat.isTeamConversation ? (chat.postTitle || "Shared listing") : chat.receiver.username}
                 </span>
-                {chat.receiver.isVerified && (
+                {!chat.isTeamConversation && chat.receiver.isVerified && (
                   <VerifiedBadge className="inlineVerifiedBadge" />
                 )}
-                {blockedUserIds.has(chat.receiver.id) && <BlockedBadge />}
+                {!chat.isTeamConversation && blockedUserIds.has(chat.receiver.id) && <BlockedBadge />}
               </span>
+              {chat.isTeamConversation && (
+                <span className="teamConversationParticipants">
+                  With {chat.participants?.map((participant) => participant.username).join(", ") || "your team"}
+                </span>
+              )}
             </div>
             <div className="chatHeaderControls">
               {!chat.receiver.isBot && (
@@ -644,6 +650,13 @@ function Chat({ chats }) {
                   .join(" ")}
                 key={message.id}
               >
+                {chat.isTeamConversation && (
+                  <span className="teamMessageAuthor">
+                    {message.userId === currentUser.id
+                      ? `${currentUser.username} · you`
+                      : chat.participants?.find((participant) => participant.id === message.userId)?.username || "Team participant"}
+                  </span>
+                )}
                 <div>{renderMessageText(message.text)}</div>
                 <span>{format(message.createdAt)}</span>
               </div>

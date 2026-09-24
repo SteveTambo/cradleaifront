@@ -3,6 +3,16 @@
 .homePage {
   display: flex;
   height: 100%;
+  min-height: 100%;
+  overflow-x: clip;
+  align-items: stretch;
+
+  // The floating assistant bar sits above the bottom edge on wide
+  // screens too. Keep the hero's stats out of its hit area while still
+  // allowing the content pane to scroll on short windows.
+  @media (min-width: 768px) {
+    padding-bottom: calc(#{$assistant-dock-height} + 16px + env(safe-area-inset-bottom));
+  }
 
   .textContainer {
     flex: 3;
@@ -11,7 +21,11 @@
     display: flex;
 
     .wrapper {
-      padding-right: 100px;
+      flex: 1;
+      min-width: 0;
+      min-height: 100%;
+      padding: clamp(20px, 3vh, 40px) clamp(20px, 2.6vw, 44px)
+        clamp(20px, 3vh, 40px) 0;
       position: relative;
       z-index: 1;
       display: flex;
@@ -26,12 +40,12 @@
       // that don't support the safe/unsafe keywords (pre-2024 Safari).
       justify-content: center;
       justify-content: safe center;
-      gap: 50px;
+      gap: clamp(16px, 2.5vh, 30px);
 
       @include sm {
         gap: 30px;
       }
-      height: 100%;
+      height: auto;
 
       @include md {
         justify-content: flex-start;
@@ -235,13 +249,11 @@
     }
 
     img {
-      width: 95%;
-      position: absolute;
-      right: 0;
-
-      @include lg {
-        width: 95%;
-      }
+      display: block;
+      width: min(100%, 520px);
+      max-height: 100%;
+      height: auto;
+      object-fit: contain;
     }
   }
 }

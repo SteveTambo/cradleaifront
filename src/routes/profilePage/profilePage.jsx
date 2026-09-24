@@ -134,6 +134,241 @@ function ChatListSkeleton({ count = 3 }) {
   );
 }
 
+const formatBookingDate = (value) => {
+  if (!value) return "Date not available";
+  const dateOnly = String(value).slice(0, 10);
+  return new Date(`${dateOnly}T00:00:00.000Z`).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+};
+
+function BookingPanel({ bookings, currentUser }) {
+  if (!bookings.length) {
+    return (
+      <div className="bookingEmptyState">
+        <span aria-hidden="true">▣</span>
+        <h3>No bookings yet</h3>
+        <p>Your completed and pending property bookings will appear here.</p>
+      </div>
+    );
+  }
+
+  const downloadReceipt = (booking) => {
+    const breakdown = getPriceBreakdown(booking.usdcAmount);
+    return downloadPaymentReceipt({
+      kind: "deposit",
+      heading: "Property Deposit",
+      reference: booking.intentId,
+      date: booking.completedAt || booking.createdAt,
+      details: [
+        ["Paid by", currentUser?.username],
+        ["Paid to", booking.ownerUsername],
+        ["Property", [booking.postTitle, booking.postSuburb].filter(Boolean).join(", ")],
+        ["Dates of stay", `${formatBookingDate(booking.stayStart)} – ${formatBookingDate(booking.stayEnd)}`],
+        ["Payer wallet", booking.walletAddress],
+        ["Payment method", "USDC on Solana"],
+      ],
+      amounts: [
+        ["Deposit", formatUsdc(breakdown.base)],
+        ["VAT (16%)", formatUsdc(breakdown.vat)],
+        ["Processing (1%)", formatUsdc(breakdown.fee)],
+      ],
+      total: formatUsdc(breakdown.total),
+      signature: booking.signature,
+    });
+  };
+
+  return (
+    <div className="bookingList">
+      {bookings.map((booking) => (
+        <article className="bookingCard" key={booking.id}>
+          <div className="bookingCardHeader">
+            <div>
+              <span className="bookingEyebrow">{booking.role === "host" ? "Hosted booking" : "Your stay"}</span>
+              <h3>{booking.postTitle}</h3>
+              {booking.postSuburb && <p>{booking.postSuburb}</p>}
+            </div>
+            <span className={`bookingStatus bookingStatus--${booking.status}`}>
+              {booking.status === "completed" ? "Confirmed" : "Payment pending"}
+            </span>
+          </div>
+          <div className="bookingDetailsGrid">
+            <div><span>Stay</span><strong>{formatBookingDate(booking.stayStart)} – {formatBookingDate(booking.stayEnd)}</strong></div>
+            <div><span>{booking.role === "host" ? "Guest" : "Host"}</span><strong>{booking.role === "host" ? booking.guestUsername : booking.ownerUsername}</strong></div>
+            <div><span>Deposit</span><strong>{formatUsdc(booking.usdcAmount)} USDC</strong></div>
+            <div><span>Booking reference</span><strong>{booking.intentId}</strong></div>
+          </div>
+          {booking.status === "completed" && booking.role === "guest" && (
+            <button type="button" className="bookingReceiptButton" onClick={() => downloadReceipt(booking)}>
+              Download receipt
+            </button>
+          )}
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function TeamPanel({ onMembersChange }) {
+  const [members, setMembers] = useState([]);
+  const [sharedPosts, setSharedPosts] = useState([]);
+  const [username, setUsername] = useState("");
+  const [code, setCode] = useState("");
+  const [verificationStarted, setVerificationStarted] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const showToast = useToastStore((state) => state.showToast);
+
+  const loadTeamData = async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const [teamResponse, sharedResponse] = await Promise.all([
+        apiRequest.get("/users/team"),
+        apiRequest.get("/posts/shared-with-me"),
+      ]);
+      const nextMembers = Array.isArray(teamResponse.data) ? teamResponse.data : [];
+      setMembers(nextMembers);
+      setSharedPosts(Array.isArray(sharedResponse.data) ? sharedResponse.data : []);
+      onMembersChange?.(nextMembers);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "We couldn't load your team right now.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadTeamData();
+  }, []);
+
+  const handleRequestCode = async (event) => {
+    event.preventDefault();
+    if (isSubmitting || !username.trim()) return;
+    setIsSubmitting(true);
+    try {
+      const response = await apiRequest.post("/users/team/request-otp", { username: username.trim() });
+      setVerificationStarted(true);
+      setCode("");
+      showToast(response.data?.message || "Verification code sent to your account email.");
+    } catch (requestError) {
+      showToast(requestError.response?.data?.message || "Couldn't send a verification code.", "error");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleAddMember = async (event) => {
+    event.preventDefault();
+    if (isSubmitting || !code.trim()) return;
+    setIsSubmitting(true);
+    try {
+      await apiRequest.post("/users/team", { username: username.trim(), code: code.trim() });
+      setUsername("");
+      setCode("");
+      setVerificationStarted(false);
+      showToast("Teammate added. You can now assign them to a listing.");
+      await loadTeamData();
+    } catch (requestError) {
+      showToast(requestError.response?.data?.message || "Couldn't add that teammate.", "error");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleRemoveMember = async (member) => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await apiRequest.delete(`/users/team/${member.id}`);
+      showToast("Teammate removed and their listing access revoked.");
+      await loadTeamData();
+    } catch (requestError) {
+      showToast(requestError.response?.data?.message || "Couldn't remove that teammate.", "error");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="teamPanel">
+      <section className="teamSection">
+        <div className="teamSectionHeading">
+          <div>
+            <span className="profileEyebrow">Delegate with confidence</span>
+            <h3>My team</h3>
+            <p>Add a Cradle user, then assign them to listings. They can view the property and help answer new inquiries.</p>
+          </div>
+        </div>
+        <form className="teamAddForm" onSubmit={verificationStarted ? handleAddMember : handleRequestCode}>
+          <label>
+            Cradle username
+            <input
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              disabled={verificationStarted || isSubmitting}
+              autoComplete="off"
+              placeholder="Enter their username"
+              required
+            />
+          </label>
+          {verificationStarted && (
+            <label>
+              Email verification code
+              <input
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="6 digit code"
+                required
+              />
+            </label>
+          )}
+          <div className="teamAddActions">
+            <button type="submit" disabled={isSubmitting || !username.trim() || (verificationStarted && code.length !== 6)}>
+              {isSubmitting ? "Please wait…" : verificationStarted ? "Verify and add teammate" : "Send verification code"}
+            </button>
+            {verificationStarted && (
+              <button type="button" className="teamSecondaryAction" onClick={() => { setVerificationStarted(false); setCode(""); }} disabled={isSubmitting}>
+                Change username
+              </button>
+            )}
+          </div>
+        </form>
+        {isLoading ? <p className="teamLoading">Loading team…</p> : error ? (
+          <div className="teamLoadError" role="alert"><span>{error}</span><button type="button" onClick={loadTeamData}>Try again</button></div>
+        ) : members.length ? (
+          <ul className="teamMemberList">
+            {members.map((member) => (
+              <li key={member.id}>
+                <div className="teamMemberAvatar" aria-hidden="true">{member.username?.slice(0, 1)?.toUpperCase() || "?"}</div>
+                <div className="teamMemberIdentity"><strong>{member.username}</strong><span>{member.email}</span></div>
+                <button type="button" onClick={() => handleRemoveMember(member)} disabled={isSubmitting}>Remove</button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="teamEmpty">Your team is empty. Add a teammate above to delegate listing inquiries.</p>}
+      </section>
+
+      <section className="teamSection sharedListingsSection">
+        <div className="teamSectionHeading">
+          <div>
+            <span className="profileEyebrow">Read-only access</span>
+            <h3>Shared with me</h3>
+            <p>Listings assigned to you by their owners. New inquiries appear in your messages with the owner and renter.</p>
+          </div>
+        </div>
+        {!isLoading && !error && <List posts={sharedPosts} perPage={2} emptyTitle="No listings shared with you" emptyMessage="When an owner assigns you to a listing, it will appear here." />}
+      </section>
+    </div>
+  );
+}
+
 function ProfilePage() {
   const data = useLoaderData();
   const { isMobile, isMobileWeb, isPWA } = usePlatform();
@@ -169,8 +404,20 @@ function ProfilePage() {
   );
   const [deletedPostIds, setDeletedPostIds] = useState([]);
   const [unsavedPostIds, setUnsavedPostIds] = useState([]);
+  const [listingTab, setListingTab] = useState("mine");
+  const [teamMembers, setTeamMembers] = useState([]);
   const [referral, setReferral] = useState(null);
   const [referralCopied, setReferralCopied] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiRequest.get("/users/team")
+      .then((response) => {
+        if (!cancelled && Array.isArray(response.data)) setTeamMembers(response.data);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   const handlePostDeleted = (postId) => {
     setDeletedPostIds((prev) => [...prev, postId]);
@@ -431,7 +678,7 @@ function ProfilePage() {
       <div className="details">
         <div className="wrapper">
           <div className="title">
-            <h1>User Information</h1>
+            <h1>Account</h1>
             <div className="titleActions">
               <Link to="/profile/update">
                 <button>Update Profile</button>
@@ -566,12 +813,75 @@ function ProfilePage() {
             )}
             </div>
           </div>
-          <div className="title">
-            <h1>My Listings</h1>
-            <Link to="/add">
-              <button>Create New Post</button>
-            </Link>
-          </div>
+          <section className="profileListings" aria-labelledby="profile-listings-title">
+            <div className="profileListingsHeader">
+              <div>
+                <span className="profileEyebrow">Manage your properties</span>
+                <h2 id="profile-listings-title">Your listings</h2>
+              </div>
+              <Link to="/add" className="createListingButton">Create a listing</Link>
+            </div>
+            <div className="profileListingTabs" role="tablist" aria-label="Property lists">
+              <button
+                type="button"
+                role="tab"
+                id="my-listings-tab"
+                aria-selected={listingTab === "mine"}
+                aria-controls="profile-listings-panel"
+                className={listingTab === "mine" ? "active" : ""}
+                onClick={() => setListingTab("mine")}
+              >My properties</button>
+              <button
+                type="button"
+                role="tab"
+                id="saved-listings-tab"
+                aria-selected={listingTab === "saved"}
+                aria-controls="profile-listings-panel"
+                className={listingTab === "saved" ? "active" : ""}
+                onClick={() => setListingTab("saved")}
+              >Saved</button>
+              <button
+                type="button"
+                role="tab"
+                id="bookings-tab"
+                aria-selected={listingTab === "bookings"}
+                aria-controls="profile-listings-panel"
+                className={listingTab === "bookings" ? "active" : ""}
+                onClick={() => setListingTab("bookings")}
+              >Bookings</button>
+              <button
+                type="button"
+                role="tab"
+                id="team-tab"
+                aria-selected={listingTab === "team"}
+                aria-controls="profile-listings-panel"
+                className={listingTab === "team" ? "active" : ""}
+                onClick={() => setListingTab("team")}
+              >My team</button>
+            </div>
+            <div id="profile-listings-panel" role="tabpanel" aria-labelledby={listingTab === "mine" ? "my-listings-tab" : listingTab === "saved" ? "saved-listings-tab" : listingTab === "bookings" ? "bookings-tab" : "team-tab"}>
+              {listingTab === "team" ? (
+                <TeamPanel onMembersChange={setTeamMembers} />
+              ) : listingTab === "bookings" ? (
+                <Suspense fallback={<div className="bookingLoading">Loading bookings…</div>}>
+                  <Await
+                    resolve={data.bookingResponse}
+                    errorElement={
+                      <ErrorState
+                        title="Bookings didn't load"
+                        message="We couldn't fetch your bookings. Check your connection and try again."
+                      />
+                    }
+                  >
+                    {(bookingResponse) => (
+                      <BookingPanel
+                        bookings={Array.isArray(bookingResponse.data) ? bookingResponse.data : []}
+                        currentUser={currentUser}
+                      />
+                    )}
+                  </Await>
+                </Suspense>
+              ) : (
           <Suspense fallback={<PostListSkeleton count={4} />}>
             <Await
               resolve={data.postResponse}
@@ -583,47 +893,33 @@ function ProfilePage() {
               }
             >
               {(postResponse) => (
-                <List
-                  posts={postResponse.data.userPosts.filter(
-                    (p) => !deletedPostIds.includes(p.id),
-                  )}
-                  perPage={2}
-                  showDeleteButton
-                  onDeleted={handlePostDeleted}
-                  showAvailabilityToggle
-                  emptyTitle="No listings yet"
-                  emptyMessage="Anything you post shows up here, where you can edit it or take it down."
-                />
+                listingTab === "mine" ? (
+                  <List
+                    posts={postResponse.data.userPosts.filter((p) => !deletedPostIds.includes(p.id))}
+                    perPage={2}
+                    showDeleteButton
+                    onDeleted={handlePostDeleted}
+                    showAvailabilityToggle
+                    teamMembers={teamMembers}
+                    emptyTitle="No properties yet"
+                    emptyMessage="Create a listing to start sharing your property with renters."
+                  />
+                ) : (
+                  <List
+                    posts={postResponse.data.savedPosts.filter((p) => !unsavedPostIds.includes(p.id))}
+                    perPage={2}
+                    showUnsaveButton
+                    onUnsaved={handlePostUnsaved}
+                    emptyTitle="Nothing saved yet"
+                    emptyMessage="Save a listing from its page and it will be waiting here."
+                  />
+                )
               )}
             </Await>
           </Suspense>
-          <div className="title">
-            <h1>Saved Listings</h1>
-          </div>
-          <Suspense fallback={<PostListSkeleton count={4} />}>
-            <Await
-              resolve={data.postResponse}
-              errorElement={
-                <ErrorState
-                  title="Saved listings didn't load"
-                  message="We couldn't fetch your saved listings. Check your connection and try again."
-                />
-              }
-            >
-              {(postResponse) => (
-                <List
-                  posts={postResponse.data.savedPosts.filter(
-                    (p) => !unsavedPostIds.includes(p.id),
-                  )}
-                  perPage={2}
-                  showUnsaveButton
-                  onUnsaved={handlePostUnsaved}
-                  emptyTitle="Nothing saved yet"
-                  emptyMessage="Save a listing from its page and it'll be waiting here."
-                />
               )}
-            </Await>
-          </Suspense>
+            </div>
+          </section>
         </div>
       </div>
       {showBuyModal && (
