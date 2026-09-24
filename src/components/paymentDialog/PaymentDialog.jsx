@@ -5,6 +5,8 @@ import {
   getPriceBreakdown,
   PROCESSING_FEE_RATE,
   VAT_RATE,
+  formatHbx,
+  USDC_TO_HBX_RATE,
 } from "../../lib/paymentPricing";
 
 // The USDC payment dialog shared by Buy Tokens (profilePage) and Pay
@@ -116,26 +118,44 @@ export function PaymentDialog({
   );
 }
 
-export function PriceBreakdown({ baseLabel, baseUsdc }) {
+export function PriceBreakdown({
+  baseLabel,
+  baseUsdc,
+  paymentMethod = "USDC",
+  usdcToHbxRate = USDC_TO_HBX_RATE,
+}) {
   const { base, vat, fee, total } = getPriceBreakdown(baseUsdc);
+  const totalLabel =
+    paymentMethod === "HBX"
+      ? usdcToHbxRate > 0
+        ? `${formatHbx(total * usdcToHbxRate)} HBX`
+        : "See wallet amount"
+      : `${formatUsdc(total)} USDC`;
   return (
     <div className="purchasePriceBreakdown" aria-live="polite">
       <div className="purchasePriceBreakdown__item">
         <span>{baseLabel}</span>
-        <strong>${formatUsdc(base)}</strong>
+        <strong>${formatUsdc(base)} USDC</strong>
       </div>
       <div className="purchasePriceBreakdown__item">
         <span>VAT <small>{VAT_RATE * 100}%</small></span>
-        <strong>${formatUsdc(vat)}</strong>
+        <strong>${formatUsdc(vat)} USDC</strong>
       </div>
       <div className="purchasePriceBreakdown__item">
         <span>Processing <small>{PROCESSING_FEE_RATE * 100}%</small></span>
-        <strong>${formatUsdc(fee)}</strong>
+        <strong>${formatUsdc(fee)} USDC</strong>
       </div>
       <div className="purchasePriceBreakdown__total">
         <span>Total payable</span>
-        <strong>${formatUsdc(total)} USDC</strong>
+        <strong>{totalLabel}</strong>
       </div>
+      {paymentMethod === "HBX" && (
+        <small className="purchasePriceBreakdown__estimate">
+          {usdcToHbxRate > 0
+            ? `Estimate at ${formatHbx(usdcToHbxRate)} HBX per USDC. The payment server sets the final amount.`
+            : "The payment server calculates the final HBX amount, shown in your wallet before approval."}
+        </small>
+      )}
     </div>
   );
 }

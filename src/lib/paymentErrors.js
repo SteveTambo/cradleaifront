@@ -44,7 +44,8 @@ export function describePaymentError(err, fallback) {
   );
 
   if (/no (USDC|HBX|USDT) token account|no (USDC|HBX|USDT) account|token account/i.test(message)) {
-    return "Your wallet does not have a USDC account. Create a USDC token account and try again.";
+    const token = /HBX/i.test(message) ? "HBX" : /USDT/i.test(message) ? "USDT" : "USDC";
+    return `Your wallet does not have a ${token} token account. Create one and try again.`;
   }
   if (/insufficient (USDC|HBX|USDT) balance|wallet holds|insufficient funds/i.test(message)) {
     return message || "You do not have enough USDC to complete this payment.";

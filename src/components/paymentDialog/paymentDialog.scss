@@ -279,6 +279,92 @@
     }
   }
 
+  .paymentMethodPicker {
+    position: relative;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      margin-bottom: 8px;
+      color: #111827;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .paymentMethodOptions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .paymentMethodOption {
+      min-height: 44px;
+      padding: 0 12px;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid #dfe3eb;
+      border-radius: 12px;
+      background: #fff;
+      color: #485166;
+      font-size: 14px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease,
+        color 0.15s ease;
+
+      input {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        box-shadow: none;
+        appearance: auto;
+        accent-color: #6c5ce7;
+        cursor: pointer;
+
+        &:focus {
+          outline: none;
+          border: 0;
+          box-shadow: none;
+        }
+      }
+
+      &:has(input:disabled) { cursor: not-allowed; opacity: 0.7; }
+
+      &:has(input:checked) {
+        border-color: #8b78ef;
+        background: #f4f1ff;
+        color: #5334bc;
+      }
+
+      &:focus-within {
+        outline: 3px solid rgba(108, 92, 231, 0.18);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .paymentMethodNote {
+    color: #667085;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .purchasePriceBreakdown__estimate {
+    display: block;
+    color: #667085;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
   input {
     border: 1px solid #d1d5db;
     border-radius: 10px;
