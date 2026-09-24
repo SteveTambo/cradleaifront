@@ -81,6 +81,40 @@ function isBlockhashExpiredError(error) {
   return /blockhash not found|block height exceeded/i.test(error?.message || "");
 }
 
+// connection.confirmTransaction subscribes over the RPC's websocket
+// (`signatureSubscribe`) by default. Alchemy's endpoint doesn't implement
+// that method (-32601 "Method not found"), so the subscription errors
+// immediately and web3.js's internal websocket client just retries it
+// forever -- the confirm call never resolves and eventually times out
+// looking like the transaction failed, even though it may have already
+// landed. Polling `getSignatureStatuses` over plain HTTP sidesteps that
+// entirely and works against any RPC provider regardless of websocket
+// method support.
+const CONFIRM_POLL_INTERVAL_MS = 2000;
+const CONFIRM_POLL_TIMEOUT_MS = 45000;
+const COMMITMENT_RANK = { processed: 0, confirmed: 1, finalized: 2 };
+
+async function pollForSignatureConfirmation(connection, signature, commitment, sleep) {
+  const deadline = Date.now() + CONFIRM_POLL_TIMEOUT_MS;
+  for (;;) {
+    const { value } = await connection.getSignatureStatuses([signature]);
+    const status = value[0];
+    if (status?.err) {
+      throw new Error(`Transaction ${signature} failed on-chain: ${JSON.stringify(status.err)}`);
+    }
+    if (status?.confirmationStatus && COMMITMENT_RANK[status.confirmationStatus] >= COMMITMENT_RANK[commitment]) {
+      return status;
+    }
+    if (Date.now() >= deadline) {
+      throw new Error(
+        `Transaction was not confirmed in ${CONFIRM_POLL_TIMEOUT_MS / 1000}s. ` +
+          `It is unknown if it succeeded or failed. Check signature ${signature} using the Solana Explorer or CLI tools.`,
+      );
+    }
+    await sleep(CONFIRM_POLL_INTERVAL_MS);
+  }
+}
+
 // By the confirm step the buyer has already paid on-chain, so a confirm
 // lost to a network drop (or a 5xx / a 409 "not yet completed" while
 // ivanaserver catches up) is retried here rather than surfaced as a failure
@@ -205,7 +239,7 @@ async function runBuyerPaidPayment(
         signedTransaction.serialize(),
         { skipPreflight: false, maxRetries: 3 },
       );
-      await connection.confirmTransaction(signature, "confirmed");
+      await pollForSignatureConfirmation(connection, signature, "confirmed", sleep);
       break;
     } catch (error) {
       if (isBlockhashExpiredError(error) && attempt < MAX_BLOCKHASH_RETRIES) {
