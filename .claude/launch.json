@@ -4,8 +4,50 @@
     {
       "name": "cradleaifront-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
-      "port": 5173
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 5173,
+      "autoPort": true
+    },
+    {
+      "name": "dashivana-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:\\DASHBOARDIVANA\\ivanaueyetenantdashboard",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5180"
+      ],
+      "port": 5180
+    },
+    {
+      "name": "wrhseclient-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:\\merchantwrhse\\wrhseclient",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5182"
+      ],
+      "port": 5182
+    },
+    {
+      "name": "habixweb-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:\\HabixWebSite\\HabixWeb\\client",
+        "start"
+      ],
+      "port": 3000
     }
   ]
 }

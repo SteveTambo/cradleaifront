@@ -67,6 +67,24 @@ const routes = [
         element: <Login />,
       },
       {
+        path: "/private/:shareToken",
+        lazy: lazyRoute(() => import("./routes/singlePage/SinglePage.jsx")),
+        loader: singlePageLoader,
+        errorElement: <RouteError />,
+      },
+      {
+        path: "/list",
+        lazy: lazyRoute(() => import("./routes/listPage/listPage")),
+        loader: listPageLoader,
+        errorElement: <RouteError />,
+      },
+      {
+        path: "/:id",
+        lazy: lazyRoute(() => import("./routes/singlePage/SinglePage.jsx")),
+        loader: singlePageLoader,
+        errorElement: <RouteError />,
+      },
+      {
         path: "/register",
         lazy: lazyRoute(() => import("./routes/register/register")),
       },
@@ -93,18 +111,6 @@ const routes = [
     element: <RequireAuth />,
     errorElement: <RouteError />,
     children: [
-      {
-        path: "/list",
-        lazy: lazyRoute(() => import("./routes/listPage/listPage")),
-        loader: listPageLoader,
-        errorElement: <RouteError />,
-      },
-      {
-        path: "/:id",
-        lazy: lazyRoute(() => import("./routes/singlePage/SinglePage.jsx")),
-        loader: singlePageLoader,
-        errorElement: <RouteError />,
-      },
       {
         path: "/profile",
         lazy: lazyRoute(() => import("./routes/profilePage/profilePage.jsx")),

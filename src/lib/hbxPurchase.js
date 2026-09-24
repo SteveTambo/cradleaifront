@@ -314,7 +314,7 @@ export async function buyHbxTokens(
  * >}
  */
 export async function payPropertyDeposit(
-  { postId, usdcAmount, walletAddress, walletId, onRetry = () => {} },
+  { postId, usdcAmount, walletAddress, walletId, stayStart, stayEnd, onRetry = () => {} },
   deps = defaultDeps,
 ) {
   const result = await runUsdcPayment(
@@ -327,6 +327,8 @@ export async function payPropertyDeposit(
           postId,
           usdcAmount,
           walletAddress,
+          stayStart,
+          stayEnd,
         });
         // An earlier deposit on this listing was paid on-chain but never
         // confirmed (e.g. the app closed mid-way); the backend settled it

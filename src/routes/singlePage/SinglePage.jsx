@@ -39,6 +39,21 @@ import {
 
 const MIN_DEPOSIT_USDC = 1;
 
+const todayDateInputValue = () => {
+  const today = new Date();
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+};
+
+const formatStayDate = (value) => {
+  if (!value) return "";
+  return new Date(`${String(value).slice(0, 10)}T00:00:00.000Z`).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+};
+
 function DepositIcon() {
   return (
     <svg
@@ -123,6 +138,11 @@ function SinglePage() {
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
 
   const [showDepositModal, setShowDepositModal] = useState(false);
+  const [showStayDatesDialog, setShowStayDatesDialog] = useState(false);
+  const [stayStart, setStayStart] = useState("");
+  const [stayEnd, setStayEnd] = useState("");
+  const [stayDateAlert, setStayDateAlert] = useState("");
+  const [bookedRanges, setBookedRanges] = useState(post.bookedRanges || []);
   const [depositAmount, setDepositAmount] = useState("");
   const [depositAlert, setDepositAlert] = useState(null);
   const [isPayingDeposit, setIsPayingDeposit] = useState(false);
@@ -324,13 +344,52 @@ function SinglePage() {
 
   const depositUsdc = Math.round((Number(depositAmount) || 0) * 100) / 100;
   const isDepositTooSmall = depositUsdc < MIN_DEPOSIT_USDC;
+  const stayOverlapsBooking = Boolean(
+    stayStart && stayEnd && bookedRanges.some((booking) =>
+      stayStart < String(booking.stayEnd).slice(0, 10) &&
+      String(booking.stayStart).slice(0, 10) < stayEnd,
+    ),
+  );
+  const today = todayDateInputValue();
+  const currentBooking = bookedRanges.find((booking) =>
+    String(booking.stayStart).slice(0, 10) <= today &&
+    today < String(booking.stayEnd).slice(0, 10),
+  );
 
   const handleDepositClick = () => {
     if (!currentUser) {
       navigate("/login");
       return;
     }
+    setStayDateAlert("");
+    setShowStayDatesDialog(true);
+  };
+
+  const closeStayDatesDialog = () => {
+    setShowStayDatesDialog(false);
+    setStayDateAlert("");
+  };
+
+  const continueToDepositPayment = () => {
+    if (!stayStart || !stayEnd) {
+      setStayDateAlert("Choose both check-in and check-out dates.");
+      return;
+    }
+    if (stayStart < todayDateInputValue()) {
+      setStayDateAlert("Check-in must be today or a future date.");
+      return;
+    }
+    if (stayEnd <= stayStart) {
+      setStayDateAlert("Check-out must be after check-in.");
+      return;
+    }
+    if (stayOverlapsBooking) {
+      setStayDateAlert("Those dates are already booked. Choose another stay window.");
+      return;
+    }
+    setStayDateAlert("");
     setDepositAlert(null);
+    setShowStayDatesDialog(false);
     setShowDepositModal(true);
   };
 
@@ -369,6 +428,8 @@ function SinglePage() {
         usdcAmount: depositUsdc,
         walletAddress,
         walletId,
+        stayStart,
+        stayEnd,
         onRetry: () =>
           setDepositAlert({
             type: "info",
@@ -390,17 +451,37 @@ function SinglePage() {
         breakdown: getPriceBreakdown(result.deposit?.usdcAmount ?? depositUsdc),
         recovered: result.recovered,
       });
+      if (result.deposit?.stayStart && result.deposit?.stayEnd) {
+        setBookedRanges((previous) => [
+          ...previous,
+          {
+            stayStart: String(result.deposit.stayStart).slice(0, 10),
+            stayEnd: String(result.deposit.stayEnd).slice(0, 10),
+          },
+        ]);
+      }
       setShowDepositModal(false);
       setDepositAmount("");
+      setStayStart("");
+      setStayEnd("");
     } catch (err) {
       console.error("Deposit payment failed:", err);
-      setDepositAlert({
-        type: "error",
-        message: describePaymentError(
-          err,
-          "Unable to complete deposit payment. Please try again.",
-        ),
-      });
+      if (err.response?.data?.code === "DATES_UNAVAILABLE") {
+        setShowDepositModal(false);
+        setStayDateAlert(err.response.data.message || "Those dates have just been booked. Choose another stay window.");
+        setShowStayDatesDialog(true);
+        if (Array.isArray(err.response.data.bookedRanges)) {
+          setBookedRanges(err.response.data.bookedRanges);
+        }
+      } else {
+        setDepositAlert({
+          type: "error",
+          message: describePaymentError(
+            err,
+            "Unable to complete deposit payment. Please try again.",
+          ),
+        });
+      }
     } finally {
       setIsPayingDeposit(false);
     }
@@ -417,6 +498,7 @@ function SinglePage() {
         ["Paid by", currentUser?.username],
         ["Paid to", deposit.ownerUsername],
         ["Property", [deposit.postTitle, deposit.postSuburb].filter(Boolean).join(", ")],
+        ["Dates of stay", `${formatStayDate(deposit.stayStart)} – ${formatStayDate(deposit.stayEnd)}`],
         ["Payer wallet", deposit.walletAddress],
         ["Payment method", "USDC on Solana"],
       ],
@@ -648,15 +730,20 @@ function SinglePage() {
                     ? "Place Saved"
                     : "Save the Place"}
               </button>
-              {post.acceptsDeposits && (
+              {post.acceptsDeposits && !currentBooking && (
                 <button
                   type="button"
                   className="depositButton"
                   onClick={handleDepositClick}
                 >
                   <DepositIcon />
-                  Pay Deposit
+                  Choose dates & pay deposit
                 </button>
+              )}
+              {post.acceptsDeposits && currentBooking && (
+                <p className="depositBookedNotice" role="status">
+                  This property is {currentBooking.status === "pending" ? "temporarily held" : "booked"} through {formatStayDate(currentBooking.stayEnd)}. Deposit checkout is unavailable during this stay.
+                </p>
               )}
             </div>
           )}
@@ -735,6 +822,79 @@ function SinglePage() {
         </div>
       </div>
 
+      {showStayDatesDialog && (
+        <div className="stayDateOverlay" onClick={closeStayDatesDialog}>
+          <section
+            className="stayDateDialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="stay-date-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="stayDateHeader">
+              <div>
+                <span className="stayDateEyebrow">Plan your stay</span>
+                <h2 id="stay-date-title">Choose your dates</h2>
+              </div>
+              <button type="button" onClick={closeStayDatesDialog} aria-label="Close date selector">×</button>
+            </div>
+            <p className="stayDateIntro">
+              Select your check-in and check-out dates. Booked dates are reserved and unavailable.
+            </p>
+            {bookedRanges.length > 0 && (
+              <div className="stayDateBookedRanges" aria-label="Unavailable date ranges">
+                <strong>Unavailable dates</strong>
+                <ul>
+                  {bookedRanges.map((range, index) => (
+                    <li key={`${range.stayStart}-${range.stayEnd}-${index}`}>
+                      {formatStayDate(range.stayStart)} – {formatStayDate(range.stayEnd)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="stayDateFields">
+              <label htmlFor="stayStart">Check-in
+                <input
+                  id="stayStart"
+                  type="date"
+                  min={todayDateInputValue()}
+                  value={stayStart}
+                  onChange={(event) => {
+                    setStayStart(event.target.value);
+                    setStayDateAlert("");
+                  }}
+                />
+              </label>
+              <label htmlFor="stayEnd">Check-out
+                <input
+                  id="stayEnd"
+                  type="date"
+                  min={stayStart ? new Date(new Date(`${stayStart}T00:00:00.000Z`).getTime() + 86400000).toISOString().slice(0, 10) : todayDateInputValue()}
+                  value={stayEnd}
+                  onChange={(event) => {
+                    setStayEnd(event.target.value);
+                    setStayDateAlert("");
+                  }}
+                />
+              </label>
+            </div>
+            {stayOverlapsBooking && (
+              <p className="stayDateConflict" role="alert">These dates overlap an existing booking. Choose another stay window.</p>
+            )}
+            {stayDateAlert && <p className="stayDateConflict" role="alert">{stayDateAlert}</p>}
+            <div className="stayDateActions">
+              <button type="button" className="stayDateCancel" onClick={closeStayDatesDialog}>Cancel</button>
+              {!stayOverlapsBooking && (
+                <button type="button" className="stayDateContinue" onClick={continueToDepositPayment}>
+                  Continue to payment
+                </button>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+
       {showDepositModal && (
         <PaymentDialog
           title="Pay Deposit"
@@ -759,6 +919,7 @@ function SinglePage() {
             <span>
               Paid to <strong>{post.user?.username || "the owner"}</strong> for{" "}
               {post.title} (listed at {post.price} {getCurrencyAbbr(post.city)}).
+              <br />Stay: <strong>{formatStayDate(stayStart)} – {formatStayDate(stayEnd)}</strong>.
             </span>
           </p>
           <label>
@@ -788,8 +949,8 @@ function SinglePage() {
           title="Deposit Paid!"
           message={
             completedDeposit.recovered
-              ? `Your earlier deposit of $${formatUsdc(completedDeposit.breakdown.total)} USDC to ${completedDeposit.ownerUsername} had already gone through, so you haven't been charged again.`
-              : `Your deposit of $${formatUsdc(completedDeposit.breakdown.total)} USDC to ${completedDeposit.ownerUsername} has been confirmed.`
+              ? `Your earlier deposit of $${formatUsdc(completedDeposit.breakdown.total)} USDC to ${completedDeposit.ownerUsername} for ${formatStayDate(completedDeposit.stayStart)} – ${formatStayDate(completedDeposit.stayEnd)} had already gone through, so you haven't been charged again.`
+              : `Your deposit of $${formatUsdc(completedDeposit.breakdown.total)} USDC to ${completedDeposit.ownerUsername} for ${formatStayDate(completedDeposit.stayStart)} – ${formatStayDate(completedDeposit.stayEnd)} has been confirmed.`
           }
           txSignature={completedDeposit.signature}
           onClose={() => setCompletedDeposit(null)}

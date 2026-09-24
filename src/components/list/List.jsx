@@ -11,6 +11,7 @@ function List({
   showUnsaveButton = false,
   onUnsaved,
   showAvailabilityToggle = false,
+  teamMembers = [],
   // Controlled/server-pagination mode: pass `page` + `totalPages` +
   // `onPageChange` when `posts` is already just the current page's worth
   // of items (e.g. fetched from a paginated API). When `page` is provided,
@@ -113,6 +114,7 @@ function List({
             showUnsaveButton={showUnsaveButton}
             onUnsaved={onUnsaved}
             showAvailabilityToggle={showAvailabilityToggle}
+            teamMembers={teamMembers}
           />
         ))}
       </div>

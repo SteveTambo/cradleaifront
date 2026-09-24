@@ -51,7 +51,15 @@
     // as .layout's own 100vh/100dvh pair above.
     height: calc(100vh - 76px);
     height: calc(100dvh - 76px);
+    min-height: 0;
     overflow-y: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
 
     @include sm {
       height: auto;

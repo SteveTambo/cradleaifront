@@ -323,3 +323,32 @@
     transform: rotate(360deg);
   }
 }
+
+.login .authOtpStep {
+  display: grid;
+  gap: 12px;
+
+  p { margin: 0; color: #657084; font-size: 13px; line-height: 1.5; text-align: center; }
+  p strong { color: #263044; }
+  .authOtpInput { text-align: center; font-size: 22px; font-weight: 750; letter-spacing: .32em; }
+}
+
+.login .authOtpActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+
+  .authTextButton {
+    width: auto;
+    padding: 2px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #6540c7;
+    font-size: 12px;
+    font-weight: 650;
+    &:hover { scale: 1; text-decoration: underline; }
+    &:disabled { background: transparent; color: #999; }
+  }
+}

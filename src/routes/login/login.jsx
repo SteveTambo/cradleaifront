@@ -11,6 +11,9 @@ function Login() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [otpChallenge, setOtpChallenge] = useState(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [loginCredentials, setLoginCredentials] = useState(null);
 
   const { updateUser } = useContext(AuthContext);
   const showToast = useToastStore((state) => state.showToast);
@@ -30,14 +33,26 @@ function Login() {
     setError("");
     const formData = new FormData(e.target);
 
-    const identifier = formData.get("identifier");
-    const password = formData.get("password");
-
     try {
-      const res = await apiRequest.post("/auth/login", {
-        identifier,
-        password,
-      });
+      let res;
+      if (otpChallenge) {
+        res = await apiRequest.post("/auth/login/verify-otp", {
+          challengeId: otpChallenge.challengeId,
+          code: otpCode,
+        });
+      } else {
+        const credentials = {
+          identifier: formData.get("identifier"),
+          password: formData.get("password"),
+        };
+        setLoginCredentials(credentials);
+        res = await apiRequest.post("/auth/login", credentials);
+        if (res.data?.requiresOtp) {
+          setOtpChallenge(res.data);
+          setOtpCode("");
+          return;
+        }
+      }
 
       updateUser(res.data);
       showToast("Signed in successfully!");
@@ -53,13 +68,60 @@ function Login() {
     }
   };
 
+  const handleResendOtp = async () => {
+    if (!loginCredentials || isLoading) return;
+    setIsLoading(true);
+    setError("");
+    try {
+      const res = await apiRequest.post("/auth/login", loginCredentials);
+      setOtpChallenge(res.data);
+      setOtpCode("");
+      showToast("A new sign-in code has been sent.");
+    } catch (err) {
+      setError(err.response?.data?.message || "Couldn't send a new sign-in code.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleChangeLogin = () => {
+    setOtpChallenge(null);
+    setOtpCode("");
+    setLoginCredentials(null);
+    setError("");
+  };
+
   return (
     <div className={`login ${isLoading ? "isSubmitting" : ""}`}>
       <div className="authShell">
       <div className="formContainer">
         <form onSubmit={handleSubmit} noValidate>
-          <h1>Welcome back.</h1>
-
+          <h1>{otpChallenge ? "Check your email." : "Welcome back."}</h1>
+          {otpChallenge ? (
+            <div className="authOtpStep">
+              <p>Enter the six digit sign-in code sent to <strong>{otpChallenge.destinationHint}</strong>.</p>
+              <input
+                className="authOtpInput"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                aria-label="Email verification code"
+                aria-invalid={!!error}
+                placeholder="6 digit code"
+                value={otpCode}
+                onChange={(event) => { setOtpCode(event.target.value.replace(/\D/g, "").slice(0, 6)); if (error) setError(""); }}
+                autoFocus
+              />
+              <div className="authOtpActions">
+                <button type="button" className="authTextButton" onClick={handleResendOtp} disabled={isLoading}>
+                  Send a new code
+                </button>
+                <button type="button" className="authTextButton" onClick={handleChangeLogin} disabled={isLoading}>
+                  Use a different account
+                </button>
+              </div>
+            </div>
+          ) : <>
           <div className="fieldGroup">
             <input
               name="identifier"
@@ -120,12 +182,13 @@ function Login() {
           <Link to="/forgot-password" className="link forgotPasswordLink">
             Forgot your password?
           </Link>
+          </>}
 
           <FormAlert>{error}</FormAlert>
 
-          <button disabled={isLoading} aria-busy={isLoading}>
+          <button disabled={isLoading || (otpChallenge && otpCode.length !== 6)} aria-busy={isLoading}>
             {isLoading && <span className="spinner" aria-hidden="true" />}
-            {isLoading ? "Signing in..." : "Login"}
+            {isLoading ? otpChallenge ? "Verifying..." : "Signing in..." : otpChallenge ? "Verify and sign in" : "Login"}
           </button>
           <Link to="/register" className="link">
             {"Don't"} have an account?

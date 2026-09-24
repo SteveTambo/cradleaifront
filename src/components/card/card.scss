@@ -271,6 +271,172 @@
   }
 }
 
+.listingAgentAccess {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 7px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(31, 41, 55, 0.09);
+
+  label {
+    color: #263044;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  select {
+    width: 100%;
+    min-height: 42px;
+    padding: 0 12px;
+    border: 1px solid #dfe3eb;
+    border-radius: 11px;
+    color: #263044;
+    background: #fff;
+    font: inherit;
+  }
+
+  small {
+    color: #737b8c;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+}
+
+.sharedListingOwner {
+  margin: -3px 0 0;
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.4;
+
+  span { color: #6b49ce; font-weight: 700; }
+}
+
+.listingShare {
+  margin-top: 10px;
+  border: 1px solid #e7eaf0;
+  border-radius: 14px;
+  background: #fbfcfe;
+
+  summary {
+    min-height: 46px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #344054;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker { display: none; }
+    &::after {
+      content: "+";
+      margin-left: auto;
+      color: #6c3ce9;
+      font-size: 20px;
+      font-weight: 400;
+    }
+  }
+
+  &[open] summary::after { content: "−"; }
+
+  .listingVisibilityBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+
+    > span { width: 7px; height: 7px; border-radius: 50%; }
+    &.isPublic { color: #147a47; background: #e8f7ee; > span { background: #22a05b; } }
+    &.isPrivate { color: #8b5e12; background: #fff5d8; > span { background: #e5a91c; } }
+  }
+
+  .listingSharePanel {
+    padding: 0 12px 12px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 9px 12px;
+
+    p { grid-column: 1 / -1; margin: 0; color: #667085; font-size: 12px; line-height: 1.45; }
+    button {
+      min-height: 38px;
+      padding: 8px 13px;
+      border: 1px solid #e2e6ed;
+      border-radius: 10px;
+      background: #fff;
+      color: #344054;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      &:hover:not(:disabled) { border-color: #b7a5f5; color: #5b32c9; }
+      &:disabled { opacity: .55; cursor: not-allowed; }
+    }
+    .visibilityAction { justify-self: start; color: #5b32c9; border-color: #ded5fb; }
+    .listingShareLink {
+      min-width: 0;
+      align-self: center;
+      overflow: hidden;
+      color: #667085;
+      font-size: 11px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .listingShareActions { grid-column: 1 / -1; display: flex; gap: 8px; }
+  }
+}
+
+.shareQrOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(17, 24, 39, .48);
+  backdrop-filter: blur(4px);
+}
+
+.shareQrModal {
+  position: relative;
+  width: min(100%, 390px);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #edf0f5;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(16, 24, 40, .22);
+  text-align: center;
+
+  h3 { margin: 2px 0 0; color: #182230; font-size: 20px; }
+  p { margin: 0; color: #667085; font-size: 13px; }
+  .listingVisibilityBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    & > span { width: 7px; height: 7px; border-radius: 50%; }
+    &.isPublic { color: #147a47; background: #e8f7ee; & > span { background: #22a05b; } }
+    &.isPrivate { color: #8b5e12; background: #fff5d8; & > span { background: #e5a91c; } }
+  }
+  .shareQrClose { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #f2f4f7; color: #475467; font-size: 22px; cursor: pointer; }
+  .shareQrImage { width: min(100%, 260px); aspect-ratio: 1; padding: 8px; border: 1px solid #edf0f5; border-radius: 16px; }
+  .shareQrUrl { width: 100%; overflow: hidden; color: #667085; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+  .shareQrCopy { min-height: 42px; padding: 9px 20px; border: 0; border-radius: 12px; background: #6c3ce9; color: #fff; font-weight: 700; cursor: pointer; }
+}
+
 .deleteConfirmOverlay {
   position: fixed;
   inset: 0;
