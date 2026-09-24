@@ -188,6 +188,7 @@ function BookingPanel({ bookings, currentUser }) {
 function TeamPanel({ onMembersChange }) {
   const [members, setMembers] = useState([]);
   const [sharedPosts, setSharedPosts] = useState([]);
+  const [sharedByMe, setSharedByMe] = useState([]);
   const [username, setUsername] = useState("");
   const [code, setCode] = useState("");
   const [verificationStarted, setVerificationStarted] = useState(false);
@@ -200,13 +201,15 @@ function TeamPanel({ onMembersChange }) {
     setIsLoading(true);
     setError("");
     try {
-      const [teamResponse, sharedResponse] = await Promise.all([
+      const [teamResponse, sharedResponse, sharedByMeResponse] = await Promise.all([
         apiRequest.get("/users/team"),
         apiRequest.get("/posts/shared-with-me"),
+        apiRequest.get("/posts/shared-by-me"),
       ]);
       const nextMembers = Array.isArray(teamResponse.data) ? teamResponse.data : [];
       setMembers(nextMembers);
       setSharedPosts(Array.isArray(sharedResponse.data) ? sharedResponse.data : []);
+      setSharedByMe(Array.isArray(sharedByMeResponse.data) ? sharedByMeResponse.data : []);
       onMembersChange?.(nextMembers);
     } catch (requestError) {
       setError(requestError.response?.data?.message || "We couldn't load your team right now.");
@@ -333,10 +336,24 @@ function TeamPanel({ onMembersChange }) {
           <div>
             <span className="profileEyebrow">Read-only access</span>
             <h3>Shared with me</h3>
-            <p>Listings assigned to you by their owners. New inquiries appear in your messages with the owner and renter.</p>
+            <p>Listings assigned to you by their owners. Open Messages and choose Shared listings to find the conversation with the owner and renter.</p>
           </div>
+          <button type="button" className="teamRefreshButton" onClick={loadTeamData} disabled={isLoading}>
+            {isLoading ? "Refreshing…" : "Refresh"}
+          </button>
         </div>
         {!isLoading && !error && <List posts={sharedPosts} perPage={2} emptyTitle="No listings shared with you" emptyMessage="When an owner assigns you to a listing, it will appear here." />}
+      </section>
+
+      <section className="teamSection assignedListingsSection">
+        <div className="teamSectionHeading">
+          <div>
+            <span className="profileEyebrow">Your assignments</span>
+            <h3>Shared by me</h3>
+            <p>Properties you've assigned to team members. Each agent can view the listing and join new inquiries.</p>
+          </div>
+        </div>
+        {!isLoading && !error && <List posts={sharedByMe} perPage={2} emptyTitle="No listings assigned" emptyMessage="Choose a team member in a listing's Visibility and sharing controls to assign them." />}
       </section>
     </div>
   );

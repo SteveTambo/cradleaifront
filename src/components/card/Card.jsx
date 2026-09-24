@@ -288,6 +288,11 @@ function Card({
             Shared by {item.ownerUsername || "the owner"} <span>· Read only</span>
           </p>
         )}
+        {item.isAssignedByMe && (
+          <p className="sharedListingOwner">
+            Assigned to {item.assignedAgentUsername || "a team member"} <span>· Sub-agent</span>
+          </p>
+        )}
         <StarRating value={item.averageRating} count={item.reviewCount} />
         <p className="price">
           <span aria-hidden="true" style={{ color: "#8b8f96", fontSize: "1rem" }}>💳</span> {item.price} {getCurrencyAbbr(item.city)}
