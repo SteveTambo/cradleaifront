@@ -55,12 +55,14 @@ function makeDeps(overrides = {}) {
   // this is where the on-chain signature comes from -- not from a backend
   // response, as it was under the sponsored flow.
   const sendRawTransaction = vi.fn(async () => "sig_abc123");
-  const confirmTransaction = vi.fn(async () => ({ value: { err: null } }));
+  const getSignatureStatuses = vi.fn(async () => ({
+    value: [{ confirmationStatus: "confirmed", err: null }],
+  }));
   const getLatestBlockhash = vi.fn(async () => ({
     blockhash: "FreshBlockhash111",
     lastValidBlockHeight: 1234,
   }));
-  const connection = { sendRawTransaction, confirmTransaction, getLatestBlockhash };
+  const connection = { sendRawTransaction, getSignatureStatuses, getLatestBlockhash };
   const getConnection = vi.fn(() => connection);
 
   const Transaction = {
@@ -82,7 +84,7 @@ function makeDeps(overrides = {}) {
     signTransaction,
     connection,
     sendRawTransaction,
-    confirmTransaction,
+    getSignatureStatuses,
     getLatestBlockhash,
     ...overrides,
   };
@@ -135,7 +137,7 @@ describe("buyHbxTokens", () => {
     // implement -- and this app broadcasts and confirms it itself.
     expect(deps.signTransaction).toHaveBeenCalledOnce();
     expect(deps.sendRawTransaction).toHaveBeenCalledOnce();
-    expect(deps.confirmTransaction).toHaveBeenCalledWith("sig_abc123", "confirmed");
+    expect(deps.getSignatureStatuses).toHaveBeenCalledWith(["sig_abc123"]);
     expect(deps.signTransaction.mock.invocationCallOrder[0]).toBeLessThan(
       deps.sendRawTransaction.mock.invocationCallOrder[0],
     );

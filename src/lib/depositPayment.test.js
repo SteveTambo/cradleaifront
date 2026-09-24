@@ -24,7 +24,9 @@ const DEPOSIT = {
 function makeDeps(apiPost) {
   const connection = {
     sendRawTransaction: vi.fn(async () => "sig_dep"),
-    confirmTransaction: vi.fn(async () => ({ value: { err: null } })),
+    getSignatureStatuses: vi.fn(async () => ({
+      value: [{ confirmationStatus: "confirmed", err: null }],
+    })),
     getLatestBlockhash: vi.fn(),
   };
   return {
