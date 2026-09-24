@@ -1,6 +1,6 @@
-// Proof-of-payment PDF for completed USDC payments (token purchases and
-// property deposits). jsPDF is imported on demand so it only downloads
-// when someone actually asks for a receipt.
+// Proof-of-payment PDF for completed USDC/HBX token purchases and USDC
+// property deposits. jsPDF is imported on demand so it only downloads when
+// someone actually asks for a receipt.
 
 import { Capacitor } from "@capacitor/core";
 
@@ -22,7 +22,8 @@ const formatDate = (date) =>
  * @param {Date|string} receipt.date
  * @param {Array<[string, string]>} receipt.details
  * @param {Array<[string, string]>} receipt.amounts  USDC values, pre-formatted.
- * @param {string} receipt.total        USDC, pre-formatted.
+ * @param {string} receipt.total        In paymentCurrency, pre-formatted.
+ * @param {string} [receipt.paymentCurrency="USDC"]
  * @param {string|null} receipt.signature Solana transaction signature.
  */
 export async function downloadPaymentReceipt({
@@ -33,7 +34,9 @@ export async function downloadPaymentReceipt({
   details,
   amounts,
   total,
+  totalDisplay,
   signature,
+  paymentCurrency = "USDC",
 }) {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "pt", format: "a4" });
@@ -89,10 +92,16 @@ export async function downloadPaymentReceipt({
   details.forEach(([label, value]) => row(label, value));
   y += 4;
   divider();
-  amounts.forEach(([label, value]) => row(label, `$${value}`));
+  amounts.forEach(([label, value]) =>
+    row(label, paymentCurrency === "HBX" ? `$${value} USDC` : `$${value}`),
+  );
   y += 2;
   divider();
-  row("Total paid", `$${total} USDC`, { bold: true, size: 12 });
+  row(
+    "Total paid",
+    totalDisplay || `${paymentCurrency === "USDC" ? "$" : ""}${total} ${paymentCurrency}`,
+    { bold: true, size: 12 },
+  );
 
   if (signature) {
     y += 18;

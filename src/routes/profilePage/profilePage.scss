@@ -801,6 +801,41 @@
   .profileListingTabs button { flex: 1; min-width: 0; }
   .bookingCard { padding: 15px; }
   .bookingDetailsGrid { grid-template-columns: 1fr; gap: 10px; }
+
+  // Slightly compact the profile on phones while preserving readable text
+  // and comfortable tap targets.
+  .profilePage .details .wrapper .info .profileBanner { height: 62px; }
+  .profilePage .details .wrapper .info .profileBody { gap: 12px; }
+  .profilePage .details .wrapper .info .profileAvatarWrap {
+    width: 74px;
+    height: 74px;
+    flex-basis: 74px;
+  }
+  .profilePage .details .wrapper .info .profileUsername { font-size: 18px; }
+  .profilePage .details .wrapper .info .buyHbxButton {
+    min-height: 44px;
+    padding: 10px 22px;
+    font-size: 14px;
+  }
+  .profilePage .details .wrapper .info .tokenBalanceButton {
+    gap: 8px;
+    padding: 14px 20px;
+  }
+  .profilePage .details .wrapper .info .tokenBalanceLabel { font-size: 11px; }
+  .profilePage .details .wrapper .info .tokenBalanceValue { font-size: 22px; }
+  .profilePage .details .wrapper .info .referralCard { gap: 6px; padding: 14px 18px; }
+  .profilePage .details .wrapper .info .referralCard .referralCardHeader h3 { font-size: 13px; }
+  .profilePage .details .wrapper .info .referralCard p { font-size: 11px; }
+  .profilePage .details .wrapper .info .referralCard .referralCodeRow .referralCode { font-size: 12px; }
+  .profilePage .details .wrapper .info .referralCard .referralCodeRow button { font-size: 11px; }
+  .profileListings { gap: 16px; }
+  .profileListingsHeader h2 { font-size: 22px; }
+  .profileListingsHeader .profileEyebrow { font-size: 10px; }
+  .profileListingsHeader .createListingButton { font-size: 12px; }
+  .profileListingTabs button { font-size: 12px; }
+  .bookingCard { padding: 13px; }
+  .bookingCardHeader h3 { font-size: 15px; }
+  .bookingDetailsGrid { gap: 8px; }
 }
 
 // Loading placeholders for the "My Listings" / "Saved Listings" / chat

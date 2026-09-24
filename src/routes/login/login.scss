@@ -330,7 +330,15 @@
 
   p { margin: 0; color: #657084; font-size: 13px; line-height: 1.5; text-align: center; }
   p strong { color: #263044; }
-  .authOtpInput { text-align: center; font-size: 22px; font-weight: 750; letter-spacing: .32em; }
+  .authOtpInput {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 750;
+    letter-spacing: .32em;
+  }
 }
 
 .login .authOtpActions {
@@ -351,4 +359,15 @@
     &:hover { scale: 1; text-decoration: underline; }
     &:disabled { background: transparent; color: #999; }
   }
+}
+
+@include sm {
+  .login .authOtpStep .authOtpInput {
+    padding-right: 10px;
+    padding-left: 10px;
+    font-size: 18px;
+    letter-spacing: .1em;
+  }
+
+  .login .authOtpActions { column-gap: 12px; }
 }

@@ -13,7 +13,12 @@ import { getStoredWalletId, WALLET_PROVIDERS } from "../../walletProviders";
 import ErrorState from "../../components/errorState/ErrorState";
 import { buyHbxTokens, HBX_PURCHASE_STATUS } from "../../lib/hbxPurchase";
 import { describePaymentError, describeWalletError } from "../../lib/paymentErrors";
-import { formatUsdc, getPriceBreakdown } from "../../lib/paymentPricing";
+import {
+  formatUsdc,
+  formatHbx,
+  getPriceBreakdown,
+  USDC_TO_HBX_RATE,
+} from "../../lib/paymentPricing";
 import { downloadPaymentReceipt } from "../../lib/paymentReceipt";
 import {
   PaymentDialog,
@@ -346,6 +351,7 @@ function ProfilePage() {
 
   const [isBuyingRewards, setIsBuyingRewards] = useState(false);
   const [showBuyModal, setShowBuyModal] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState("USDC");
   // Inline replacement for what used to be showToast(..., "error") calls
   // inside the buy-tokens flow. Those toasts render in the corner of the
   // screen while the user's attention is on this centered modal (often
@@ -550,6 +556,7 @@ function ProfilePage() {
       // step-by-step breakdown.
       const result = await buyHbxTokens({
         usdcAmount,
+        paymentMethod,
         walletAddress,
         walletId,
         // The approval took too long and its blockhash expired, so
@@ -581,7 +588,12 @@ function ProfilePage() {
       setLastPurchase({
         signature: result.signature,
         tokens: numericTokenAmount,
+        paymentMethod,
         breakdown: getPriceBreakdown(usdcAmount),
+        hbxTotal:
+          USDC_TO_HBX_RATE > 0
+            ? getPriceBreakdown(usdcAmount).total * USDC_TO_HBX_RATE
+            : null,
         walletAddress,
         date: new Date(),
       });
@@ -610,14 +622,24 @@ function ProfilePage() {
         ["Paid to", "Cradle"],
         ["Tokens credited", String(lastPurchase.tokens)],
         ["Payer wallet", lastPurchase.walletAddress],
-        ["Payment method", "USDC on Solana"],
+        ["Payment method", `${lastPurchase.paymentMethod} on Solana`],
       ],
       amounts: [
         ["Token price", formatUsdc(lastPurchase.breakdown.base)],
         ["VAT (16%)", formatUsdc(lastPurchase.breakdown.vat)],
         ["Processing (1%)", formatUsdc(lastPurchase.breakdown.fee)],
       ],
-      total: formatUsdc(lastPurchase.breakdown.total),
+      total:
+        lastPurchase.paymentMethod === "HBX"
+          ? lastPurchase.hbxTotal === null
+            ? ""
+            : formatHbx(lastPurchase.hbxTotal)
+          : formatUsdc(lastPurchase.breakdown.total),
+      totalDisplay:
+        lastPurchase.paymentMethod === "HBX" && lastPurchase.hbxTotal === null
+          ? "See the Solana transaction for the exact HBX amount"
+          : undefined,
+      paymentCurrency: lastPurchase.paymentMethod,
       signature: lastPurchase.signature,
     });
 
@@ -897,6 +919,39 @@ function ProfilePage() {
                 </>
               )}
             </p>
+            <fieldset className="paymentMethodPicker">
+              <legend>Pay with</legend>
+              <div className="paymentMethodOptions">
+                <label className="paymentMethodOption">
+                  <input
+                    type="radio"
+                    name="tokenPaymentMethod"
+                    value="USDC"
+                    checked={paymentMethod === "USDC"}
+                    disabled={isBuyingRewards}
+                    onChange={() => setPaymentMethod("USDC")}
+                  />
+                  <span>USDC</span>
+                </label>
+                <label className="paymentMethodOption">
+                  <input
+                    type="radio"
+                    name="tokenPaymentMethod"
+                    value="HBX"
+                    checked={paymentMethod === "HBX"}
+                    disabled={isBuyingRewards}
+                    onChange={() => setPaymentMethod("HBX")}
+                  />
+                  <span>$HBX</span>
+                </label>
+              </div>
+              {paymentMethod === "HBX" && (
+                <p className="paymentMethodNote">
+                  Your wallet signs and pays the network fee. Keep some SOL in
+                  your wallet to complete checkout.
+                </p>
+              )}
+            </fieldset>
             <label>
               Token amount
               <div className="tokenStepper">
@@ -936,7 +991,11 @@ function ProfilePage() {
               </div>
             </label>
 
-            <PriceBreakdown baseLabel="Token price" baseUsdc={usdcAmount} />
+            <PriceBreakdown
+              baseLabel="Token price"
+              baseUsdc={usdcAmount}
+              paymentMethod={paymentMethod}
+            />
         </PaymentDialog>
       )}
 

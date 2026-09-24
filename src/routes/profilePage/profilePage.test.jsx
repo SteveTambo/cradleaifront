@@ -124,7 +124,11 @@ describe("ProfilePage Buy Tokens error handling", () => {
 
     // buyHbxTokens was called with this session's wallet, not a stale one.
     expect(buyHbxTokens).toHaveBeenCalledWith(
-      expect.objectContaining({ walletAddress: WALLET_ADDRESS, walletId: "phantom" }),
+      expect.objectContaining({
+        walletAddress: WALLET_ADDRESS,
+        walletId: "phantom",
+        paymentMethod: "USDC",
+      }),
     );
 
     // Nothing was credited, and the modal stays open so the buyer can add

@@ -111,6 +111,7 @@ describe("buyHbxTokens", () => {
     expect(deps.apiRequest.post).toHaveBeenNthCalledWith(1, "/hbx/buy", {
       usdcAmount: USDC_AMOUNT,
       walletAddress: WALLET_ADDRESS,
+      paymentMethod: "USDC",
     });
     expect(deps.ensureConnected.mock.invocationCallOrder[0]).toBeLessThan(
       deps.apiRequest.post.mock.invocationCallOrder[0],
@@ -153,6 +154,51 @@ describe("buyHbxTokens", () => {
     expect(deps.apiRequest.post).toHaveBeenNthCalledWith(2, "/hbx/buy/confirm", {
       intentId: "intent_1",
       walletAddress: WALLET_ADDRESS,
+      paymentMethod: "USDC",
+    });
+  });
+
+  test("HBX selection is used for intent tracking, buyer-paid build, verification, and confirmation", async () => {
+    const deps = makeDeps();
+
+    const result = await buyHbxTokens(
+      {
+        usdcAmount: USDC_AMOUNT,
+        walletAddress: WALLET_ADDRESS,
+        walletId: WALLET_ID,
+        paymentMethod: "HBX",
+      },
+      deps,
+    );
+
+    expect(result.status).toBe(HBX_PURCHASE_STATUS.SUCCESS);
+    expect(deps.apiRequest.post).toHaveBeenNthCalledWith(1, "/hbx/buy", {
+      usdcAmount: USDC_AMOUNT,
+      walletAddress: WALLET_ADDRESS,
+      paymentMethod: "HBX",
+    });
+    expect(deps.paymentsRequest.post).toHaveBeenCalledWith(
+      "/webthree/build-payment-transaction",
+      {
+        intentId: "intent_1",
+        walletAddress: WALLET_ADDRESS,
+        paymentMethod: "HBX",
+        feeMode: "buyer",
+      },
+    );
+    expect(deps.paymentsRequest.post).toHaveBeenCalledWith(
+      "/webthree/verify-payment",
+      {
+        intentId: "intent_1",
+        signature: "sig_abc123",
+        walletAddress: WALLET_ADDRESS,
+        paymentMethod: "HBX",
+      },
+    );
+    expect(deps.apiRequest.post).toHaveBeenNthCalledWith(2, "/hbx/buy/confirm", {
+      intentId: "intent_1",
+      walletAddress: WALLET_ADDRESS,
+      paymentMethod: "HBX",
     });
   });
 
@@ -293,6 +339,7 @@ describe("buyHbxTokens", () => {
     expect(deps.apiRequest.post).toHaveBeenCalledWith("/hbx/buy/confirm", {
       intentId: "intent_1",
       walletAddress: WALLET_ADDRESS,
+      paymentMethod: "USDC",
     });
   });
 

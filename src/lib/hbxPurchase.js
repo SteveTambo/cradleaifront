@@ -1,6 +1,6 @@
 // hbxPurchase.js
 //
-// The USDC payment orchestration used by profilePage.jsx's "Buy Tokens"
+// The buyer-paid payment orchestration used by profilePage.jsx's "Buy Tokens"
 // flow and SinglePage.jsx's "Pay Deposit" flow, pulled out into pure(ish)
 // functions so they can be unit tested with mocked HTTP/wallet dependencies
 // instead of only ever being exercised by manually clicking through the UI.
@@ -43,7 +43,7 @@ const defaultDeps = {
 };
 
 // Expected wallet-session outcomes are returned as statuses. Payment-builder
-// errors (including missing/insufficient USDC) are intentionally propagated
+// errors (including missing/insufficient payment tokens or SOL) are propagated
 // so the UI can inspect the backend message and show a useful toast.
 export const HBX_PURCHASE_STATUS = {
   SUCCESS: "success",
@@ -95,12 +95,14 @@ function isRetryableConfirmError(error) {
 }
 
 /**
- * Runs the wallet/on-chain part of one USDC payment. What the payment is
+ * Runs the wallet/on-chain part of one USDC-denominated payment. The chosen
+ * token (USDC or HBX) is passed through to ivanaserver. What the payment is
  * for is decided by the two Cradle-backend callbacks:
  *
  * @param {object} params
  * @param {string} params.walletAddress
  * @param {string} params.walletId
+ * @param {"USDC"|"HBX"} [params.paymentMethod="USDC"]
  * @param {Function} params.onRetry
  * @param {(apiRequest) => Promise<{ intentId: string } | { settled: object }>} params.createIntent
  *   Creates the payment intent on Cradle's backend. Resolves to
@@ -113,8 +115,8 @@ function isRetryableConfirmError(error) {
  *   | { status: "wallet_error", reason: string }
  * >}
  */
-async function runUsdcPayment(
-  { walletAddress, walletId, onRetry, createIntent, confirm },
+async function runBuyerPaidPayment(
+  { walletAddress, walletId, paymentMethod = "USDC", onRetry, createIntent, confirm },
   deps,
 ) {
   const {
@@ -173,7 +175,7 @@ async function runUsdcPayment(
   // are identical on a retry to what they were on the first pass.
   const buildRes = await paymentsRequest.post(
     "/webthree/build-payment-transaction",
-    { intentId, walletAddress, paymentMethod: "USDC", feeMode: "buyer" },
+    { intentId, walletAddress, paymentMethod, feeMode: "buyer" },
   );
   const { transaction: serializedTransaction } = buildRes.data;
 
@@ -228,7 +230,7 @@ async function runUsdcPayment(
     intentId,
     signature,
     walletAddress,
-    paymentMethod: "USDC",
+    paymentMethod,
   });
 
   if (!verifyRes.data?.success) {
@@ -255,12 +257,14 @@ async function runUsdcPayment(
 }
 
 /**
- * Runs the full buy-tokens flow for one purchase. Nothing is bought or
- * transferred on-chain beyond the USDC payment itself; there is no $HBX
- * involved at any point -- the confirm step credits reward points.
+ * Runs the full buy-tokens flow for one purchase. The price is denominated
+ * in USDC, but the buyer may settle it in USDC or $HBX. In either case,
+ * the buyer signs and pays their own network fee; the confirm step credits
+ * reward points only after ivanaserver verifies settlement.
  *
  * @param {object} params
  * @param {number} params.usdcAmount
+ * @param {"USDC"|"HBX"} [params.paymentMethod="USDC"]
  * @param {string} params.walletAddress
  * @param {string} params.walletId
  * @param {object} [deps] Injected dependencies; defaults to the real
@@ -272,22 +276,28 @@ async function runUsdcPayment(
  * >}
  */
 export async function buyHbxTokens(
-  { usdcAmount, walletAddress, walletId, onRetry = () => {} },
+  { usdcAmount, walletAddress, walletId, paymentMethod = "USDC", onRetry = () => {} },
   deps = defaultDeps,
 ) {
-  const result = await runUsdcPayment(
+  const result = await runBuyerPaidPayment(
     {
       walletAddress,
       walletId,
+      paymentMethod,
       onRetry,
       createIntent: async (apiRequest) => {
-        const res = await apiRequest.post("/hbx/buy", { usdcAmount, walletAddress });
+        const res = await apiRequest.post("/hbx/buy", {
+          usdcAmount,
+          walletAddress,
+          paymentMethod,
+        });
         return { intentId: res.data.intentId };
       },
       confirm: async (apiRequest, { intentId }) => {
         const res = await apiRequest.post("/hbx/buy/confirm", {
           intentId,
           walletAddress,
+          paymentMethod,
         });
         return res.data;
       },
@@ -317,7 +327,7 @@ export async function payPropertyDeposit(
   { postId, usdcAmount, walletAddress, walletId, stayStart, stayEnd, onRetry = () => {} },
   deps = defaultDeps,
 ) {
-  const result = await runUsdcPayment(
+  const result = await runBuyerPaidPayment(
     {
       walletAddress,
       walletId,
