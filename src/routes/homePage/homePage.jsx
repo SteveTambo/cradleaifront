@@ -2,32 +2,12 @@ import { useEffect, useState } from "react";
 import SearchBar from "../../components/searchBar/SearchBar";
 import "./homePage.scss";
 import apiRequest from "../../lib/apiRequest";
-import { usePlatform } from "../../lib/usePlatform";
-
-// Served as a plain static file (see public/downloads/ and its .gitignore
-// override) rather than imported, since it's a binary the build shouldn't
-// try to process -- this is just the URL Vite serves it at.
-const ANDROID_APK_URL = "/downloads/cradle.apk";
 
 const DEFAULT_STATS = {
   suburbs: "16",
   listings: "80",
   users: "100",
 };
-
-// The standard Material Design "android" glyph -- rendered in the brand's
-// own green (see .androidDownloadBtn) rather than currentColor, so it reads
-// as the Android logo rather than an inherited UI color.
-function AndroidIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <path
-        fill="#3DDC84"
-        d="M6,18c0,0.55 0.45,1 1,1h1v3.5C8,23.33 8.67,24 9.5,24s1.5,-0.67 1.5,-1.5V19h2v3.5c0,0.83 0.67,1.5 1.5,1.5s1.5,-0.67 1.5,-1.5V19h1c0.55,0 1,-0.45 1,-1V8H6V18zM3.5,8C2.67,8 2,8.67 2,9.5v7c0,0.83 0.67,1.5 1.5,1.5S5,17.33 5,16.5v-7C5,8.67 4.33,8 3.5,8zM20.5,8c-0.83,0 -1.5,0.67 -1.5,1.5v7c0,0.83 0.67,1.5 1.5,1.5s1.5,-0.67 1.5,-1.5v-7C22,8.67 21.33,8 20.5,8zM15.53,2.16l1.3,-1.3c0.2,-0.2 0.2,-0.51 0,-0.71 -0.2,-0.2 -0.51,-0.2 -0.71,0l-1.48,1.48C13.85,1.23 12.95,1 12,1c-0.96,0 -1.86,0.23 -2.66,0.63L7.85,0.15c-0.2,-0.2 -0.51,-0.2 -0.71,0 -0.2,0.2 -0.2,0.51 0,0.71l1.31,1.31C6.97,3.26 6,5.01 6,7h12C18,5.01 17.03,3.26 15.53,2.16zM10,5H9V4h1V5zM15,5h-1V4h1V5z"
-      />
-    </svg>
-  );
-}
 
 // Three placeholder boxes matching the real .box layout below, shown only
 // while the real counts are loading. Same shimmer treatment as
@@ -47,7 +27,6 @@ function StatsSkeleton() {
 }
 
 function HomePage() {
-  const { isPWA } = usePlatform();
   const [stats, setStats] = useState(null);
   // Was showing DEFAULT_STATS (typed-in numbers) immediately, so visitors
   // briefly saw "16+ Suburbs / 80+ Listings / 100+ Users" as if it were
@@ -89,22 +68,6 @@ function HomePage() {
             listings, complete with detailed descriptions and photos, to find
             your ideal home. Built for Solana users.
           </p>
-          {/* Hidden once running as the installed app itself (isPWA) --
-              there's no point offering a download from inside the app
-              you're already using. */}
-          {!isPWA && (
-            <a
-              className="androidDownloadBtn"
-              href={ANDROID_APK_URL}
-              download
-            >
-              <AndroidIcon />
-              <span className="androidDownloadBtnText">
-                <strong>Download for Android</strong>
-                <small>APK &middot; Direct download</small>
-              </span>
-            </a>
-          )}
           <SearchBar />
           <div className="boxes">
             {statsLoading ? (
