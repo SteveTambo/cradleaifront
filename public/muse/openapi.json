@@ -1,0 +1,126 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Cradle Property Listings Connector",
+    "version": "1.0.0",
+    "summary": "Search public homes and rental listings on Cradle.",
+    "description": "Read-only access to public Cradle property listings. Listing links open on Cradle. This connector does not expose private listings, personal contact details, account information, or booking and payment actions."
+  },
+  "servers": [
+    {
+      "url": "https://cradlebeta.habixgroup.top/muse/v1",
+      "description": "Cradle public listings connector"
+    }
+  ],
+  "tags": [
+    { "name": "Listings", "description": "Public property listing search and details" }
+  ],
+  "paths": {
+    "/listings": {
+      "get": {
+        "operationId": "searchListings",
+        "tags": ["Listings"],
+        "summary": "Search public property listings",
+        "description": "Search Cradle's public property listings. Results include basic property details and pagination. Private listings are excluded.",
+        "parameters": [
+          { "name": "city", "in": "query", "schema": { "type": "string" }, "description": "City to search, for example Nairobi or Cape Town." },
+          { "name": "suburb", "in": "query", "schema": { "type": "string" }, "description": "Suburb or neighborhood to search." },
+          { "name": "property", "in": "query", "schema": { "type": "string" }, "description": "Property type, for example apartment or house." },
+          { "name": "type", "in": "query", "schema": { "type": "string" }, "description": "Furnishing or listing type." },
+          { "name": "minPrice", "in": "query", "schema": { "type": "number", "minimum": 0 }, "description": "Minimum listed price." },
+          { "name": "maxPrice", "in": "query", "schema": { "type": "number", "minimum": 0 }, "description": "Maximum listed price." },
+          { "name": "bedroom", "in": "query", "schema": { "type": "integer", "minimum": 0 }, "description": "Number of bedrooms." },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 }, "description": "Results page." },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 24 }, "description": "Maximum results per page." }
+        ],
+        "responses": {
+          "200": { "description": "Public listing results", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ListingsResponse" } } } },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/listings/{id}": {
+      "get": {
+        "operationId": "getListing",
+        "tags": ["Listings"],
+        "summary": "Get a public listing",
+        "description": "Get basic details for a public listing by its ID. Private or unavailable listings return 404.",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Listing ID returned by searchListings." }
+        ],
+        "responses": {
+          "200": { "description": "Public listing details", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ListingResponse" } } } },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Listing": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "price": { "type": ["number", "string"] },
+          "images": { "type": "array", "items": { "type": "string", "format": "uri" } },
+          "suburb": { "type": ["string", "null"] },
+          "city": { "type": ["string", "null"] },
+          "bedroom": { "type": ["integer", "null"] },
+          "bathroom": { "type": ["integer", "null"] },
+          "type": { "type": ["string", "null"] },
+          "property": { "type": ["string", "null"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "available": { "type": "boolean" },
+          "averageRating": { "type": ["number", "null"] },
+          "reviewCount": { "type": ["integer", "null"] },
+          "url": { "type": "string", "format": "uri" }
+        },
+        "required": ["id", "url"],
+        "additionalProperties": false
+      },
+      "Pagination": {
+        "type": "object",
+        "properties": {
+          "page": { "type": "integer" },
+          "pageSize": { "type": "integer" },
+          "totalCount": { "type": "integer" },
+          "totalPages": { "type": "integer" }
+        },
+        "additionalProperties": false
+      },
+      "ListingsResponse": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["listings", "pagination"],
+            "properties": {
+              "listings": { "type": "array", "items": { "$ref": "#/components/schemas/Listing" } },
+              "pagination": { "oneOf": [{ "$ref": "#/components/schemas/Pagination" }, { "type": "null" }] }
+            }
+          }
+        }
+      },
+      "ListingResponse": {
+        "type": "object",
+        "required": ["data"],
+        "properties": { "data": { "$ref": "#/components/schemas/Listing" } }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": { "error": { "type": "string" } }
+      }
+    },
+    "responses": {
+      "NotFound": { "description": "The public listing was not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "RateLimited": { "description": "Too many requests; retry later", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Unavailable": { "description": "The listings service is temporarily unavailable", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+    }
+  }
+}
