@@ -105,14 +105,14 @@ Perfect! You have 9 professional screenshots:
 
 ## 🔐 Signing Verification
 
-Your signing is configured, but not safe to ship as-is:
+Your replacement signing key is configured for release builds:
 ```
 ✓ Keystore: android/keystore/cradle-release.jks
 ✓ Alias: cradle-release
-⛔ Passwords: Set in keystore.properties, in PLAINTEXT, packaged in this ZIP
-⛔ Status: ROTATE BEFORE FIRST SUBMISSION if this archive left a trusted boundary
+✓ Passwords: Stored locally in git-ignored keystore.properties
+✓ Status: Replacement key rotated on 13 Aug 2026; keep signing files backed up securely
 ```
-See `SECURITY_REMEDIATION.md` for the rotation steps.
+Verify the built APK certificate with `apksigner verify --print-certs` before submission.
 
 ---
 
@@ -170,7 +170,7 @@ cd android && ./gradlew clean bundleRelease
 
 ## 🎯 Before You're Ready
 
-1. ⛔ Rotate/secure the release signing key (see `SECURITY_REMEDIATION.md`) — do this first
+1. Back up the release keystore and its properties file securely
 2. Update version in build.gradle
 3. Run: `npm run build && npx cap sync android && cd android && ./gradlew assembleRelease`
 4. Run the mainnet MWA test matrix on a physical device with Phantom and Solflare

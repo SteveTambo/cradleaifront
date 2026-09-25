@@ -140,7 +140,43 @@ export async function downloadPaymentReceipt({
     await sharePdfNatively(doc, fileName);
     return;
   }
+
+  // Phantom's embedded browser does not reliably handle jsPDF's blob-link
+  // download: opening the resulting PDF can leave the wallet on a black
+  // screen. Hand the PDF to the OS share sheet when the browser supports
+  // sharing files, so users can save it to Files/Drive or another app.
+  if (isPhantomBrowser() && (await sharePdfInBrowser(doc, fileName))) return;
+
   doc.save(fileName);
+}
+
+function isPhantomBrowser() {
+  return Boolean(window.phantom?.solana?.isPhantom || window.solana?.isPhantom);
+}
+
+async function sharePdfInBrowser(doc, fileName) {
+  if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
+    return false;
+  }
+
+  const file = new File([doc.output("blob")], fileName, {
+    type: "application/pdf",
+  });
+  if (!navigator.canShare({ files: [file] })) return false;
+
+  try {
+    await navigator.share({
+      title: fileName,
+      files: [file],
+    });
+  } catch (err) {
+    // A dismissed share sheet is a completed user choice, not a failed
+    // download. Surface other errors to the existing receipt error UI.
+    if (err?.name !== "AbortError" && !/cancel/i.test(err?.message || "")) {
+      throw err;
+    }
+  }
+  return true;
 }
 
 // The Android WebView ignores jsPDF's blob-link download, so on the native

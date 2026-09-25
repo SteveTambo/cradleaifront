@@ -58,16 +58,15 @@ Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android"
 
 ## 🔐 Signing & Security
 
-### Keystore Status ⛔ NEEDS REMEDIATION
+### Keystore Status ✅ ROTATION COMPLETE
 
 ```
 Store File: android/keystore/cradle-release.jks
 Alias: cradle-release
-Passwords: Configured (stored in keystore.properties, in PLAINTEXT)
-Status: DO NOT SUBMIT — keystore + plaintext passwords are packaged inside this
-        ZIP/repo. If this archive has left a trusted boundary (shared, uploaded
-        anywhere, sent over an unsecured channel), rotate the signing key before
-        first publication. See SECURITY_REMEDIATION.md.
+Passwords: Configured locally in git-ignored keystore.properties
+Status: The exposed key was retired and replaced on 13 Aug 2026. Release builds
+        use the replacement keystore. Keep the keystore and its properties file
+        backed up securely and out of shared archives.
 ```
 
 ### Release Build Type ✅
@@ -328,17 +327,17 @@ Available on Solana Dapp Store.
 
 ## ✨ Deployment Confirmation
 
-**CONDITIONALLY READY — not yet cleared for submission.**
+**CONDITIONALLY READY — physical-device validation remains.**
 
 Your app is:
 - ✅ Fully configured (architecture, MWA bridge, Mainnet targeting)
 - ✅ Wallet integrated
 - ✅ Payment system active
-- ⛔ **Signing key exposure unresolved** — the release keystore and plaintext passwords have shipped inside this package/ZIP. Treat the signing identity as compromised until rotated (see `SECURITY_REMEDIATION.md`) before doing anything else.
+- ✅ **Signing key rotated** — the exposed key was retired on 13 Aug 2026. The replacement keystore is configured for release signing; verify the built APK certificate before submission.
 - ⚠️ Not yet validated on a physical device against Phantom/Solflare with a real Mainnet transaction
 
 **Store review time:** current Solana Mobile documentation states approximately 3–5 business days, not 24–48 hours.
-**Next step:** close the P0 security item, run the mainnet MWA test matrix on a physical device, then build the release APK.
+**Next step:** run the mainnet MWA test matrix on a physical device, then build the release APK.
 
 ---
 

@@ -16,13 +16,12 @@ removed, not left as a fallback.
 
 **New SHA-256 fingerprint:** `53:A7:3A:C1:CE:75:1B:C6:7A:6D:BC:F2:7E:E7:A0:D8:93:CF:F8:49:2C:54:36:C4:C5:C7:17:AA:F2:89:2C:1C`
 
-**Do this now, before anything else:**
+**Current follow-up:**
 1. Back up `android/keystore/cradle-release.jks` and `android/keystore.properties` to a password manager or encrypted drive — 2+ locations. Neither file is reproducible; losing them means you can never ship an update under this identity again.
 2. Delete both files from any other location they've been copied to (old ZIPs, chat uploads, downloads folders) once backed up.
-3. If the *old* key was ever used to actually publish a live dApp Store release (not just build/test locally), stop and don't roll this new key out as an "update" — that breaks update continuity for existing installs. Contact Solana Mobile support instead. If it was never used for a live publish, this rotation is safe to proceed with as your first-ever signing key.
-4. Rebuild the release APK with this keystore (`cd android && ./gradlew assembleRelease`) — the previous APK in this package was signed with the *old* key and has been removed since it's no longer valid for this identity.
-5. Verify the new APK's fingerprint matches `assetlinks.json` with `apksigner verify --print-certs` or `keytool -list -v -keystore android/keystore/cradle-release.jks`.
-6. Re-check live `https://cradlebeta.habixgroup.top/.well-known/assetlinks.json` still needs to be updated on your actual web server to this new fingerprint — this repo copy alone doesn't update what's hosted there.
+3. Rebuild the release APK with this keystore (`cd android && ./gradlew assembleRelease`).
+4. Verify the APK's fingerprint matches `assetlinks.json` with `apksigner verify --print-certs` or `keytool -list -v -keystore android/keystore/cradle-release.jks`.
+5. Confirm live `https://cradlebeta.habixgroup.top/.well-known/assetlinks.json` contains this fingerprint; this repo copy alone does not update the hosted file.
 
 ### 2. `.env`
 Per your instruction this pass, the `.env` in this package was left untouched
