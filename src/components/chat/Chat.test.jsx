@@ -118,6 +118,29 @@ describe("Chat", () => {
     expect(useNotificationStore.getState().number).toBe(2);
   });
 
+  test("the desktop messages panel can be collapsed and expanded", async () => {
+    const user = userEvent.setup();
+    renderChat();
+
+    const toggle = screen.getByRole("button", { name: "Collapse messages" });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Jamie")).toBeVisible();
+
+    await user.click(toggle);
+
+    expect(screen.getByRole("button", { name: "Expand messages" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(screen.getByText("Jamie")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Expand messages" }));
+    expect(screen.getByRole("button", { name: "Collapse messages" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+
   test("sending a message posts it, appends it, notifies the socket, and toasts", async () => {
     routeGets({
       chatById: {
