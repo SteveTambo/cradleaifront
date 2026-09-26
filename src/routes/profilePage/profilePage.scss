@@ -588,6 +588,127 @@
     overflow-y: auto;
     overflow-x: hidden;
 
+    // On desktop the inbox behaves like a side nav: collapse the complete
+    // blue messages surface to a slim rail so the account area can use the
+    // freed horizontal space. This breakpoint intentionally matches the
+    // row layout above; mobile/tablet keep their existing stacked layout.
+    @media (min-width: 1025px) {
+      transition: flex-basis 220ms ease, width 220ms ease,
+        max-width 220ms ease;
+
+      &.isCollapsed {
+        position: relative;
+        isolation: isolate;
+        flex: 0 0 58px;
+        width: 58px;
+        min-width: 58px;
+        max-width: 58px;
+        overflow: hidden;
+        border: 1px solid rgba(104, 220, 232, 0.48);
+        border-radius: 28px;
+        background:
+          radial-gradient(circle at 18% 14%, rgba(255, 255, 255, 0.72), transparent 30%),
+          linear-gradient(180deg, #e8fdff 0%, #d9fafc 52%, #c8f5f8 100%);
+        box-shadow:
+          0 18px 42px rgba(30, 166, 181, 0.16),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          inset 0 -1px 0 rgba(51, 185, 199, 0.12);
+
+        &::before {
+          position: absolute;
+          inset: 6px;
+          z-index: -1;
+          border: 1px solid rgba(255, 255, 255, 0.48);
+          border-radius: 22px;
+          content: "";
+          pointer-events: none;
+        }
+
+        .wrapper {
+          padding: 0;
+        }
+
+        .chat {
+          position: relative;
+          z-index: 1;
+          width: 58px;
+          min-width: 58px;
+        }
+
+        .messages {
+          width: 100%;
+          min-height: 100%;
+          padding: 16px 0 18px;
+          overflow: visible;
+        }
+
+        .messagesHeader {
+          flex-direction: column;
+          flex-wrap: nowrap;
+          justify-content: flex-start;
+          align-items: center;
+          gap: 18px;
+
+          h1 {
+            margin: 2px 0 0;
+            color: #164c55;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            line-height: 1;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+          }
+        }
+
+        .messagesHeaderActions {
+          display: inline-flex;
+          gap: 0;
+        }
+
+        .conversationFilterTabs,
+        .messagesList,
+        .pagination,
+        .chatBox {
+          display: none;
+        }
+
+        .messagesCollapseToggle {
+          display: inline-flex;
+          width: 40px;
+          height: 40px;
+          border-color: rgba(255, 255, 255, 0.9);
+          background: rgba(255, 255, 255, 0.76);
+          color: #3f6870;
+          box-shadow:
+            0 8px 18px rgba(42, 145, 157, 0.14),
+            inset 0 1px 0 rgba(255, 255, 255, 0.95);
+          backdrop-filter: blur(12px);
+
+          &:hover {
+            border-color: rgba(255, 255, 255, 1);
+            background: rgba(255, 255, 255, 0.94);
+            color: #176b77;
+            transform: translateY(-2px);
+            box-shadow:
+              0 11px 22px rgba(42, 145, 157, 0.2),
+              inset 0 1px 0 rgba(255, 255, 255, 1);
+          }
+
+          &:active {
+            transform: translateY(0) scale(0.96);
+          }
+
+          svg {
+            width: 18px;
+            height: 18px;
+            stroke-width: 2.4;
+          }
+        }
+      }
+    }
+
     @include md {
       flex: none;
       height: max-content;

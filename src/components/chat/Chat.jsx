@@ -78,6 +78,22 @@ function CloseIcon() {
   );
 }
 
+function ChevronIcon({ direction = "up" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <polyline points={direction === "up" ? "6 15 12 9 18 15" : "6 9 12 15 18 9"} />
+    </svg>
+  );
+}
+
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -127,7 +143,7 @@ function useModalA11y(modalRef, isOpen, onClose) {
   }, [isOpen, modalRef, onClose]);
 }
 
-function Chat({ chats }) {
+function Chat({ chats, onMessagesCollapseChange }) {
   const [chat, setChat] = useState(null);
   const [isSending, setIsSending] = useState(false);
   const sendLockRef = useRef(false);
@@ -148,6 +164,7 @@ function Chat({ chats }) {
   const [seenChats, setSeenChats] = useState({});
   const [currentPage, setCurrentPage] = useState(1);
   const [chatFilter, setChatFilter] = useState("all");
+  const [isMessagesCollapsed, setIsMessagesCollapsed] = useState(false);
 
   const [showMenu, setShowMenu] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
@@ -164,6 +181,12 @@ function Chat({ chats }) {
   useModalA11y(blockModalRef, showBlockModal, closeBlockModal);
   const closeDeleteChatModal = () => setChatPendingDelete(null);
   useModalA11y(deleteChatModalRef, !!chatPendingDelete, closeDeleteChatModal);
+
+  const toggleMessagesCollapsed = () => {
+    const nextCollapsed = !isMessagesCollapsed;
+    setIsMessagesCollapsed(nextCollapsed);
+    onMessagesCollapseChange?.(nextCollapsed);
+  };
 
   // Closing the open conversation plays a brief exit animation, so the box
   // needs to stay mounted for a moment after the user taps close. This
@@ -506,25 +529,37 @@ function Chat({ chats }) {
 
   return (
     <div className="chat">
-      <div className="messages">
+      <div className={`messages${isMessagesCollapsed ? " isCollapsed" : ""}`}>
         <div className="messagesHeader" ref={messagesTopRef}>
           <h1>Messages</h1>
-          <div className="conversationFilterTabs" role="group" aria-label="Filter conversations">
+          <div className="messagesHeaderActions">
+            <div className="conversationFilterTabs" role="group" aria-label="Filter conversations">
+              <button
+                type="button"
+                className={chatFilter === "all" ? "active" : ""}
+                aria-pressed={chatFilter === "all"}
+                onClick={() => setChatFilter("all")}
+              >All</button>
+              <button
+                type="button"
+                className={chatFilter === "shared" ? "active" : ""}
+                aria-pressed={chatFilter === "shared"}
+                onClick={() => setChatFilter("shared")}
+              >Shared listings</button>
+            </div>
             <button
               type="button"
-              className={chatFilter === "all" ? "active" : ""}
-              aria-pressed={chatFilter === "all"}
-              onClick={() => setChatFilter("all")}
-            >All</button>
-            <button
-              type="button"
-              className={chatFilter === "shared" ? "active" : ""}
-              aria-pressed={chatFilter === "shared"}
-              onClick={() => setChatFilter("shared")}
-            >Shared listings</button>
+              className="messagesCollapseToggle"
+              aria-label={isMessagesCollapsed ? "Expand messages" : "Collapse messages"}
+              aria-expanded={!isMessagesCollapsed}
+              aria-controls="messages-list"
+              onClick={toggleMessagesCollapsed}
+            >
+              <ChevronIcon direction={isMessagesCollapsed ? "down" : "up"} />
+            </button>
           </div>
         </div>
-        <div className="messagesList" ref={chatListRef}>
+        <div className="messagesList" id="messages-list" ref={chatListRef}>
           {pagedChats.length === 0 && (
             <p className="emptyConversationsMessage">
               {chatFilter === "shared"

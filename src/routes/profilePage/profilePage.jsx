@@ -397,6 +397,7 @@ function ProfilePage() {
   const [teamMembers, setTeamMembers] = useState([]);
   const [referral, setReferral] = useState(null);
   const [referralCopied, setReferralCopied] = useState(false);
+  const [isMessagesCollapsed, setIsMessagesCollapsed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -1025,7 +1026,7 @@ function ProfilePage() {
         />
       )}
 
-      <div className="chatContainer">
+      <div className={`chatContainer${isMessagesCollapsed ? " isCollapsed" : ""}`}>
         <div className="wrapper">
           <Suspense fallback={<ChatListSkeleton count={4} />}>
             <Await
@@ -1037,7 +1038,12 @@ function ProfilePage() {
                 />
               }
             >
-              {(chatResponse) => <Chat chats={chatResponse.data} />}
+              {(chatResponse) => (
+                <Chat
+                  chats={chatResponse.data}
+                  onMessagesCollapseChange={setIsMessagesCollapsed}
+                />
+              )}
             </Await>
           </Suspense>
         </div>

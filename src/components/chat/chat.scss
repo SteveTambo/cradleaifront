@@ -43,6 +43,48 @@
       }
     }
 
+    .messagesHeaderActions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .messagesCollapseToggle {
+      width: 34px;
+      height: 34px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 1px solid #e7e9ef;
+      border-radius: 50%;
+      background: #fff;
+      color: #667085;
+      cursor: pointer;
+      transition: background-color 180ms ease, color 180ms ease,
+        border-color 180ms ease;
+
+      &:hover {
+        border-color: #d8d1f2;
+        background: #f7f4ff;
+        color: #40218f;
+      }
+
+      &:focus-visible {
+        outline: 2px solid #40218f;
+        outline-offset: 2px;
+      }
+
+      svg {
+        width: 17px;
+        height: 17px;
+      }
+
+      @media (min-width: 1025px) {
+        display: inline-flex;
+      }
+    }
+
     .conversationFilterTabs {
       display: inline-flex;
       align-items: center;
@@ -238,6 +280,27 @@
           cursor: wait;
           opacity: 0.5;
         }
+      }
+    }
+
+    &.isCollapsed {
+      flex: 0 0 auto;
+      gap: 0;
+      overflow: visible;
+
+      .messagesList,
+      .pagination {
+        display: none;
+      }
+    }
+
+    @include sm {
+      .messagesHeaderActions {
+        display: contents;
+      }
+
+      .messagesCollapseToggle {
+        display: none;
       }
     }
   }
