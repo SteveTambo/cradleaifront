@@ -3,7 +3,7 @@ import List from "../../components/list/List";
 import "./profilePage.scss";
 import apiRequest from "../../lib/apiRequest";
 import { Await, Link, useLoaderData } from "react-router-dom";
-import { Suspense, useContext, useEffect, useState } from "react";
+import { Suspense, useCallback, useContext, useEffect, useState } from "react";
 import { AuthContext } from "../../context/AuthContext";
 import LinearProgress from "@mui/material/LinearProgress";
 import { useToastStore } from "../../lib/toastStore";
@@ -197,7 +197,7 @@ function TeamPanel({ onMembersChange }) {
   const [error, setError] = useState("");
   const showToast = useToastStore((state) => state.showToast);
 
-  const loadTeamData = async () => {
+  const loadTeamData = useCallback(async () => {
     setIsLoading(true);
     setError("");
     try {
@@ -216,11 +216,11 @@ function TeamPanel({ onMembersChange }) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [onMembersChange]);
 
   useEffect(() => {
     loadTeamData();
-  }, []);
+  }, [loadTeamData]);
 
   const handleRequestCode = async (event) => {
     event.preventDefault();
@@ -364,7 +364,6 @@ function ProfilePage() {
   const { isMobile, isMobileWeb, isPWA } = usePlatform();
 
   const { updateUser, currentUser } = useContext(AuthContext);
-  const showToast = useToastStore((state) => state.showToast);
 
   const [isBuyingRewards, setIsBuyingRewards] = useState(false);
   const [showBuyModal, setShowBuyModal] = useState(false);
