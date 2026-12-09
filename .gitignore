@@ -154,3 +154,4 @@ keystore.properties
 
 # Wrangler local state (miniflare storage, build cache)
 .wrangler
+.claude/launch.json
