@@ -1,0 +1,83 @@
+// mwaBridge.js
+//
+// Bridges the native Android "Mwa" Capacitor plugin (which wraps Solana
+// Mobile's mobile-wallet-adapter-clientlib-ktx) into the same shape as the
+// injected-provider objects in walletProviders.js: { publicKey, connect(),
+// disconnect(), signTransaction() }.
+//
+// Why this exists: window.phantom / window.solflare are browser-extension
+// globals. They never exist inside a Capacitor WebView, so on a real Android
+// device the only way to talk to an installed wallet app (Phantom, Solflare,
+// etc.) is the Mobile Wallet Adapter protocol, which requires launching an
+// Android Activity — something plain JS in a WebView can't do on its own.
+// The native plugin (android/app/.../MwaPlugin.kt) does that part; this file
+// is the thin client for it.
+
+import { registerPlugin, Capacitor } from "@capacitor/core";
+import { PublicKey, Transaction } from "@solana/web3.js";
+import { Buffer } from "buffer";
+
+const Mwa = registerPlugin("Mwa");
+
+// MWA authorization tokens are network-bound. Keep them only in the native
+// adapter instance for the current app process; never revive a token saved by
+// an older build, which may be for Devnet or Testnet.
+function clearLegacyAuthTokens() {
+  localStorage.removeItem("mwaAuthToken");
+  localStorage.removeItem("mwaAuthCluster");
+}
+
+// True only on an actual Android device/emulator running the Capacitor
+// build — never in a regular browser tab, even on an Android phone's Chrome.
+export function isMwaAvailable() {
+  return (
+    Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android"
+  );
+}
+
+// A singleton object shaped like the Phantom/Solflare provider so it can
+// drop straight into WALLET_PROVIDERS.mwa.getProvider().
+const mwaProvider = {
+  publicKey: null,
+
+  async connect() {
+    clearLegacyAuthTokens();
+    const result = await Mwa.connect();
+    // result: { publicKey: "<base58>" }
+    this.publicKey = new PublicKey(result.publicKey);
+    return { publicKey: this.publicKey };
+  },
+
+  async disconnect() {
+    try {
+      await Mwa.disconnect();
+    } finally {
+      clearLegacyAuthTokens();
+      this.publicKey = null;
+    }
+  },
+
+  // Mirrors Phantom/Solflare's signTransaction(tx) -> tx contract: takes a
+  // web3.js Transaction (already containing the server's fee-payer
+  // signature, per profilePage's buy-rewards flow) and returns one with
+  // this wallet's signature added — never signs-and-sends, so the caller's
+  // "submit ourselves" flow keeps working unchanged.
+  async signTransaction(transaction) {
+    const serialized = transaction.serialize({
+      requireAllSignatures: false,
+      verifySignatures: false,
+    });
+    const base64Tx = Buffer.from(serialized).toString("base64");
+
+    const result = await Mwa.signTransaction({
+      transaction: base64Tx,
+    });
+
+    const signedBytes = Buffer.from(result.signedTransaction, "base64");
+    return Transaction.from(signedBytes);
+  },
+};
+
+export function getMwaProvider() {
+  return mwaProvider;
+}
